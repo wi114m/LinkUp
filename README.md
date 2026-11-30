@@ -89,4 +89,4 @@ See [`supabase/README.md`](supabase/README.md).
 
 ## License
 
-© 2026 Yevhen Riabukha. All rights reserved.
+© 2026 William Adler. All rights reserved.
