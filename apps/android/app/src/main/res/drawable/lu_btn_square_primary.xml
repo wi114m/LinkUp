@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- .modern-add-btn: 40×40, радіус 14, градієнт accent-light → accent + верхній відблиск -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33FFFFFF">
+    <item>
+        <layer-list>
+            <item><shape android:shape="rectangle"><solid android:color="?attr/luAccent" /><corners android:radius="14dp" /></shape></item>
+            <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp"><shape android:shape="rectangle"><gradient android:angle="270" android:startColor="#47FFFFFF" android:centerColor="#00FFFFFF" android:endColor="#00FFFFFF" /><corners android:radius="13dp" /></shape></item>
+        </layer-list>
+    </item>
+</ripple>

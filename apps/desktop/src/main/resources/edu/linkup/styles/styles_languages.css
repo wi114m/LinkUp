@@ -1,0 +1,87 @@
+@import "theme.css";
+
+/* --- 🎨 ВІКНО --- */
+.modal-card-large {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.5), 60, 0, 0, 10);
+    -fx-background-insets: 0;
+}
+
+/* --- ТЕКСТИ --- */
+.header-title {
+    -fx-font-family: "Orbitron", sans-serif;
+    -fx-font-size: 22px;
+    -fx-font-weight: 900;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.header-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.section-label {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* --- КНОПКИ МОВ (Базовий стиль з м'якими кутами) --- */
+.lang-toggle-btn {
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-width: 2px;
+    -fx-border-style: solid;
+    -fx-cursor: hand;
+    -fx-transition: all 0.2s ease-in-out; /* Плавність при наведенні */
+}
+.lang-toggle-btn:hover {
+    -fx-scale-x: 1.01;
+    -fx-scale-y: 1.01;
+}
+
+/* --- ПРЕВ'Ю ЧАТУ (Preview Container) --- */
+.preview-container {
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+    -fx-border-color: #18191c;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 20, 0, 0, 5);
+    -fx-background-insets: 0;
+}
+
+.preview-container > .region {
+    -fx-background-radius: 15;
+}
+
+/* --- ЕЛЕМЕНТИ ЧАТУ (Бульбашки) --- */
+.chat-bubble-incoming {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 0 15 15 15; /* М'які круглі бульбашки */
+    -fx-padding: 10 12;
+}
+
+.chat-bubble-outgoing {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 15 15 0 15;
+    -fx-padding: 10 12;
+}
+
+/* Кнопка закриття */
+.button-primary-wide {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-padding: 10 30;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 8, 0, 0, 2);
+    -fx-transition: all 0.2s;
+}
+.button-primary-wide:hover {
+    -fx-scale-x: 1.03;
+    -fx-scale-y: 1.03;
+}

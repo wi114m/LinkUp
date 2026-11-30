@@ -1,0 +1,3087 @@
+/* =============================================================================
+   🌌 MAIN WINDOW STYLES (Clean & Dynamic Theme Ready)
+   ============================================================================= */
+
+@import "theme.css";
+
+/* 🔥 БЛОК БЕЗПЕКИ: Оголошуємо дефолтні змінні 🔥 */
+#rootStack {
+    -fx-background-color: transparent;
+}
+
+.root {
+    -fx-bg-primary: #2b2d42;
+    -fx-bg-secondary: #f4f7fc;
+    -fx-bg-glass: rgba(255, 255, 255, 0.98);
+    -fx-bg-glass-heavy: rgba(255, 255, 255, 1.0);
+
+    -fx-text-primary: #2d3436;
+    -fx-text-secondary: #636e72;
+    -fx-text-muted: #66727a;
+    -fx-text-inverted: #ffffff;
+
+    -fx-divider-color: #dfe6e9;
+    -fx-shadow-color: rgba(108, 92, 231, 0.15);
+
+    -fx-accent: #6c5ce7;
+    -fx-accent-light: #a29bfe;
+    -fx-accent-glow: rgba(108, 92, 231, 0.4);
+
+    -fx-danger: #ff5f57;
+
+    -fx-font-family: 'Segoe UI Semibold', sans-serif;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-background-color: transparent;
+}
+
+/* --- ВІКНО ТА ФОН --- */
+.main-window-rounded {
+    -fx-background-color: -fx-divider-color, transparent;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 30, 29;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 40, 0, 0, 10);
+}
+
+
+/* --- САЙДБАР --- */
+.sidebar {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent -fx-divider-color transparent transparent;
+    -fx-border-width: 0 1.5 0 0;
+}
+
+/* --- ПОШУК --- */
+.search-box {
+    -fx-background-color: rgba(0, 0, 0, 0.2) !important;
+    -fx-border-color: rgba(255, 255, 255, 0.05) !important;
+}
+.search-box:hover, .search-box:focus-within {
+    -fx-background-color: rgba(0, 0, 0, 0.3);
+    -fx-border-color: rgba(108, 92, 231, 0.5); /* Фіолетовий акцент */
+}
+.search-box:hover {
+    -fx-border-color: -fx-accent-light;
+    -fx-scale-x: 1.01;
+    -fx-scale-y: 1.01;
+}
+.search-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    /* Вбиваємо системні змінні JavaFX, які малюють криві сині рамки */
+    -fx-focus-color: transparent !important;
+    -fx-faint-focus-color: transparent !important;
+}
+.search-box .svg-path { -fx-fill: -fx-text-muted; }
+.search-box:hover .svg-path { -fx-fill: -fx-accent; }
+
+/* --- ЕЛЕМЕНТИ СПИСКУ ЧАТІВ --- */
+.chat-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-cursor: hand;
+    -fx-padding: 8;
+    -fx-transition: all 0.2s;
+}
+.chat-item:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.05); /* Легке підсвічування */
+}
+.active-chat-item, .chat-item:pressed, .list-cell:selected {
+    /* Плавний градієнт від акцентного кольору до прозорого */
+    -fx-background-color: linear-gradient(to right, rgba(108, 92, 231, 0.25), transparent);
+    /* Тонка яскрава лінія зліва */
+    -fx-border-color: transparent transparent transparent #a29bfe;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+}
+/* Наведення на вибраний чат: :hover специфічніший за .active-chat-item і раніше стирав виділення */
+.chat-item.active-chat-item:hover,
+.active-chat-item:hover {
+    -fx-background-color: linear-gradient(to right, rgba(108, 92, 231, 0.32), transparent);
+    -fx-border-color: transparent transparent transparent #a29bfe;
+    -fx-border-width: 0 0 0 3;
+}
+
+.chat-item-name {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+.chat-item-message {
+    -fx-text-fill: rgba(255, 255, 255, 0.6);
+    -fx-font-size: 12px;
+}
+.active-chat-item .chat-item-name { -fx-text-fill: white; }
+.active-chat-item .chat-item-message { -fx-text-fill: #a29bfe; }
+
+/* Пошук */
+.search-section-title {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12.5px;
+    -fx-padding: 5 0 5 10;
+    -fx-font-weight: 600;
+}
+.search-no-results {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 10;
+    -fx-font-style: italic;
+}
+
+/* Статуси в шапці */
+.status-online { -fx-text-fill: #00ffaa; -fx-font-size: 11px; }
+.status-offline { -fx-text-fill: -fx-text-muted; -fx-font-size: 11px; }
+
+.chat-header-panel {
+    -fx-background-color: -fx-divider-color, -fx-bg-primary;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-border-width: 0;
+    -fx-background-radius: 0;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 10, 0, 0, 2);
+}
+
+.chat-header-name {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-family: 'Segoe UI';
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+}
+.chat-header-status {
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 12px;
+    -fx-font-family: 'Segoe UI';
+}
+
+/* --- 💬 ПРОЗОРІСТЬ TEXTAREA ПОВІДОМЛЕНЬ --- */
+.message-text {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-box-border: transparent !important;
+    -fx-text-box-border: transparent !important;
+    -fx-background-insets: 0 !important;
+    -fx-padding: 0 !important;
+    -fx-font-size: 13px;
+}
+.message-text .scroll-pane,
+.message-text .scroll-pane .viewport {
+    -fx-background-color: transparent !important;
+    -fx-background-insets: 0 !important;
+    -fx-padding: 0 !important;
+}
+/* 🔥 ФІКС №1: Повністю обнулили внутрішній відступ контенту всередині TextArea */
+.message-text .content {
+    -fx-background-color: transparent !important;
+    -fx-background-insets: 0 !important;
+    -fx-background-radius: 0 !important;
+    -fx-padding: 0 !important;
+}
+.message-text:focused,
+.message-text .content:focused {
+    -fx-background-color: transparent !important;
+    -fx-background-insets: 0 !important;
+    -fx-border-color: transparent !important;
+}
+
+/* --- 💬 ДИНАМІЧНІ БУЛЬБАШКИ ПОВІДОМЛЕНЬ --- */
+.messages-container {
+    -fx-background-color: rgba(0, 0, 0, 0.05); /* Легке затемнення чату */
+}
+
+/* Вхідні (Чужі повідомлення) */
+/* 🔥 ФІКС №2: Зменшено вертикальний padding з 12 до 6 для ультра-компактності */
+.msg-bubble-received {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 16 16 16 4;
+    -fx-padding: 8 14 9 14 !important;
+    -fx-border-color: rgba(255, 255, 255, 0.03);
+    -fx-border-radius: 16 16 16 4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.1), 5, 0, 0, 2);
+}
+
+/* Вихідні (Власні повідомлення) */
+/* 🔥 ФІКС №3: Спресували власні повідомлення під точний розмір тексту */
+.msg-bubble-sent {
+    -fx-background-color: rgba(108, 92, 231, 0.7); /* Напівпрозорий акцент */
+    -fx-background-radius: 16 16 4 16;
+    -fx-padding: 8 14 9 14 !important;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-radius: 16 16 4 16;
+    -fx-effect: dropshadow(gaussian, rgba(108, 92, 231, 0.3), 8, 0, 0, 3);
+}
+
+/* Час повідомлення */
+.message-time {
+    -fx-font-size: 9px;
+}
+.msg-bubble-received .message-time {
+    -fx-text-fill: -fx-text-secondary !important; /* Сірий час на сірому фоні */
+}
+.msg-bubble-sent .message-time {
+    -fx-text-fill: rgba(255,255,255,0.7) !important; /* Напівпрозорий білий час на кольоровому фоні */
+}
+
+/* --- ФАЙЛИ --- */
+.file-card {
+    -fx-background-color: rgba(0,0,0,0.1);
+    -fx-background-radius: 8;
+    -fx-padding: 10;
+    -fx-cursor: hand;
+}
+.file-icon { -fx-fill: -fx-text-inverted; }
+.file-name { -fx-text-fill: -fx-text-inverted; -fx-font-weight: bold; -fx-font-size: 12px; }
+.file-hint { -fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 10px; }
+
+/* Файли у vхідних */
+.msg-bubble-received .file-card { -fx-background-color: -fx-bg-primary; }
+.msg-bubble-received .file-icon { -fx-fill: -fx-accent; }
+.msg-bubble-received .file-name { -fx-text-fill: -fx-text-primary; }
+.msg-bubble-received .file-hint { -fx-text-fill: -fx-text-secondary; }
+
+/* Системні */
+.system-message-text {
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 10px;
+    -fx-font-style: italic;
+}
+
+/* --- ПАНЕЛЬ ВВОДУ --- */
+/* 🔥 ФІКС №4: Зрізали зайву висоту з нижньої плашки (padding став 8px замість 15px) */
+.chat-input-panel {
+    -fx-background-color: -fx-bg-primary;
+    -fx-border-color: -fx-divider-color transparent transparent transparent;
+    -fx-border-width: 1.5 0 0 0;
+    -fx-padding: 8 15 10 15;
+    -fx-background-radius: 0;
+    -fx-background-insets: 0;
+}
+
+.send-button {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 50%;
+
+    /* Висота кнопки менша за висоту капсули (46px), тому вона нічого не розпирає */
+    -fx-min-width: 34px;
+    -fx-max-width: 34px;
+    -fx-min-height: 34px;
+    -fx-max-height: 34px;
+
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 6, 0, 0, 2);
+}
+
+.send-button:hover {
+    -fx-background-color: -fx-accent-light;
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+/* --- ІКОНКИ --- */
+.icon-button .svg-path,
+.input-capsule .button .svg-path,
+.svg-path {
+    -fx-fill: -fx-text-muted;
+}
+.icon-button:hover .svg-path,
+.input-capsule .button:hover .svg-path {
+    -fx-fill: -fx-accent;
+}
+
+/* --- СКРОЛ ЧАТУ --- */
+.chat-scroll { -fx-background: transparent; }
+.chat-scroll .viewport { -fx-background-color: transparent; }
+.scroll-pane { -fx-background-color: transparent; }
+.scroll-pane > .viewport { -fx-background-color: transparent; }
+
+.chat-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 10;
+    -fx-max-width: 10;
+}
+.chat-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: -fx-divider-color;
+    -fx-background-radius: 10;
+    -fx-background-insets: 2;
+}
+.chat-scroll .scroll-bar:vertical .thumb:hover {
+    -fx-background-color: -fx-text-muted;
+}
+.chat-scroll .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0;
+}
+.chat-scroll .increment-button, .chat-scroll .decrement-button {
+    -fx-padding: 0; -fx-pref-height: 0; -fx-pref-width: 0; -fx-opacity: 0;
+}
+
+/* --- PLACEHOLDER --- */
+.placeholder-container {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 0;
+    -fx-background-insets: 0;
+    -fx-effect: dropshadow(gaussian, -fx-shadow-color, 30, 0, 0, 10);
+}
+.placeholder-icon-bg { -fx-fill: -fx-bg-secondary; }
+.placeholder-icon { -fx-fill: -fx-accent; }
+
+/* --- КАСТОМНА ПАНЕЛЬ ЗАГОЛОВКА --- */
+.custom-title-bar {
+    -fx-background-color: -fx-bg-primary;
+    -fx-border-color: transparent transparent -fx-divider-color transparent;
+    -fx-border-width: 1px;
+    -fx-cursor: move;
+}
+
+.window-control-btn {
+    -fx-background-color: transparent;
+    -fx-pref-width: 28px;  /* Компактна ширина */
+    -fx-pref-height: 22px; /* Компактна висота строго під вузьку шапку */
+    -fx-padding: 0;
+}
+.window-control-btn:hover {
+    -fx-background-color: -fx-bg-secondary;
+}
+.window-control-btn:hover .svg-path-secondary {
+    -fx-fill: -fx-text-primary;
+}
+.window-close-btn:hover {
+    -fx-background-color: #ff5f57;
+}
+.window-close-btn:hover .svg-path-secondary {
+    -fx-fill: white;
+}
+.svg-path-secondary { -fx-fill: -fx-text-secondary; }
+
+.settings-menu-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 12 25;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 0 4px;
+    /* -fx-transition видалено, оскільки JavaFX CSS його не підтримує */
+}
+
+/* Об'єднали hover та current (активний пункт меню) */
+.settings-menu-item:hover,
+.settings-menu-item:current {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-text-fill: -fx-accent;
+    -fx-border-color: -fx-accent;
+}
+
+.settings-menu-item .svg-path {
+    -fx-fill: -fx-text-muted;
+}
+
+/* Підсвічування іконки для наведеного або поточного пункту */
+.settings-menu-item:hover .svg-path,
+.settings-menu-item:current .svg-path {
+    -fx-fill: -fx-accent;
+}
+
+.logout-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #ff6b6b;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-border-color: #ff6b6b;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+    -fx-padding: 10;
+}
+.logout-button:hover {
+    -fx-background-color: #ff6b6b;
+    -fx-text-fill: -fx-text-inverted;
+    -fx-effect: dropshadow(gaussian, rgba(255, 107, 107, 0.4), 10, 0, 0, 3);
+}
+.logout-button .svg-path { -fx-fill: #ff6b6b; }
+.logout-button:hover .svg-path { -fx-fill: -fx-text-inverted; }
+
+.close-button {
+    -fx-background-color: -fx-glass-item;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-weight: bold;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+    -fx-padding: 10;
+}
+.close-button:hover {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* --- PLAYER --- */
+.glass-player {
+    -fx-background-color: -fx-bg-glass-heavy;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 20, 0, 0, 5);
+    -fx-min-width: 500px;
+    -fx-pref-width: 500px;
+}
+.player-icon-btn {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-padding: 5;
+}
+.player-icon-btn:hover {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 50;
+}
+.player-icon { -fx-fill: -fx-text-muted; }
+.player-icon-btn:hover .player-icon { -fx-fill: -fx-accent; }
+
+.player-play-btn {
+    -fx-background-color: linear-gradient(to right, -fx-accent, -fx-accent-light);
+    -fx-background-radius: 50;
+    -fx-min-width: 32;
+    -fx-min-height: 32;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 2);
+}
+.player-play-btn:hover { -fx-scale-x: 1.1; -fx-scale-y: 1.1; }
+
+.player-close-btn {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-alignment: center-right;
+    -fx-padding: 6 8 6 8;
+    -fx-background-radius: 50;
+    -fx-transition: all 0.2s;
+}
+.player-close-btn .svg-path { -fx-fill: -fx-text-muted; }
+.player-close-btn:hover {
+    -fx-background-color: rgba(255, 118, 117, 0.15);
+}
+.player-close-btn:hover .svg-path { -fx-fill: #ff7675; }
+
+.audio-slider .track {
+    -fx-background-color: rgba(0, 0, 0, 0.4);
+    -fx-pref-height: 4px;
+    -fx-background-radius: 2px;
+}
+.audio-slider .track-progress { -fx-background-color: -fx-accent; }
+.audio-player-received .audio-slider .track { -fx-background-color: -fx-divider-color; }
+.audio-slider .thumb {
+    -fx-background-color: white;
+    -fx-pref-width: 14px;
+    -fx-pref-height: 14px;
+    -fx-background-radius: 50%;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 5, 0, 0, 1);
+    -fx-cursor: hand;
+    -fx-transition: all 0.2s;
+}
+.audio-player-received .audio-slider .thumb { -fx-background-color: -fx-accent; }
+.audio-slider .thumb:hover {
+    -fx-scale-x: 1.2;
+    -fx-scale-y: 1.2;
+    -fx-background-color: -fx-accent-light;
+}
+.audio-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-inverted;
+}
+.audio-time {
+    -fx-font-size: 10px;
+    -fx-text-fill: rgba(255, 255, 255, 0.8);
+    -fx-font-family: "Monospaced";
+}
+.audio-player-received .audio-title { -fx-text-fill: -fx-text-primary; }
+.audio-player-received .audio-time { -fx-text-fill: -fx-text-secondary; }
+
+.spectrum-bar {
+    -fx-fill: -fx-accent;
+    -fx-arc-width: 4;
+    -fx-arc-height: 4;
+    -fx-stroke: null;
+}
+.invisible-slider .track { -fx-background-color: transparent; }
+.invisible-slider .thumb {
+    -fx-background-color: transparent;
+    -fx-pref-width: 20px;
+    -fx-pref-height: 20px;
+    -fx-cursor: hand;
+}
+.invisible-slider:hover .thumb {
+    -fx-background-color: rgba(255, 255, 255, 0.2);
+    -fx-background-radius: 50%;
+}
+.spectrum-bar-inactive {
+    -fx-fill: -fx-text-muted;
+    -fx-opacity: 0.3;
+}
+
+.audio-player-sent {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 12;
+    -fx-padding: 8 12 8 8;
+}
+.audio-player-received {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 12;
+    -fx-padding: 8 12 8 8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 5, 0, 0, 1);
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1;
+    -fx-border-radius: 12;
+}
+.audio-play-btn {
+    -fx-background-color: rgba(255, 255, 255, 0.2);
+    -fx-background-radius: 50%;
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-cursor: hand;
+    -fx-alignment: center;
+    -fx-padding: 0;
+}
+.audio-play-icon { -fx-fill: -fx-text-inverted; }
+.audio-text {
+    -fx-text-fill: -fx-text-inverted;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.audio-player-received .audio-text { -fx-text-fill: -fx-text-primary; }
+.audio-player-received .audio-play-btn { -fx-background-color: -fx-bg-secondary; }
+.audio-player-received .audio-play-icon { -fx-fill: -fx-accent; }
+.global-track-name {
+    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 2, 0, 0, 1);
+}
+
+/* Динамічні кольори для кіл */
+.circle-accent-stroke {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-accent;
+    -fx-stroke-width: 2;
+}
+.circle-accent-fill { -fx-fill: -fx-accent; }
+
+.status-indicator-online {
+    -fx-fill: #00ffaa;
+    -fx-stroke: -fx-bg-primary;
+}
+
+.profile-card {
+    -fx-background-color: -fx-bg-glass-heavy;
+    -fx-background-radius: 28;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 30, 0, 0, 10);
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1px;
+    -fx-border-radius: 28;
+}
+.profile-name {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.profile-email {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-accent;
+}
+
+/* --- МОДАЛЬНІ ВІКНА ТА МЕНЮ --- */
+.modal-card {
+    -fx-background-color: -fx-bg-glass-heavy;
+    -fx-background-radius: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 30, 0, 0, 10);
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1px;
+    -fx-border-radius: 20;
+}
+.modal-header {
+    -fx-border-color: transparent transparent -fx-divider-color transparent;
+    -fx-border-width: 1px;
+}
+.modal-title {
+    -fx-font-family: "Orbitron";
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.create-icon-button {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 12;
+    -fx-min-width: 38px;
+    -fx-min-height: 38px;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER;
+}
+.create-icon-button:hover { -fx-background-color: -fx-accent; }
+.create-icon-button:hover .svg-path { -fx-fill: white; }
+
+.create-menu-dropdown {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 15, 0, 0, 5);
+    -fx-padding: 8;
+    -fx-min-width: 180px;
+}
+.create-menu-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-family: 'Segoe UI';
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+    -fx-padding: 8 10 8 10;
+    -fx-background-radius: 8;
+    -fx-alignment: CENTER_LEFT;
+}
+.create-menu-item:hover {
+    -fx-background-color: rgba(108, 92, 231, 0.1); /* Легкий акцентний ховер */
+}
+.create-menu-item .svg-path { -fx-fill: -fx-accent; }
+
+/* === МОДАЛЬНЕ ВІКНО СТВОРЕННЯ ГРУПИ === */
+.group-name-field {
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(128, 128, 128, 0.3);
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-text-fill: -fx-text-primary;
+}
+.group-name-field:focused {
+    -fx-border-color: #6c5ce7; /* Акцентний колір при виділенні */
+}
+
+.user-list-scroll { -fx-background-color: transparent; -fx-background: transparent; }
+.user-list-scroll .viewport { -fx-background-color: transparent; }
+
+.user-item {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 10;
+    -fx-padding: 10;
+    -fx-cursor: hand;
+    -fx-border-width: 1;
+    -fx-border-color: transparent;
+}
+.user-item:hover {
+    -fx-background-color: -fx-divider-color;
+}
+.user-item-selected {
+    -fx-background-color: -fx-accent-glow;
+    -fx-border-color: -fx-accent;
+    -fx-border-radius: 10;
+}
+.avatar-placeholder {
+    -fx-fill: -fx-bg-primary;
+    -fx-stroke: -fx-divider-color;
+    -fx-stroke-width: 1;
+    -fx-cursor: hand;
+}
+
+/* ==========================================================================
+   КРАСИВЕ СКЛЯНЕ КОНТЕКСТНЕ МЕНЮ (LINKUP THEME)
+   ========================================================================== */
+.context-menu {
+    -fx-background-color: -fx-bg-glass-heavy;
+    -fx-background-radius: 14;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.2), 15, 0, 0, 5);
+}
+
+.menu-item {
+    -fx-padding: 8 16;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+.menu-item .label {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.menu-item:focused, .menu-item:hover {
+    -fx-background-color: -fx-accent;
+}
+.menu-item:focused .label, .menu-item:hover .label {
+    -fx-text-fill: -fx-text-inverted;
+}
+
+.delete-menu-item .label {
+    -fx-text-fill: -fx-danger !important;
+}
+.delete-menu-item:focused, .delete-menu-item:hover {
+    -fx-background-color: -fx-danger !important;
+}
+.delete-menu-item:focused .label, .delete-menu-item:hover .label {
+    -fx-text-fill: -fx-text-inverted !important;
+}
+
+.menu-item:focused SVGPath, .menu-item:hover SVGPath {
+    -fx-fill: -fx-text-inverted !important;
+}
+.delete-menu-item:focused SVGPath, .delete-menu-item:hover SVGPath {
+    -fx-fill: -fx-text-inverted !important;
+}
+
+/* ======================================================================
+   🔥 ПОВНІСТЮ НЕВИДИМИЙ СКРОЛБАР ДЛЯ МЕНЮ ТЕГІВ (Бронебійний варіант)
+   ====================================================================== */
+.mention-list {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-control-inner-background: -fx-bg-secondary;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.mention-list .list-cell:filled:selected:focused,
+.mention-list .list-cell:filled:selected {
+    -fx-background-color: transparent !important;
+}
+
+.mention-list .scroll-bar:vertical,
+.mention-list .scroll-bar:horizontal {
+    -fx-opacity: 0 !important;
+    -fx-padding: -15 !important;
+    -fx-max-width: 0 !important;
+    -fx-max-height: 0 !important;
+    -fx-pref-width: 0 !important;
+    -fx-pref-height: 0 !important;
+    -fx-background-color: transparent !important;
+}
+
+.mention-list .scroll-bar .thumb,
+.mention-list .scroll-bar .track,
+.mention-list .scroll-bar .increment-button,
+.mention-list .scroll-bar .decrement-button,
+.mention-list .scroll-bar .increment-arrow,
+.mention-list .scroll-bar .decrement-arrow {
+    -fx-opacity: 0 !important;
+    -fx-background-color: transparent !important;
+    -fx-padding: 0 !important;
+    -fx-pref-width: 0 !important;
+    -fx-pref-height: 0 !important;
+    -fx-shape: null !important;
+}
+
+/* 🔥 Головна картка модального вікна */
+.modal-glass-card {
+    -fx-background-color: -fx-bg-primary; /* Адаптується під тему! */
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(128, 128, 128, 0.3); /* 🔥 ВИПРАВЛЕНО: Універсальна рамка */
+    -fx-border-width: 1;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.15), 20, 0, 0, 10);
+}
+
+/* Заголовок модального вікна */
+.modal-header {
+    -fx-text-fill: -fx-text-primary; /* Чорний у світлій, білий у темній */
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent transparent rgba(128, 128, 128, 0.3) transparent; /* 🔥 ВИПРАВЛЕНО */
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 0 0 10 0;
+}
+
+/* Прозорі кнопки для меню адмінки (фон малюється окремим індикатором) */
+.menu-btn-transparent {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 10 15;
+    -fx-cursor: hand;
+}
+.menu-btn-transparent:hover {
+    -fx-background-color: rgba(128, 128, 128, 0.1);
+    -fx-background-radius: 8;
+}
+
+.msg-bubble-received .message-text .text {
+    -fx-fill: white !important;
+}
+
+.msg-bubble-sent .message-text .text {
+    -fx-fill: white !important;
+}
+
+.theme-light .msg-bubble-sent .message-text .text {
+    -fx-fill: #ffffff !important;
+}
+
+.theme-dark .msg-bubble-sent .message-text .text {
+    -fx-fill: #ffffff !important;
+}
+
+/* === СВІТЛА ТЕМА === */
+.theme-light {
+    -fx-bg-primary: #ffffff;
+    -fx-bg-secondary: #f4f7fc;
+    -fx-bg-glass: rgba(255, 255, 255, 0.90);
+    -fx-bg-glass-heavy: rgba(255, 255, 255, 0.95);
+    -fx-text-primary: #2d3436;
+    -fx-text-secondary: #636e72;
+    -fx-text-muted: #66727a;
+    -fx-text-inverted: #ffffff;
+    -fx-divider-color: #dfe6e9;
+    -fx-shadow-color: rgba(108, 92, 231, 0.15);
+    -fx-separator-color: rgba(0, 0, 0, 0.1);
+    -fx-glass-tint: rgba(255, 255, 255, 0.62);
+    -fx-glass-sheen-start: rgba(255, 255, 255, 0.40);
+    -fx-glass-sheen-end: rgba(255, 255, 255, 0.08);
+    -fx-glass-edge: rgba(255, 255, 255, 0.80);
+    -fx-glass-item: rgba(0, 0, 0, 0.04);
+    -fx-glass-item-hover: rgba(0, 0, 0, 0.08);
+}
+
+/* === ТЕМНА ТЕМА === */
+.theme-dark {
+    -fx-bg-primary: #2d3436;
+    -fx-bg-secondary: #383838;
+    -fx-bg-glass: rgba(45, 52, 54, 0.90);
+    -fx-bg-glass-heavy: rgba(45, 52, 54, 0.95);
+    -fx-text-primary: #ffffff;
+    -fx-text-secondary: #b2bec3;
+    -fx-text-muted: #97a2a8;
+    -fx-text-inverted: #2d3436;
+    -fx-divider-color: rgba(255, 255, 255, 0.1);
+    -fx-shadow-color: rgba(0, 0, 0, 0.5);
+    -fx-separator-color: rgba(255, 255, 255, 0.15);
+    -fx-glass-tint: rgba(20, 25, 45, 0.55);
+    -fx-glass-sheen-start: rgba(255, 255, 255, 0.07);
+    -fx-glass-sheen-end: rgba(255, 255, 255, 0.01);
+    -fx-glass-edge: rgba(255, 255, 255, 0.08);
+    -fx-glass-item: rgba(255, 255, 255, 0.06);
+    -fx-glass-item-hover: rgba(255, 255, 255, 0.12);
+}
+.theme-light .msg-bubble-sent .message-text .text,
+.theme-dark .msg-bubble-sent .message-text .text {
+    -fx-fill: #ffffff !important;
+}
+
+.theme-dark .msg-bubble-received .message-text {
+    -fx-text-fill: #ffffff;
+    -fx-text-inner-color: #ffffff;
+}
+
+.theme-light .msg-bubble-received .message-text {
+    -fx-text-fill: #2d3436;
+    -fx-text-inner-color: #2d3436;
+}
+
+.theme-light .msg-bubble-received .message-text,
+.theme-light .msg-bubble-received .message-text .text,
+.theme-light .msg-bubble-received .message-text .content {
+    -fx-text-fill: #2d3436 !important;
+    -fx-fill: #2d3436 !important;
+    -fx-text-inner-color: #2d3436 !important;
+}
+
+.theme-dark .msg-bubble-received .message-text,
+.theme-dark .msg-bubble-received .message-text .text,
+.theme-dark .msg-bubble-received .message-text .content {
+    -fx-text-fill: #ffffff !important;
+    -fx-fill: #ffffff !important;
+    -fx-text-inner-color: #ffffff !important;
+}
+
+.theme-light .msg-bubble-sent .message-text,
+.theme-dark .msg-bubble-sent .message-text,
+.theme-light .msg-bubble-sent .message-text .text,
+.theme-dark .msg-bubble-sent .message-text .text,
+.theme-light .msg-bubble-sent .message-text .content,
+.theme-dark .msg-bubble-sent .message-text .content {
+    -fx-text-fill: #ffffff !important;
+    -fx-fill: #ffffff !important;
+    -fx-text-inner-color: #ffffff !important;
+}
+
+.theme-light .text-orbitron {
+    -fx-text-fill: #2d3436;
+}
+.theme-dark .text-orbitron {
+    -fx-text-fill: #ffffff;
+}
+
+.theme-light .text-status {
+    -fx-text-fill: #636e72;
+}
+.theme-dark .text-status {
+    -fx-text-fill: #b2bec3;
+}
+
+/* Робимо загальний контейнер контенту просторим */
+.main-islands-container {
+    -fx-background-color: transparent; /* Даємо aurora-background світитися з-під островів */
+    -fx-padding: 15px 20px 20px 20px; /* Відступи від країв вікна програми */
+}
+
+/* Базовий остов для кожного окремого острова */
+.ui-island {
+    -fx-background-color: rgba(15, 18, 35, 0.4) !important;
+    -fx-background-radius: 18px !important;
+    -fx-border-color: rgba(255, 255, 255, 0.05) !important; /* Дуже тонкий відблиск */
+    -fx-border-radius: 18px !important;
+    -fx-border-width: 1px !important;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 15, 0, 0, 5) !important;
+}
+.settings-icon-button:hover, .create-icon-button:hover, .icon-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.15) !important;
+}
+.settings-icon-button .svg-path, .create-icon-button .svg-path, .icon-button .svg-path {
+    -fx-fill: #dfe6e9 !important; /* Світло-сірі іконки */
+}
+.settings-icon-button, .create-icon-button, .icon-button {
+    -fx-min-width: 38px !important;
+    -fx-max-width: 38px !important;
+    -fx-min-height: 38px !important;
+    -fx-max-height: 38px !important;
+    -fx-background-radius: 50em !important; /* 50em працює надійніше за 50% */
+    -fx-border-radius: 50em !important;
+    -fx-padding: 0 !important;
+    -fx-alignment: center !important;
+}
+
+/* Особливий стиль для прозорої зони повідомлень чату */
+.chat-messages-island {
+    -fx-background-color: rgba(255, 255, 255, 0.05); /* Легке матове скло поверх шпалер */
+    -fx-background-radius: 18px;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-radius: 18px;
+    -fx-border-width: 1px;
+}
+
+.system-theme-overlay {
+    -fx-background-color: transparent !important;
+    -fx-background-image: null !important;
+}
+.search-field:focused {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-background-insets: 0 !important;
+    -fx-background-radius: 0 !important;
+    -fx-box-border: transparent !important;
+    -fx-effect: null !important;
+}
+
+#settingsIcon, #settingsIconSvg {
+    -fx-content: "M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94l-0.36-2.54c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41l-0.36,2.54c-0.59,0.24-1.13,0.56-1.62,0.94l-2.39-0.96c-0.22-0.08-0.47,0-0.59,0.22l-1.92,3.32c-0.12,0.22,0.07,0.47-0.12,0.61l2.03,1.58c-0.05,0.3-0.09,0.63-0.09,0.94s0.02,0.64,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z" !important;
+}
+
+/* =============================================================================
+   🔥 1. ПОВНЕ ЗНИЩЕННЯ РАМКИ ПОЛЯ ТА ФІКС БІЛОГО ТЕКСТУ
+   ============================================================================= */
+#inputField, .search-field {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-border-width: 0 !important;
+    -fx-background-insets: 0 !important;
+    -fx-background-radius: 0 !important;
+    -fx-focus-color: transparent !important;
+    -fx-faint-focus-color: transparent !important;
+    -fx-effect: null !important;
+
+    -fx-text-fill: -fx-text-primary !important;
+    -fx-prompt-text-fill: -fx-text-muted !important;
+    -fx-padding: 0 5 0 5 !important;
+    -fx-alignment: center-left;
+}
+
+#inputField:focused, .search-field:focused {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-border-width: 0 !important;
+    -fx-focus-color: transparent !important;
+    -fx-faint-focus-color: transparent !important;
+    -fx-background-insets: 0 !important;
+}
+
+/* =============================================================================
+   岛屿 2. ІДЕАЛЬНА КАПСУЛА (Через чистий Border, щоб не було кривих країв)
+   ============================================================================= */
+.input-capsule {
+    -fx-background-color: rgba(15, 18, 35, 0.5) !important;
+    -fx-border-color: rgba(255, 255, 255, 0.08) !important;
+    -fx-background-radius: 100px !important;
+    -fx-border-radius: 100px !important;
+}
+
+/* При наведенні мишки */
+.input-capsule:hover {
+    -fx-background-color: -fx-bg-primary;
+    -fx-border-color: -fx-accent-light;
+}
+
+/* ЕФЕКТ ФОКУСУ: Ідеальна підсвітка кольором твоєї теми */
+.input-capsule:focus-within {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-border-color: rgba(108, 92, 231, 0.5);
+    -fx-effect: dropshadow(gaussian, rgba(108, 92, 231, 0.2), 10, 0, 0, 0);
+}
+
+.chat-message-field {
+    -fx-text-fill: white !important;
+    -fx-prompt-text-fill: rgba(255, 255, 255, 0.3) !important;
+}
+.chat-message-field, .search-field, .chat-message-field:focused, .search-field:focused {
+    -fx-text-fill: white !important;
+    -fx-prompt-text-fill: rgba(255, 255, 255, 0.4) !important;
+}
+
+.chat-message-field,
+.chat-message-field:focused {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-focus-color: transparent !important;
+    -fx-faint-focus-color: transparent !important;
+    -fx-background-insets: 0 !important;
+    -fx-background-radius: 0 !important;
+    -fx-border-width: 0 !important;
+    -fx-effect: null !important;
+    -fx-padding: 0 5 !important; /* Відступи тільки з боків, щоб текст не лип до іконок */
+
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-primary !important; /* Чорний текст у світлій темі */
+    -fx-prompt-text-fill: -fx-text-muted !important; /* Сірий плейсхолдер */
+}
+
+/* =============================================================================
+   🔍 СТИЛІ ДЛЯ СУПЕР-МОРФІНГУ ПОШУКУ В ШАПЦІ
+   ============================================================================= */
+.header-search-field {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-text-fill: -fx-text-primary !important;
+    -fx-prompt-text-fill: -fx-text-muted !important;
+    -fx-font-size: 14px;
+    -fx-padding: 0 0 0 10 !important; /* Відступ, щоб текст не лип до лупи */
+}
+
+/* Преміальний плаваючий бадж помилки (стиль Apple/Telegram) */
+.search-error-popup {
+    -fx-background-color: #ff7675; /* Шляхетний червоний */
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 14;
+    -fx-background-radius: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(255,118,117,0.35), 8, 0, 0, 3);
+}
+
+/* --- СУЧАСНИЙ СКРОЛБАР ДЛЯ НАЛАШТУВАНЬ --- */
+.modern-scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
+.modern-scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* Робимо сам контейнер скролбара прозорим і тонким */
+.modern-scroll-pane .scroll-bar:vertical,
+.modern-scroll-pane .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8px;
+}
+
+/* Фон скролбара (повністю ховаємо білу смугу) */
+.modern-scroll-pane .scroll-bar:vertical .track,
+.modern-scroll-pane .scroll-bar:vertical .track-background,
+.modern-scroll-pane .scroll-bar:horizontal .track,
+.modern-scroll-pane .scroll-bar:horizontal .track-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-insets: 0;
+}
+
+/* Повзунок (Thumb) */
+.modern-scroll-pane .scroll-bar:vertical .thumb,
+.modern-scroll-pane .scroll-bar:horizontal .thumb {
+    -fx-background-color: #4b4b4b; /* Темно-сірий колір */
+    -fx-background-radius: 4px;
+}
+
+.modern-scroll-pane .scroll-bar:vertical .thumb:hover,
+.modern-scroll-pane .scroll-bar:horizontal .thumb:hover {
+    -fx-background-color: #636e72;
+}
+
+/* Приховуємо стрілочки зверху і знизу */
+.modern-scroll-pane .scroll-bar .increment-button,
+.modern-scroll-pane .scroll-bar .decrement-button,
+.modern-scroll-pane .scroll-bar .increment-arrow,
+.modern-scroll-pane .scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-shape: " ";
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+    -fx-pref-width: 0;
+}
+
+#usernameLabel, .chat-item-name, #chatHeaderName {
+    -fx-text-fill: white !important;
+}
+#lblMyStatus, #chatHeaderStatus {
+    -fx-text-fill: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* =============================================================================
+   🚀 ФІНАЛЬНИЙ GLASSMORPHISM FIX (ВБИВАЄМО ВСІ СТАРІ БАГИ)
+   ============================================================================= */
+
+/* Знищуємо старий патерн на глобальному рівні */
+.system-theme-overlay {
+    -fx-background-color: transparent !important;
+    -fx-background-image: null !important;
+}
+
+
+/* 3. ШАПКА ЧАТУ ТА ЛІВА ПАНЕЛЬ (Справжнє скло) */
+.ui-island {
+    -fx-background-color: rgba(20, 25, 45, 0.45) !important;
+    -fx-background-radius: 18px !important;
+    -fx-border-color: rgba(255, 255, 255, 0.08) !important;
+    -fx-border-radius: 18px !important;
+    -fx-border-width: 1px !important;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 15, 0, 0, 5) !important;
+}
+
+/* 4. ПАНЕЛЬ ВВОДУ ПОВІДОМЛЕННЯ (Вбиваємо чорний фон, робимо плаваючою) */
+#chatInputPanel {
+    -fx-background-color: transparent !important; /* Вбиває темний блок під капсулою */
+    -fx-border-width: 0 !important;
+    -fx-padding: 0 20 20 20 !important; /* Відступи, щоб капсула не прилипала до низу */
+    -fx-effect: null !important;
+}
+.input-capsule {
+    -fx-background-color: rgba(255, 255, 255, 0.05) !important;
+    -fx-border-color: rgba(255, 255, 255, 0.15) !important;
+    -fx-background-radius: 30px !important;
+    -fx-border-radius: 30px !important;
+    -fx-border-width: 1px !important;
+    -fx-padding: 5 15 5 15 !important;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 10, 0, 0, 4) !important;
+}
+
+/* 5. ФІКС ТЕКСТУ ВВОДУ (Щоб текст був білим і чітким) */
+#inputField, .chat-message-field {
+    -fx-text-fill: white !important;
+    -fx-prompt-text-fill: rgba(255, 255, 255, 0.4) !important;
+}
+
+/* 6. КНОПКА ВІДПРАВКИ (Щоб не виглядала яскраво-фіолетовою плямою) */
+.send-button {
+    -fx-background-color: rgba(255, 255, 255, 0.1) !important;
+    -fx-border-color: rgba(255, 255, 255, 0.2) !important;
+    -fx-border-radius: 50% !important;
+}
+.send-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* =============================================================================
+   👑 ФІКС ВЕРХНЬОЇ ПАНЕЛІ НАВІГАЦІЇ (TITLE BAR)
+   ============================================================================= */
+
+/* Додатково: Вбиваємо старий патерн (літачки), якщо він завис на рівні root */
+.root {
+    -fx-background-image: null !important;
+}
+
+.ui-island, #rightPaneArea {
+    -fx-background-color: rgba(15, 18, 35, 0.65) !important;
+    -fx-background-radius: 18px !important;
+    -fx-border-color: rgba(255, 255, 255, 0.08) !important;
+    -fx-border-radius: 18px !important;
+    -fx-border-width: 1px !important;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 15, 0, 0, 5) !important;
+}
+
+#placeholderContainer, #chatContainer, .chat-main-container, .chat-panel {
+    -fx-background-color: transparent !important;
+    -fx-border-width: 0 !important;
+    -fx-effect: null !important;
+}
+
+/* =============================================================================
+   ☀️ СВІТЛА ТЕМА: СВІТЛИЙ GLASSMORPHISM
+   ============================================================================= */
+
+/* 1. Світлі скляні панелі */
+.theme-light .ui-island,
+.theme-light #rightPaneArea {
+    -fx-background-color: rgba(255, 255, 255, 0.65) !important; /* Біле напівпрозоре скло */
+    -fx-border-color: rgba(255, 255, 255, 0.8) !important; /* Яскравіший відблиск на гранях */
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 15, 0, 0, 5) !important; /* М'якша тінь */
+}
+
+/* 2. Капсула вводу повідомлення та пошук */
+.theme-light .input-capsule,
+.theme-light .search-box {
+    -fx-background-color: rgba(255, 255, 255, 0.6) !important;
+    -fx-border-color: rgba(0, 0, 0, 0.05) !important;
+}
+.theme-light .input-capsule:focus-within,
+.theme-light .search-box:focus-within {
+    -fx-background-color: rgba(255, 255, 255, 0.9) !important;
+    -fx-border-color: -fx-accent !important;
+    -fx-effect: dropshadow(gaussian, rgba(108, 92, 231, 0.2), 10, 0, 0, 0) !important;
+}
+
+/* 3. Темний текст замість білого */
+.theme-light #inputField,
+.theme-light .chat-message-field {
+    -fx-text-fill: #2d3436 !important;
+    -fx-prompt-text-fill: rgba(0, 0, 0, 0.4) !important;
+}
+.theme-light #usernameLabel,
+.theme-light .chat-item-name,
+.theme-light #chatHeaderName {
+    -fx-text-fill: #2d3436 !important; /* Темно-сірий текст */
+}
+.theme-light #lblMyStatus,
+.theme-light #chatHeaderStatus,
+.theme-light .chat-item-message {
+    -fx-text-fill: rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 4. Кнопки та іконки (Робимо їх темними) */
+.theme-light .settings-icon-button,
+.theme-light .create-icon-button,
+.theme-light .icon-button {
+    -fx-background-color: rgba(0, 0, 0, 0.04) !important;
+    -fx-border-color: rgba(0, 0, 0, 0.05) !important;
+}
+.theme-light .settings-icon-button:hover,
+.theme-light .create-icon-button:hover,
+.theme-light .icon-button:hover {
+    -fx-background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Перефарбовуємо всі SVG-іконки у темно-сірий колір */
+.theme-light .settings-icon-button .svg-path,
+.theme-light .create-icon-button .svg-path,
+.theme-light .icon-button .svg-path {
+    -fx-fill: #2d3436 !important;
+    -fx-opacity: 0.8 !important;
+}
+
+/* =============================================================================
+   🛠️ ЄДИНИЙ "КВАДРАТНИЙ" СТИЛЬ ШАПКИ ЧАТУ (Apple Style)
+   ============================================================================= */
+
+#chatHeaderPanel {
+    /* Відступи: зверху 15px, справа 20px, знизу 0px, зліва 20px */
+    -fx-padding: 15 20 0 20 !important;
+}
+
+/* 1. Аватарка (заокруглений квадрат тієї ж висоти, що й решта острівців шапки — 48px) */
+#chatHeaderPanel > HBox.ui-island:first-child {
+    -fx-background-radius: 16px !important;
+    -fx-border-radius: 16px !important;
+    -fx-min-width: 48px !important;  -fx-pref-width: 48px !important;  -fx-max-width: 48px !important;
+    -fx-min-height: 48px !important; -fx-pref-height: 48px !important; -fx-max-height: 48px !important;
+    -fx-padding: 0 !important;
+    -fx-alignment: center !important;
+}
+
+/* 2. Панель з іменем (Квадратна форма, текст по центру) */
+#chatHeaderInfoIsland {
+    -fx-background-radius: 16px !important;
+    -fx-border-radius: 16px !important;
+    -fx-padding: 0 20 !important;
+    -fx-alignment: center !important; /* Центрує весь блок */
+}
+
+/* Центруємо безпосередньо самі тексти (Ім'я та Статус) всередині панелі */
+#chatHeaderInfoIsland > VBox {
+    -fx-alignment: center !important;
+}
+
+/* 3. Острівці справа (пошук, дзвінки, меню) — такі самі скляні заокруглені квадрати 48px, як ім'я й аватарка */
+#chatSearchIsland, #chatOptionsIsland, #chatCallIsland {
+    -fx-background-radius: 16px !important;
+    -fx-border-radius: 16px !important;
+}
+#chatOptionsIsland { -fx-padding: 0 !important; -fx-alignment: center !important; }
+
+/* Кнопки всередині острівців — прозорі кружечки 36px, як кнопки дзвінків */
+#chatHeaderPanel .icon-button {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-background-radius: 18px !important;
+    -fx-border-radius: 18px !important;
+    -fx-min-width: 36px !important;  -fx-pref-width: 36px !important;  -fx-max-width: 36px !important;
+    -fx-min-height: 36px !important; -fx-pref-height: 36px !important; -fx-max-height: 36px !important;
+    -fx-padding: 0 !important;
+    -fx-alignment: center !important;
+}
+#chatHeaderPanel .icon-button:hover { -fx-background-color: -fx-glass-item-hover !important; }
+#chatHeaderPanel .icon-button:hover .svg-path { -fx-fill: -fx-accent; }
+
+/* 4. Кнопка відправки повідомлення (Залишаємо круглою, бо це класика для Send) */
+.send-button {
+    -fx-background-color: -fx-accent !important;
+    -fx-background-radius: 50% !important;
+    -fx-border-width: 0 !important;
+    -fx-min-width: 38px !important;
+    -fx-min-height: 38px !important;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 2) !important;
+}
+.send-button:hover {
+    -fx-background-color: -fx-accent-light !important;
+}
+.send-button SVGPath {
+    -fx-fill: white !important;
+    -fx-opacity: 1.0 !important;
+}
+
+/* =============================================================================
+   💬 ФІКС ВИРІВНЮВАННЯ ПОВІДОМЛЕНЬ (Щоб починалися зверху)
+   ============================================================================= */
+.messages-container {
+    /* Примусово вирівнюємо всі повідомлення по верхньому краю */
+    -fx-alignment: top-center !important;
+
+    /* Додаємо трохи відступу зверху, щоб перше повідомлення не прилипало до шапки */
+    -fx-padding: 20 20 20 20 !important;
+}
+
+/* =============================================================================
+   📝 ПАНЕЛІ РЕДАГУВАННЯ ТА ВІДПОВІДІ (Над полем вводу)
+   ============================================================================= */
+.reply-edit-pane {
+    -fx-background-color: rgba(255, 255, 255, 0.05); /* Темна тема: ледь помітне скло */
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-width: 1px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+}
+
+.theme-light .reply-edit-pane {
+    -fx-background-color: rgba(255, 255, 255, 0.6); /* Світла тема: матове світле скло */
+    -fx-border-color: rgba(0, 0, 0, 0.08);
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.05), 10, 0, 0, 2);
+}
+.settings-separator {
+    -fx-background-color: rgba(128, 128, 128, 0.18);
+    -fx-pref-height: 1px;
+    -fx-min-height: 1px;
+    -fx-max-height: 1px;
+}
+
+.settings-panel {
+    -fx-background-color: transparent;
+    -fx-background-radius: 26;
+}
+
+.settings-glass-tint {
+    -fx-background-color: -fx-glass-tint;
+    -fx-background-radius: 26;
+}
+
+.settings-glass-border {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-glass-edge;
+    -fx-border-width: 1;
+    -fx-border-radius: 26;   /* = arcWidth 52 / 2 з FXML */
+}
+
+.settings-header-container {
+    -fx-padding: 22 24 18 24;
+}
+
+.settings-header-text {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.settings-section-title {
+    -fx-padding: 6 24 6 24;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-muted;
+}
+
+.glass-tint {
+    -fx-background-color:
+            -fx-glass-tint,
+            linear-gradient(to bottom right, -fx-glass-sheen-start, -fx-glass-sheen-end);
+}
+
+.glass-border {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-glass-edge;
+    -fx-border-width: 1;
+}
+
+/* Панелі зі справжнім склом: фон малює GlassPane, а не сама панель */
+.glass-island,
+.theme-light .glass-island,
+#rightPaneArea.glass-island,
+.theme-light #rightPaneArea.glass-island {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important; /* рамку малює GlassPane */
+}
+
+.settings-header-container {
+    -fx-padding: 14 18 12 18;
+}
+
+.settings-section-title {
+    -fx-padding: 4 18 4 18;
+    -fx-font-size: 12.5px;
+}
+
+.settings-menu-item {
+    -fx-padding: 8 18;
+    -fx-font-size: 13px;
+}
+
+/* ============ SETTINGS PANEL: сучасне м'яке скло ============ */
+.settings-panel {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 28, 0.05, 0, 10);
+}
+
+/* скло: тонке тонування замість білого блоку */
+.theme-light .settings-panel .glass-tint {
+    -fx-background-color:
+            rgba(255, 255, 255, 0.56),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.04));
+}
+.theme-dark .settings-panel .glass-tint {
+    -fx-background-color:
+            rgba(16, 20, 38, 0.58),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.0));
+}
+
+/* ледь помітна рамка-відблиск */
+.theme-light .settings-panel .glass-border {
+    -fx-border-color: rgba(255, 255, 255, 0.55);
+    -fx-border-width: 1;
+}
+.theme-dark .settings-panel .glass-border {
+    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-width: 1;
+}
+
+/* шапка */
+.settings-panel .settings-header-container {
+    -fx-padding: 16 18 12 18;
+}
+.settings-panel .settings-header-text {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.settings-panel .settings-separator {
+    -fx-background-color: rgba(128, 128, 128, 0.14);
+}
+
+/* заголовки секцій */
+.settings-panel .settings-section-title {
+    -fx-padding: 6 22 4 22;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-muted;
+    -fx-opacity: 0.85;
+}
+
+/* пункти меню: м'яка пілюля замість лівої смужки */
+.settings-panel .settings-menu-item {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0 10 0 10;
+    -fx-background-radius: 12;
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-padding: 9 22;
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-secondary;
+}
+.settings-panel .settings-menu-item:hover {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+}
+.settings-panel .settings-menu-item:current {
+    -fx-background-color: -fx-accent-glow;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-accent;
+}
+.settings-panel .settings-menu-item .svg-path {
+    -fx-fill: -fx-text-secondary;
+    -fx-effect: null;
+}
+.settings-panel .settings-menu-item:hover .svg-path {
+    -fx-fill: -fx-accent;
+    -fx-effect: null;
+}
+.settings-panel .settings-menu-item:current .svg-path {
+    -fx-fill: -fx-accent;
+}
+
+/* Log Out: м'який червоний фон без контуру */
+.settings-panel .logout-button {
+    -fx-background-color: rgba(255, 107, 107, 0.12);
+    -fx-border-width: 0;
+    -fx-background-radius: 12;
+    -fx-text-fill: #ff6b6b;
+    -fx-padding: 9;
+    -fx-font-size: 13px;
+}
+.settings-panel .logout-button:hover {
+    -fx-background-color: #ff6b6b;
+    -fx-text-fill: white;
+    -fx-effect: null;
+}
+
+/* Close: майже непомітна кнопка */
+.settings-panel .close-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 12;
+    -fx-text-fill: -fx-text-muted;
+    -fx-padding: 8;
+    -fx-font-size: 12px;
+}
+.settings-panel .close-button:hover {
+    -fx-background-color: -fx-glass-item;
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* =============================================================================
+   🍏 iOS 18 GLASS HEADER STYLES
+   ============================================================================= */
+
+/* ── Шапка сайдбару ── */
+.me-bar {
+    -fx-padding: 14 14 10 12;
+}
+
+/* Картка «я»: клікабельна, веде в редагування профілю */
+.me-card {
+    -fx-padding: 6 10 6 6;
+    -fx-background-radius: 18;
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+}
+.me-card:hover {
+    -fx-background-color: -fx-glass-item;
+}
+.me-card:pressed {
+    -fx-background-color: -fx-glass-item-hover;
+}
+
+/* Кільце навколо аватара: градієнт акценту (колір аури підставляє код) */
+.me-avatar-ring {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom right, -fx-accent-light, -fx-accent);
+    -fx-stroke-width: 2px;
+}
+
+/* Аватар */
+.avatar-circle-glow {
+    -fx-stroke: transparent;
+    -fx-stroke-width: 0;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 6, 0, 0, 2);
+}
+
+/* Статус онлайн */
+.status-dot-online {
+    -fx-fill: #2ecc71;
+    -fx-stroke: -fx-bg-primary;
+    -fx-stroke-width: 2.5px;
+}
+
+/* Ім'я */
+.profile-title-text {
+    -fx-font-family: 'Segoe UI Semibold', sans-serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary !important;
+    -fx-text-overrun: ellipsis;
+}
+
+/* Статус — маленька «таблетка» із зеленою точкою */
+.profile-status-text {
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1fb866 !important;
+    -fx-background-color: rgba(46, 204, 113, 0.14);
+    -fx-background-radius: 8;
+    -fx-padding: 1 7 1 7;
+}
+.theme-dark .profile-status-text {
+    -fx-text-fill: #4ee08d !important;
+    -fx-background-color: rgba(46, 204, 113, 0.16);
+}
+.me-tag {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-text-overrun: ellipsis;
+}
+
+/* Кнопки дій: м'які «скляні» квадрати із заокругленням */
+.header-ghost-btn {
+    -fx-background-color: -fx-glass-item !important;
+    -fx-background-radius: 12px !important;
+    -fx-border-radius: 12px !important;
+    -fx-border-color: rgba(255, 255, 255, 0.06) !important;
+    -fx-border-width: 1px !important;
+    -fx-min-width: 36px !important;
+    -fx-max-width: 36px !important;
+    -fx-min-height: 36px !important;
+    -fx-max-height: 36px !important;
+    -fx-padding: 0 !important;
+    -fx-cursor: hand;
+}
+.theme-light .header-ghost-btn {
+    -fx-border-color: rgba(0, 0, 0, 0.04) !important;
+}
+.header-ghost-btn:hover {
+    -fx-background-color: -fx-accent-glow !important;
+    -fx-border-color: transparent !important;
+}
+.header-ghost-btn .svg-path {
+    -fx-fill: -fx-text-secondary !important;
+}
+.header-ghost-btn:hover .svg-path {
+    -fx-fill: -fx-accent !important;
+}
+
+/* Пошук */
+.modern-search-capsule {
+    -fx-background-color: -fx-glass-item !important;
+    -fx-background-radius: 14px !important;
+    -fx-border-color: rgba(255, 255, 255, 0.07) !important;
+    -fx-border-radius: 14px !important;
+    -fx-border-width: 1px !important;
+    -fx-padding: 0 6 0 12 !important;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-max-height: 40px;
+}
+.theme-light .modern-search-capsule {
+    -fx-border-color: rgba(0, 0, 0, 0.05) !important;
+}
+.modern-search-capsule:hover {
+    -fx-background-color: -fx-glass-item-hover !important;
+}
+.modern-search-capsule:focus-within {
+    -fx-background-color: rgba(20, 25, 45, 0.72) !important;
+    -fx-border-color: -fx-accent !important;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 14, 0, 0, 2) !important;
+}
+.theme-light .modern-search-capsule:focus-within {
+    -fx-background-color: rgba(255, 255, 255, 0.96) !important;
+}
+.search-icon-svg {
+    -fx-fill: -fx-text-secondary !important;
+}
+.modern-search-capsule:focus-within .search-icon-svg {
+    -fx-fill: -fx-accent !important;
+}
+.modern-search-field {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-focus-color: transparent !important;
+    -fx-faint-focus-color: transparent !important;
+    -fx-background-insets: 0 !important;
+    -fx-text-fill: -fx-text-primary !important;
+    -fx-prompt-text-fill: -fx-text-secondary !important;
+    -fx-font-size: 13px !important;
+    -fx-padding: 0 0 0 6 !important;
+}
+/* Підказка клавіш праворуч у полі */
+.search-kbd {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 6;
+    -fx-border-color: rgba(128, 128, 128, 0.22);
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 1 6 1 6;
+    -fx-opacity: 0.85;
+}
+.search-clear-btn {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 10;
+    -fx-min-width: 22; -fx-min-height: 22; -fx-max-width: 22; -fx-max-height: 22;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.search-clear-btn:hover { -fx-background-color: -fx-accent-glow; }
+.search-clear-icon { -fx-fill: -fx-text-secondary; }
+.search-clear-btn:hover .search-clear-icon { -fx-fill: -fx-accent; }
+
+/* Кнопка створення (+): градієнтний «сквіркл» зі світінням */
+.modern-add-btn {
+    -fx-background-color:
+            linear-gradient(to bottom right, -fx-accent-light, -fx-accent),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.0) 55%);
+    -fx-background-radius: 14px !important;
+    -fx-background-insets: 0, 1;
+    -fx-border-radius: 14px !important;
+    -fx-min-width: 40px !important;
+    -fx-max-width: 40px !important;
+    -fx-min-height: 40px !important;
+    -fx-max-height: 40px !important;
+    -fx-padding: 0 !important;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 14, 0.1, 0, 4) !important;
+}
+.modern-add-btn:hover {
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 20, 0.2, 0, 5) !important;
+}
+.modern-add-btn:pressed {
+    -fx-scale-x: 0.94;
+    -fx-scale-y: 0.94;
+}
+.add-icon-svg {
+    -fx-fill: white !important;
+}
+/* =============================================================================
+   💬 ЗАГЛУШКА "ЧАТ НЕ ОБРАНО": жива мініатюра розмови (ChatIdleAnimation)
+   ============================================================================= */
+.idle-stage {
+    -fx-background-color: transparent;
+    -fx-padding: 10;
+}
+.idle-avatar {
+    -fx-fill: linear-gradient(to bottom right, derive(-fx-accent, 45%), -fx-accent);
+    -fx-opacity: 0.85;
+}
+.idle-bubble-in {
+    -fx-background-color: rgba(255, 255, 255, 0.10);
+    -fx-background-radius: 18 18 18 6;
+    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-radius: 18 18 18 6;
+    -fx-border-width: 1;
+}
+.theme-light .idle-bubble-in {
+    -fx-background-color: rgba(255, 255, 255, 0.85);
+    -fx-border-color: rgba(0, 0, 0, 0.05);
+    -fx-effect: dropshadow(gaussian, rgba(40, 50, 90, 0.10), 12, 0, 0, 3);
+}
+.idle-bubble-out {
+    -fx-background-color: linear-gradient(to bottom right, derive(-fx-accent, 18%), -fx-accent);
+    -fx-background-radius: 18 18 6 18;
+}
+.idle-line {
+    -fx-fill: -fx-text-muted;
+    -fx-opacity: 0.55;
+}
+.idle-line-out {
+    -fx-fill: white;
+    -fx-opacity: 0.75;
+}
+.idle-typing-dot {
+    -fx-fill: -fx-text-muted;
+}
+.idle-ticks {
+    -fx-fill: transparent;
+    -fx-stroke: white;
+    -fx-stroke-width: 1.6;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-opacity: 0.9;
+}
+.idle-reaction {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-border-radius: 100;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 8, 0, 0, 2);
+}
+.idle-reaction-heart {
+    -fx-fill: #ff4d6d;
+}
+
+/* =============================================================================
+   🔔 ДЗВІНОЧОК І ПАНЕЛЬ НОВИН
+   ============================================================================= */
+.bell-btn:pressed .svg-path {
+    -fx-fill: -fx-accent !important;
+}
+#notificationBadge {
+    -fx-stroke: -fx-bg-primary;
+    -fx-stroke-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(255, 71, 87, 0.6), 6, 0.2, 0, 0);
+}
+
+.news-panel .news-header {
+    -fx-padding: 14 16 12 16;
+}
+.news-panel .news-header-icon {
+    -fx-background-color: -fx-accent-glow;
+    -fx-background-radius: 12;
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-max-width: 34;
+    -fx-max-height: 34;
+}
+.news-panel .news-header-svg {
+    -fx-fill: -fx-accent;
+}
+.news-panel .news-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.news-panel .news-subtitle {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.news-panel .settings-separator {
+    -fx-background-color: rgba(128, 128, 128, 0.14);
+}
+
+.news-scroll,
+.news-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+.news-list {
+    -fx-padding: 8 8 10 8;
+}
+
+.news-card {
+    -fx-padding: 10 12 10 10;
+    -fx-background-color: transparent;
+    -fx-background-radius: 14;
+}
+.news-card:hover {
+    -fx-background-color: -fx-glass-item-hover;
+}
+.news-type-chip {
+    -fx-background-radius: 12;
+}
+.news-info .news-type-chip    { -fx-background-color: rgba(9, 132, 227, 0.16); }
+.news-info .news-type-icon    { -fx-fill: #3a9cf0; }
+.news-warning .news-type-chip { -fx-background-color: rgba(255, 118, 117, 0.16); }
+.news-warning .news-type-icon { -fx-fill: #ff7675; }
+.news-update .news-type-chip  { -fx-background-color: rgba(0, 184, 148, 0.16); }
+.news-update .news-type-icon  { -fx-fill: #00b894; }
+
+.news-card-title {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.news-card-date {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-muted;
+    -fx-padding: 2 0 0 0;
+}
+.news-card-text {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-line-spacing: 2px;
+}
+.news-card-more {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent;
+    -fx-padding: 2 0 0 0;
+}
+.news-empty-icon {
+    -fx-fill: -fx-text-secondary;
+    -fx-opacity: 0.7;
+}
+.news-empty-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.news-loader {
+    -fx-progress-color: -fx-accent;
+}
+
+/* =============================================================================
+   👤 КАРТКА СПІВРОЗМОВНИКА / ГРУПИ (клік по шапці чату)
+   ============================================================================= */
+.chat-header-clickable {
+    -fx-cursor: hand;
+}
+.chat-header-clickable:hover {
+    -fx-border-color: -fx-accent-glow !important;
+}
+
+.peek-banner {
+    -fx-background-color: linear-gradient(to bottom right, derive(-fx-accent, 25%), derive(-fx-accent, -30%));
+}
+.peek-banner-shade {
+    -fx-background-color: linear-gradient(to bottom, rgba(0, 0, 0, 0.0) 40%, rgba(0, 0, 0, 0.25) 100%);
+}
+.peek-avatar-ring {
+    -fx-fill: -fx-bg-secondary;
+    -fx-stroke: -fx-accent;
+    -fx-stroke-width: 3;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 12, 0.1, 0, 3);
+}
+.peek-initials {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+.peek-online-dot {
+    -fx-fill: #00b894;
+    -fx-stroke: -fx-bg-secondary;
+    -fx-stroke-width: 2.5;
+}
+.peek-back-btn {
+    -fx-background-color: rgba(0, 0, 0, 0.38);
+    -fx-background-radius: 100;
+    -fx-min-width: 30; -fx-min-height: 30;
+    -fx-cursor: hand;
+}
+.peek-back-btn:hover { -fx-background-color: rgba(0, 0, 0, 0.58); }
+.peek-back-icon { -fx-fill: white; }
+
+.peek-name {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.peek-tag {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 100;
+    -fx-border-radius: 100;
+    -fx-border-width: 1;
+    -fx-padding: 2 9;
+}
+.peek-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.peek-status-online {
+    -fx-text-fill: #00b894;
+    -fx-font-weight: bold;
+}
+
+.peek-section {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 16;
+    -fx-padding: 10 10 8 10;
+}
+.peek-section-title {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-muted;
+    -fx-padding: 0 0 0 4;
+}
+.peek-about {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-line-spacing: 2px;
+    -fx-padding: 0 4 2 4;
+}
+
+.peek-row {
+    -fx-padding: 6 8;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+}
+.peek-row:hover { -fx-background-color: -fx-glass-item-hover; }
+.peek-row-chip {
+    -fx-background-color: -fx-accent-glow;
+    -fx-background-radius: 10;
+}
+.peek-row-icon { -fx-fill: -fx-accent; }
+.peek-row-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.peek-row-caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.peek-copy-icon {
+    -fx-fill: -fx-text-muted;
+    -fx-opacity: 0;
+}
+.peek-row:hover .peek-copy-icon { -fx-opacity: 1; }
+
+.peek-action {
+    -fx-background-radius: 14;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 4 7 4;
+    -fx-cursor: hand;
+}
+.peek-action-primary { -fx-background-color: -fx-accent-glow; -fx-text-fill: -fx-accent; }
+.peek-action-primary .peek-action-icon { -fx-fill: -fx-accent; }
+.peek-action-primary:hover { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.peek-action-primary:hover .peek-action-icon { -fx-fill: white; }
+
+.peek-action-warn { -fx-background-color: rgba(255, 159, 67, 0.14); -fx-text-fill: #ff9f43; }
+.peek-action-warn .peek-action-icon { -fx-fill: #ff9f43; }
+.peek-action-warn:hover { -fx-background-color: #ff9f43; -fx-text-fill: white; }
+.peek-action-warn:hover .peek-action-icon { -fx-fill: white; }
+
+.peek-action-danger { -fx-background-color: rgba(255, 71, 87, 0.14); -fx-text-fill: #ff4757; }
+.peek-action-danger .peek-action-icon { -fx-fill: #ff4757; }
+.peek-action-danger:hover { -fx-background-color: #ff4757; -fx-text-fill: white; }
+.peek-action-danger:hover .peek-action-icon { -fx-fill: white; }
+
+.peek-member-row {
+    -fx-padding: 6 8;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+}
+.peek-member-row:hover { -fx-background-color: -fx-glass-item-hover; }
+.peek-member-initials {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+.peek-member-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.peek-member-sub {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.peek-chevron { -fx-fill: -fx-text-muted; }
+
+/* =============================================================================
+   ➕ МЕНЮ "+" (виростає з кнопки) · СПИСОК ЧАТІВ ДЛЯ ГРУП/КАНАЛІВ · ПІДПИСИ АВТОРІВ
+   ============================================================================= */
+.create-accent-fill {
+    -fx-background-color: -fx-accent;
+}
+.create-box {
+    -fx-padding: 0 0 10 0;
+}
+.create-header {
+    -fx-padding: 0 0 4 18;
+    -fx-min-height: 36;
+}
+.create-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.create-plus-box {
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+}
+.create-plus-box:hover { -fx-background-color: -fx-glass-item-hover; }
+.create-plus-white { -fx-fill: white; }
+.create-plus-muted { -fx-fill: -fx-text-muted; }
+
+.create-item {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0 8 0 8;
+    -fx-background-radius: 14;
+    -fx-padding: 8 18 8 18;
+    -fx-cursor: hand;
+}
+.create-item:hover { -fx-background-color: -fx-glass-item-hover; }
+.create-item-chip {
+    -fx-background-radius: 12;
+    -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34;
+}
+.create-item-icon { -fx-fill: white; }
+.create-chip-group   { -fx-background-color: linear-gradient(to bottom right, #8e7cf8, #6c5ce7); }
+.create-chip-channel { -fx-background-color: linear-gradient(to bottom right, #ff9f6b, #e17055); }
+.create-chip-find    { -fx-background-color: linear-gradient(to bottom right, #4fb3ff, #0984e3); }
+.create-chip-contact { -fx-background-color: linear-gradient(to bottom right, #3ee0b0, #00b894); }
+.create-item:hover .create-item-chip {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 8, 0, 0, 2);
+}
+.create-item-title {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.create-item-desc {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* Список чатів */
+.chat-type-icon { -fx-fill: -fx-text-muted; }
+.active-chat-item .chat-type-icon { -fx-fill: white; }
+.chat-item-time {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-muted;
+}
+.active-chat-item .chat-item-time { -fx-text-fill: rgba(255, 255, 255, 0.75); }
+.chat-unread-badge {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 1 6;
+    -fx-min-width: 19;
+    -fx-alignment: center;
+}
+.active-chat-item .chat-unread-badge {
+    -fx-background-color: white;
+    -fx-text-fill: -fx-accent;
+}
+.channel-join-btn {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12;
+    -fx-cursor: hand;
+}
+.channel-join-btn:hover { -fx-background-color: derive(-fx-accent, 12%); }
+
+/* Підпис автора в групах / назва каналу */
+.msg-sender-name {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 1 0;
+}
+
+/* Ролі в картці групи */
+.peek-role-badge {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 100;
+    -fx-padding: 1 7;
+}
+.peek-role-owner { -fx-background-color: rgba(253, 203, 110, 0.22); -fx-text-fill: #e1a900; }
+.peek-role-admin { -fx-background-color: -fx-accent-glow; -fx-text-fill: -fx-accent; }
+
+/* =============================================================================
+   🔒 ЕКРАН БЛОКУВАННЯ (код-пароль)
+   ============================================================================= */
+.lock-root { -fx-background-color: transparent; }
+.lock-shade { -fx-background-color: rgba(8, 10, 22, 0.35); }
+.theme-light .lock-shade { -fx-background-color: rgba(255, 255, 255, 0.12); }
+.lock-card {
+    -fx-background-color: transparent;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 44, 0.08, 0, 16);
+}
+.theme-dark .lock-card .glass-tint {
+    -fx-background-color: rgba(16, 20, 38, 0.55),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.0));
+}
+.theme-light .lock-card .glass-tint {
+    -fx-background-color: rgba(255, 255, 255, 0.55),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05));
+}
+.lock-card .glass-border { -fx-border-color: rgba(255, 255, 255, 0.14); -fx-border-width: 1; }
+.lock-avatar-ring {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-accent;
+    -fx-stroke-width: 3;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 16, 0.2, 0, 0);
+}
+.lock-title { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.lock-icon { -fx-fill: -fx-text-muted; }
+.lock-hint { -fx-font-size: 13px; -fx-text-fill: -fx-text-secondary; }
+.lock-hint.lock-hint-err { -fx-text-fill: #ff6b6b; }
+.lock-dot {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-border-color: -fx-text-muted;
+    -fx-border-radius: 100;
+    -fx-border-width: 1.5;
+}
+.lock-dot.lock-dot-on {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0.2, 0, 0);
+}
+.lock-dot.lock-dot-err { -fx-background-color: #ff6b6b; -fx-border-color: #ff6b6b; }
+.lock-dot.lock-dot-ok { -fx-background-color: #00b894; -fx-border-color: #00b894; }
+.lock-key {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-border-radius: 100;
+    -fx-min-width: 62; -fx-min-height: 62; -fx-max-width: 62; -fx-max-height: 62;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 22px;
+    -fx-font-weight: 600;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+}
+.lock-key:hover { -fx-background-color: -fx-glass-item-hover; }
+.lock-key.lock-key-flat { -fx-background-color: transparent; -fx-border-color: transparent; }
+.lock-key.lock-key-flat:hover { -fx-background-color: -fx-glass-item; }
+.lock-key.lock-key-accent { -fx-background-color: -fx-accent; -fx-border-color: transparent; -fx-effect: dropshadow(gaussian, -fx-accent-glow, 12, 0, 0, 3); }
+.lock-key.lock-key-accent:hover { -fx-background-color: derive(-fx-accent, 12%); }
+.lock-key-icon { -fx-fill: -fx-text-secondary; }
+.lock-key-icon-accent { -fx-fill: white; }
+.lock-link {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-padding: 4 10;
+}
+.lock-link:hover { -fx-text-fill: #ff6b6b; }
+
+/* =============================================================================
+   😀 РЕАКЦІЇ НА ПОВІДОМЛЕННЯ — «таблетки» на нижньому краї бульбашки
+   ============================================================================= */
+.reactions-box { -fx-padding: 0; }
+
+.reaction-chip {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(128, 128, 128, 0.22);
+    -fx-border-radius: 100;
+    -fx-border-width: 1;
+    -fx-padding: 2 8 2 4;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 6, 0, 0, 1.5);
+}
+.reaction-chip:hover { -fx-background-color: -fx-bg-secondary; }
+.reaction-count { -fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+
+.reaction-chip-mine {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: derive(-fx-accent, 25%);
+}
+.reaction-chip-mine:hover { -fx-background-color: derive(-fx-accent, 10%); }
+.reaction-chip-mine .reaction-count { -fx-text-fill: white; }
+
+/* на моїй (акцентній) бульбашці моя реакція біла з акцентним бордером */
+.reactions-on-sent .reaction-chip-mine { -fx-background-color: white; -fx-border-color: -fx-accent; -fx-border-width: 1.5; }
+.reactions-on-sent .reaction-chip-mine .reaction-count { -fx-text-fill: -fx-accent; }
+
+/* Панель вибору над контекстним меню */
+.reaction-bar {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 26;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-border-radius: 26;
+    -fx-padding: 5 6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 18, 0.05, 0, 6);
+}
+.reaction-bar-item { -fx-background-radius: 100; -fx-cursor: hand; }
+.reaction-bar-item:hover { -fx-background-color: rgba(128, 128, 128, 0.12); }
+.reaction-bar-item-mine { -fx-background-color: -fx-accent-glow; }
+.reaction-expand {
+    -fx-background-color: rgba(128, 128, 128, 0.14);
+    -fx-background-radius: 100;
+    -fx-cursor: hand;
+}
+.reaction-expand:hover { -fx-background-color: rgba(128, 128, 128, 0.24); }
+.reaction-expand-icon { -fx-fill: -fx-text-secondary; }
+
+/* ===== ⋮ меню чату ===== */
+.chat-chip-red  { -fx-background-color: linear-gradient(to bottom right, #ff7b7b, #e84545); }
+.chat-chip-gray { -fx-background-color: linear-gradient(to bottom right, #a4abb6, #6f7783); }
+.create-item-title.chat-menu-danger { -fx-text-fill: #e84545; }
+
+/* ===== скляні діалоги ===== */
+.lu-dialog-overlay { -fx-background-color: rgba(0, 0, 0, 0.28); }
+.lu-dialog-chip {
+    -fx-background-radius: 18;
+    -fx-min-width: 52; -fx-min-height: 52; -fx-max-width: 52; -fx-max-height: 52;
+}
+.lu-dialog-chip-danger { -fx-background-color: linear-gradient(to bottom right, #ff7b7b, #e84545); }
+.lu-dialog-chip-accent { -fx-background-color: linear-gradient(to bottom right, -fx-accent-light, -fx-accent); }
+.lu-dialog-chip-icon { -fx-fill: white; }
+.lu-dialog-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+    -fx-text-alignment: center;
+}
+.lu-dialog-text {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-text-alignment: center;
+}
+.lu-dialog-check { -fx-text-fill: -fx-text-primary; -fx-font-size: 12.5px; -fx-padding: 4 0 0 0; }
+.lu-dialog-check .box {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 6;
+    -fx-border-color: rgba(128, 128, 128, 0.35);
+    -fx-border-radius: 6;
+}
+.lu-dialog-check:selected .box { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; }
+.lu-dialog-check:selected .mark { -fx-background-color: white; }
+.lu-dialog-ghost, .lu-dialog-primary, .lu-dialog-danger {
+    -fx-background-radius: 14;
+    -fx-padding: 10 16 10 16;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.lu-dialog-ghost { -fx-background-color: -fx-glass-item-hover; -fx-text-fill: -fx-text-primary; }
+.lu-dialog-ghost:hover { -fx-opacity: 0.85; }
+.lu-dialog-primary { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.lu-dialog-danger { -fx-background-color: linear-gradient(to bottom right, #ff6b6b, #e03b3b); -fx-text-fill: white; }
+.lu-dialog-primary:hover, .lu-dialog-danger:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 3);
+}
+.lu-dialog-search {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 12;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-padding: 9 12 9 12;
+}
+.lu-dialog-scroll, .lu-dialog-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.lu-pick-row {
+    -fx-background-radius: 12;
+    -fx-padding: 7 10 7 10;
+    -fx-cursor: hand;
+}
+.lu-pick-row:hover { -fx-background-color: -fx-glass-item-hover; }
+
+/* ===== картка контакту ===== */
+.contact-card { -fx-padding: 4 2 2 2; }
+.contact-card-name { -fx-font-size: 14px; -fx-font-weight: bold; }
+.contact-card-sub { -fx-font-size: 11.5px; }
+.contact-card-sent .contact-card-name { -fx-text-fill: white; }
+.contact-card-sent .contact-card-sub { -fx-text-fill: rgba(255, 255, 255, 0.75); }
+.contact-card-received .contact-card-name { -fx-text-fill: -fx-text-primary; }
+.contact-card-received .contact-card-sub { -fx-text-fill: -fx-text-muted; }
+.contact-card-btn {
+    -fx-background-radius: 12;
+    -fx-padding: 7 12 7 12;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.contact-card-sent .contact-card-btn { -fx-background-color: rgba(255, 255, 255, 0.2); -fx-text-fill: white; }
+.contact-card-received .contact-card-btn { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.contact-card-btn:hover { -fx-opacity: 0.85; }
+
+/* ===== вибір повідомлень ===== */
+.sel-check {
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-width: 2;
+    -fx-border-color: rgba(128, 128, 128, 0.55);
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+}
+.sel-check .sel-check-tick { -fx-fill: transparent; }
+.sel-check-on { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; }
+.sel-check-on .sel-check-tick { -fx-fill: white; }
+.msg-row { -fx-background-radius: 12; }
+.msg-row-selected { -fx-background-color: -fx-accent-glow; }
+.sel-bar { -fx-background-radius: 28; -fx-border-radius: 28; -fx-padding: 0 12 0 6; }
+.sel-bar-count { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.sel-bar-btn {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 14;
+    -fx-padding: 7 14 7 12;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-graphic-text-gap: 6;
+    -fx-cursor: hand;
+}
+.sel-bar-icon { -fx-fill: -fx-text-primary; }
+.sel-bar-btn-danger { -fx-text-fill: #e84545; }
+.sel-bar-icon-danger { -fx-fill: #e84545; }
+.sel-bar-btn:disabled { -fx-opacity: 0.4; }
+
+/* ===== мій профіль очима інших ===== */
+.self-peek-hint-box {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 3 10 3 7;
+}
+.self-peek-hint {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary;
+}
+.self-peek-hint-icon { -fx-fill: -fx-text-secondary; }
+
+.self-peek-edit {
+    -fx-background-color: linear-gradient(to bottom right, -fx-accent-light, -fx-accent);
+    -fx-text-fill: white;
+    -fx-padding: 11 12 11 12;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 12, 0.1, 0, 3);
+}
+.self-peek-edit .peek-action-icon { -fx-fill: white; }
+.self-peek-edit:hover { -fx-effect: dropshadow(gaussian, -fx-accent-glow, 18, 0.2, 0, 4); }
+.self-peek-edit:pressed { -fx-scale-x: 0.97; -fx-scale-y: 0.97; }
+
+/* ===== стани пошуку ===== */
+.search-empty-chip {
+    -fx-min-width: 56; -fx-min-height: 56; -fx-max-width: 56; -fx-max-height: 56;
+    -fx-background-radius: 18;
+    -fx-background-color: -fx-glass-item-hover;
+}
+.search-empty-icon { -fx-fill: -fx-text-secondary; }
+.search-idle-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.search-idle-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-line-spacing: 1px;
+}
+
+/* «Скасувати» праворуч від розгорнутого поля */
+.search-cancel-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-accent;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 4 8 10;
+    -fx-cursor: hand;
+}
+.search-cancel-btn:hover { -fx-text-fill: -fx-accent-light; }
+
+/* Недавні чати — горизонтальний ряд аватарок */
+.search-recent-scroll,
+.search-recent-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+.search-recent-row { -fx-padding: 2 4 4 4; }
+.search-recent-chip {
+    -fx-padding: 6 2 6 2;
+    -fx-background-radius: 14;
+    -fx-cursor: hand;
+}
+.search-recent-chip:hover { -fx-background-color: -fx-glass-item-hover; }
+.search-recent-name {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-text-overrun: ellipsis;
+}
+.search-recent-badge {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 8;
+    -fx-text-fill: white;
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 4 0 4;
+    -fx-min-height: 15;
+}
+
+/* Картка «Недавні» і заголовок «Усі чати» */
+.search-recent-card {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(128, 128, 128, 0.12);
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 8 6 4 6;
+}
+.search-recent-title {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-secondary;
+}
+.search-recent-icon { -fx-fill: -fx-text-secondary; }
+.search-all-title {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-secondary;
+}
+.search-all-count {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent;
+    -fx-background-color: -fx-accent-glow;
+    -fx-background-radius: 8;
+    -fx-padding: 0 6 0 6;
+}
+.search-all-line { -fx-background-color: rgba(128, 128, 128, 0.18); }
+
+/* Точка «онлайн» на аватарі в списку чатів */
+.presence-dot {
+    -fx-fill: #3ddc84;
+    -fx-stroke: -fx-bg-primary;
+    -fx-stroke-width: 2.5;
+    -fx-effect: dropshadow(gaussian, rgba(61, 220, 132, 0.45), 6, 0, 0, 0);
+}
+
+/* ───────────── Шапка вікна: завжди зверху, кнопки в стилі Windows 11 ───────────── */
+.lu-titlebar {
+    -fx-background-color: transparent;
+    -fx-padding: 5 8 3 16;
+    -fx-min-height: 36; -fx-pref-height: 36; -fx-max-height: 36;
+    -fx-cursor: default;
+}
+.lu-titlebar-name {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary;
+}
+.wc-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 9;
+    -fx-min-width: 38; -fx-pref-width: 38; -fx-max-width: 38;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-content-display: graphic-only;
+    -fx-cursor: hand;
+}
+.wc-btn:hover { -fx-background-color: -fx-glass-item-hover; }
+.wc-btn:pressed { -fx-opacity: 0.75; }
+.wc-icon {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-text-secondary;
+    -fx-stroke-width: 1.3;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.wc-btn:hover .wc-icon { -fx-stroke: -fx-text-primary; }
+.wc-close:hover { -fx-background-color: #e5484d; }
+.wc-close:hover .wc-icon { -fx-stroke: white; }
+
+
+/* ───────────── Нагадування, відкладені повідомлення, «Мої нотатки» ───────────── */
+.scheduled-strip {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 14;
+    -fx-padding: 7 14 7 12;
+    -fx-cursor: hand;
+}
+.scheduled-strip:hover { -fx-background-color: -fx-glass-item-hover; }
+.scheduled-strip-icon { -fx-fill: -fx-accent; }
+.scheduled-strip-text { -fx-text-fill: -fx-text-primary; -fx-font-size: 12px; }
+.scheduled-strip-link { -fx-text-fill: -fx-accent; -fx-font-size: 12px; -fx-font-weight: bold; }
+
+.planner-quote {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 10;
+    -fx-padding: 6 10 6 10;
+    -fx-font-size: 12px;
+}
+.planner-scroll, .planner-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.planner-row {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-padding: 10 10 10 14;
+    -fx-cursor: hand;
+}
+.planner-row:hover { -fx-background-color: -fx-glass-item-hover; }
+.planner-when { -fx-text-fill: -fx-accent; -fx-font-size: 12px; -fx-font-weight: bold; }
+.planner-row-text { -fx-text-fill: -fx-text-primary; -fx-font-size: 13px; }
+.planner-row-chat { -fx-text-fill: -fx-text-secondary; -fx-font-size: 11px; }
+.planner-date .text-field, .planner-time {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 10;
+    -fx-text-fill: -fx-text-primary;
+    -fx-padding: 7 10 7 10;
+}
+.planner-date { -fx-background-color: transparent; }
+.planner-date .arrow-button { -fx-background-color: transparent; }
+.planner-date .arrow { -fx-background-color: -fx-text-secondary; }
+.planner-time { -fx-pref-width: 70; -fx-alignment: center; }
+
+.reminder-card { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 24, 0.05, 0, 8); }
+.reminder-chip {
+    -fx-background-color: linear-gradient(to bottom right, #ff9f6b, #e17055);
+    -fx-background-radius: 12;
+    -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34;
+}
+.reminder-title { -fx-text-fill: -fx-text-primary; -fx-font-size: 14px; -fx-font-weight: bold; }
+.reminder-sub { -fx-text-fill: -fx-text-secondary; -fx-font-size: 11px; }
+.reminder-text { -fx-text-fill: -fx-text-primary; -fx-font-size: 13px; }
+.reminder-close {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-min-width: 28; -fx-min-height: 28; -fx-max-width: 28; -fx-max-height: 28;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-content-display: graphic-only;
+    -fx-cursor: hand;
+}
+.reminder-close:hover { -fx-background-color: -fx-glass-item-hover; }
+.reminder-close-icon { -fx-fill: -fx-text-secondary; }
+
+/* ═════ Секретні чати ═════ */
+.secret-chip { -fx-background-color: linear-gradient(to bottom right, #3ee08a, #00a86b); }
+.secret-type-icon { -fx-fill: #00b36b; }
+.active-chat-item .secret-type-icon { -fx-fill: white; }
+.chat-item-name-secret { -fx-text-fill: #00a862; }
+.active-chat-item .chat-item-name-secret { -fx-text-fill: white; }
+.secret-ttl-badge { -fx-font-size: 11px; -fx-opacity: 0.85; }
+.secret-ttl-live { -fx-font-weight: bold; }
+.secret-service-pill {
+    -fx-background-color: rgba(0, 168, 98, 0.14);
+    -fx-background-radius: 12;
+    -fx-padding: 4 12 4 12;
+    -fx-text-fill: #00a862;
+    -fx-font-size: 12px;
+}
+.secret-locked-text { -fx-text-fill: -fx-text-secondary; -fx-font-style: italic; }
+.secret-info-inner {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 22;
+    -fx-padding: 22 22 20 22;
+}
+.secret-card-badge {
+    -fx-background-color: linear-gradient(to bottom right, #3ee08a, #00a86b);
+    -fx-background-radius: 28;
+    -fx-effect: dropshadow(gaussian, rgba(0, 168, 98, 0.35), 18, 0.2, 0, 4);
+}
+.secret-card-icon { -fx-fill: white; }
+.secret-card-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.secret-card-text { -fx-font-size: 13px; -fx-text-fill: -fx-text-secondary; }
+.secret-fingerprint {
+    -fx-font-size: 30px;
+    -fx-padding: 10 0 6 0;
+    -fx-background-color: rgba(0, 168, 98, 0.10);
+    -fx-background-radius: 16;
+}
+.secret-guard-note { -fx-font-size: 12px; -fx-text-fill: #00a862; }
+
+/* ═════ Режим фокусу ═════ */
+.focus-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 9;
+    -fx-min-height: 28; -fx-pref-height: 28; -fx-max-height: 28;
+    -fx-min-width: 38;
+    -fx-padding: 0 8 0 6;
+    -fx-alignment: center;
+    -fx-content-display: graphic-only;
+    -fx-cursor: hand;
+}
+.focus-btn:hover { -fx-background-color: -fx-glass-item-hover; }
+.focus-icon { -fx-fill: -fx-text-secondary; }
+.focus-btn:hover .focus-icon { -fx-fill: -fx-text-primary; }
+.focus-btn.focus-on { -fx-background-color: linear-gradient(to bottom right, #a29bfe, #6c5ce7); }
+.focus-btn.focus-on .focus-icon { -fx-fill: white; }
+.focus-label { -fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; }
+.focus-chip { -fx-background-color: linear-gradient(to bottom right, #a29bfe, #6c5ce7); }
+.focus-section { -fx-text-fill: -fx-text-secondary; -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 6 0 0 2; }
+.focus-preset {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 12;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 13px;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+}
+.focus-preset:hover { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.focus-day {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 10;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+    -fx-padding: 7 0 7 0;
+    -fx-cursor: hand;
+}
+.focus-day:selected { -fx-background-color: -fx-accent; -fx-text-fill: white; -fx-font-weight: bold; }
+.focus-count {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 10;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 8 2 8;
+}
+
+/* ═════ Голосові повідомлення ═════ */
+.voice-rec-bar { -fx-padding: 0 4 0 0; }
+.voice-cancel-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 10;
+    -fx-padding: 6;
+    -fx-cursor: hand;
+}
+.voice-cancel-btn:hover { -fx-background-color: rgba(229, 72, 77, 0.14); }
+.voice-cancel-icon { -fx-fill: #e5484d; }
+.voice-rec-dot { -fx-fill: #e5484d; }
+.voice-rec-time { -fx-text-fill: -fx-text-primary; -fx-font-size: 14px; -fx-font-weight: bold; }
+.voice-rec-wave-bar { -fx-background-color: -fx-accent; -fx-background-radius: 2; }
+.send-button.voice-send-armed { -fx-effect: dropshadow(gaussian, -fx-accent-glow, 14, 0.35, 0, 0); }
+
+.voice-player { -fx-min-width: 250; }
+.voice-play { -fx-background-radius: 20; -fx-cursor: hand; }
+.voice-mine .voice-play { -fx-background-color: rgba(255, 255, 255, 0.95); }
+.voice-mine .voice-play-icon { -fx-fill: -fx-accent; }
+.voice-theirs .voice-play { -fx-background-color: -fx-accent; }
+.voice-theirs .voice-play-icon { -fx-fill: white; }
+.voice-play:hover { -fx-opacity: 0.88; }
+
+.voice-bar { -fx-background-radius: 2; }
+.voice-mine .voice-bar { -fx-background-color: rgba(255, 255, 255, 0.45); }
+.voice-mine .voice-bar.voice-bar-played { -fx-background-color: white; }
+.voice-theirs .voice-bar { -fx-background-color: -fx-text-muted; -fx-opacity: 0.55; }
+.voice-theirs .voice-bar.voice-bar-played { -fx-background-color: -fx-accent; -fx-opacity: 1; }
+
+.voice-time { -fx-font-size: 11px; }
+.voice-mine .voice-time { -fx-text-fill: rgba(255, 255, 255, 0.85); }
+.voice-theirs .voice-time { -fx-text-fill: -fx-text-secondary; }
+.voice-speed {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 1 6 1 6;
+    -fx-cursor: hand;
+}
+.voice-mine .voice-speed { -fx-text-fill: white; -fx-background-color: rgba(255, 255, 255, 0.2); }
+.voice-theirs .voice-speed { -fx-text-fill: -fx-accent; -fx-background-color: -fx-glass-item-hover; }
+.voice-transcribe { -fx-background-radius: 8; -fx-cursor: hand; }
+.voice-mine .voice-transcribe { -fx-background-color: rgba(255, 255, 255, 0.2); }
+.voice-mine .voice-transcribe-icon { -fx-fill: white; }
+.voice-theirs .voice-transcribe { -fx-background-color: -fx-glass-item-hover; }
+.voice-theirs .voice-transcribe-icon { -fx-fill: -fx-accent; }
+.voice-mine .voice-transcribe.voice-transcribe-on { -fx-background-color: white; }
+.voice-mine .voice-transcribe-on .voice-transcribe-icon { -fx-fill: -fx-accent; }
+.voice-theirs .voice-transcribe.voice-transcribe-on { -fx-background-color: -fx-accent; }
+.voice-theirs .voice-transcribe-on .voice-transcribe-icon { -fx-fill: white; }
+.voice-transcript { -fx-font-size: 13px; -fx-padding: 6 8 2 4; }
+.voice-mine .voice-transcript { -fx-text-fill: white; }
+.voice-theirs .voice-transcript { -fx-text-fill: -fx-text-primary; }
+
+/* ═════ Вогник і тотем ═════ */
+.streak-badge { -fx-padding: 0 0 0 2; }
+.streak-link { -fx-fill: linear-gradient(to bottom right, #8e7bff, #00cec9); }
+.streak-link-risk { -fx-fill: #a8adb8; }
+.streak-count { -fx-text-fill: #6c5ce7; -fx-font-size: 11px; -fx-font-weight: bold; }
+.streak-count-risk { -fx-text-fill: -fx-text-secondary; -fx-font-size: 11px; -fx-font-weight: bold; }
+.active-chat-item .streak-count { -fx-text-fill: white; }
+.active-chat-item .streak-link { -fx-fill: white; }
+.streak-chip { -fx-background-color: linear-gradient(to bottom right, #8e7bff, #00cec9); }
+.streak-header-chip {
+    -fx-background-color: rgba(108, 92, 231, 0.10);
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(108, 92, 231, 0.22);
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 0 12 0 3;
+    -fx-cursor: hand;
+}
+.streak-totem-holder { -fx-background-color: rgba(255, 255, 255, 0.55); -fx-background-radius: 12; }
+.theme-dark .streak-totem-holder { -fx-background-color: rgba(255, 255, 255, 0.12); }
+.streak-header-chip:hover { -fx-background-color: rgba(108, 92, 231, 0.18); }
+.streak-header-chip.streak-header-risk {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-style: segments(4, 3);
+}
+.streak-header-chip.streak-header-risk:hover { -fx-background-color: -fx-glass-item; }
+.streak-header-chip .streak-count, .streak-header-chip .streak-count-risk { -fx-font-size: 12px; }
+
+.totem-stage {
+    -fx-background-color: radial-gradient(center 50% 60%, radius 60%, rgba(142, 123, 255, 0.24), transparent);
+    -fx-background-radius: 20;
+}
+.totem-name { -fx-text-fill: -fx-text-primary; -fx-font-size: 20px; -fx-font-weight: bold; }
+.totem-rename { -fx-background-radius: 12; -fx-cursor: hand; }
+.totem-rename:hover { -fx-background-color: -fx-glass-item-hover; }
+.totem-rename-icon { -fx-fill: -fx-text-secondary; }
+.totem-sub { -fx-text-fill: -fx-text-secondary; -fx-font-size: 13px; }
+.totem-progress { -fx-pref-height: 10; }
+.totem-progress > .track { -fx-background-color: -fx-glass-item-hover; -fx-background-radius: 6; -fx-background-insets: 0; }
+.totem-progress > .bar {
+    -fx-background-color: linear-gradient(to right, #8e7bff, #00cec9);
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+    -fx-padding: 5;
+}
+.totem-progress-text { -fx-text-fill: -fx-text-secondary; -fx-font-size: 11px; }
+.totem-stat {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-padding: 8 6 8 6;
+}
+.totem-stat-value { -fx-text-fill: -fx-text-primary; -fx-font-size: 15px; -fx-font-weight: bold; }
+.totem-stat-caption { -fx-text-fill: -fx-text-secondary; -fx-font-size: 11px; }
+.totem-today { -fx-text-fill: -fx-text-primary; -fx-font-size: 13px; }
+.totem-ic-link { -fx-fill: linear-gradient(to bottom right, #8e7bff, #00cec9); }
+.totem-ic-trophy { -fx-fill: #f5b82e; }
+.totem-ic-people { -fx-fill: -fx-accent; }
+.totem-today-pill { -fx-background-radius: 12; -fx-padding: 3 10 3 6; }
+.totem-today-done { -fx-background-color: rgba(0, 184, 148, 0.14); }
+.totem-today-wait { -fx-background-color: -fx-glass-item-hover; }
+.totem-check-on { -fx-fill: #00b894; }
+.totem-check-off { -fx-fill: -fx-text-muted; }
+.totem-today-name { -fx-text-fill: -fx-text-primary; -fx-font-size: 12px; }
+
+
+/* ── Картка профілю: посилання ── */
+.peek-link-row { -fx-cursor: hand; }
+.peek-link-row .lu-icon { -fx-fill: -fx-accent; }
+
+/* ── Налаштування: Оновлення ── */
+.settings-update-dot { -fx-fill: #ff6b6b; -fx-stroke: -fx-bg-secondary; -fx-stroke-width: 1.5; }
+.set-body { -fx-spacing: 12; }
+.set-scroll { -fx-background-color: transparent; -fx-padding: 0; }
+.set-scroll > .viewport { -fx-background-color: transparent; }
+.set-section {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 16;
+    -fx-padding: 12 12 12 12;
+}
+.set-section-title { -fx-font-size: 12.5px; -fx-font-weight: 600; -fx-text-fill: -fx-text-muted; }
+.set-muted { -fx-font-size: 12px; -fx-text-fill: -fx-text-secondary; }
+.set-error { -fx-font-size: 12.5px; -fx-text-fill: #ff6b6b; -fx-font-weight: bold; }
+.set-row-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.set-row-text { -fx-font-size: 12.5px; -fx-text-fill: -fx-text-primary; }
+.set-row-value { -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: -fx-accent; }
+.set-chip { -fx-background-radius: 12; }
+.set-chip-accent { -fx-background-color: linear-gradient(to bottom right, -fx-accent-light, -fx-accent); }
+.set-chip-gray { -fx-background-color: linear-gradient(to bottom right, #9aa3ad, #6c7680); }
+.set-chip-green { -fx-background-color: linear-gradient(to bottom right, #55efc4, #00b894); }
+.set-chip-red { -fx-background-color: linear-gradient(to bottom right, #ff7b7b, #e84545); }
+.set-bar { -fx-pref-height: 7; -fx-accent: -fx-accent; }
+.set-bar > .track { -fx-background-color: -fx-glass-item-hover; -fx-background-radius: 4; -fx-background-insets: 0; }
+.set-bar > .bar { -fx-background-color: linear-gradient(to right, -fx-accent, #00cec9); -fx-background-radius: 4; -fx-background-insets: 0; -fx-padding: 3.5; }
+.set-bar-full > .bar { -fx-background-color: #ff7675; }
+.set-note { -fx-padding: 0 0 2 0; }
+.set-note .upd-note-version { -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.set-note .upd-note-text { -fx-font-size: 12px; -fx-text-fill: -fx-text-secondary; }
+.set-area { -fx-background-color: -fx-glass-item-hover; -fx-background-radius: 12; -fx-text-fill: -fx-text-primary; -fx-prompt-text-fill: -fx-text-muted; }
+.set-area .content { -fx-background-color: transparent; -fx-background-radius: 12; }
+.set-area .viewport, .set-area .scroll-pane { -fx-background-color: transparent; }
+.set-mini-btn {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 100;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 10;
+    -fx-cursor: hand;
+}
+.set-mini-btn:hover { -fx-text-fill: -fx-accent; }
+.prem-title { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.prem-status-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.upd-logo {
+    -fx-background-color: linear-gradient(to bottom right, #a29bfe, #6c5ce7);
+    -fx-background-radius: 14;
+    -fx-min-width: 46; -fx-min-height: 46; -fx-max-width: 46; -fx-max-height: 46;
+    -fx-effect: dropshadow(gaussian, rgba(108, 92, 231, 0.45), 14, 0.1, 0, 3);
+}
+
+/* ── Згадки ~тег ── */
+.chat-mention-badge { -fx-font-size: 12px; -fx-padding: 0 6 1 6; }
+.msg-bubble-received.msg-bubble-mentions-me {
+    -fx-border-color: -fx-accent;
+    -fx-border-width: 0 0 0 3;
+}
+.mention-jump-btn {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 100;
+    -fx-border-color: -fx-accent;
+    -fx-border-radius: 100;
+    -fx-border-width: 1.5;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 14, 0.1, 0, 3);
+}
+.mention-jump-btn:hover { -fx-background-color: -fx-accent-glow; }
+.mention-jump-icon { -fx-text-fill: -fx-accent; -fx-font-size: 22px; -fx-font-weight: bold; -fx-padding: 0 0 4 0; }
+.mention-jump-count {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 1 5;
+    -fx-min-width: 17;
+    -fx-alignment: center;
+}
+
+/* ── Боти: кнопка «Меню» біля поля введення ── */
+.bot-menu-btn {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12 5 9;
+    -fx-graphic-text-gap: 6;
+    -fx-cursor: hand;
+}
+.bot-menu-btn:hover { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.22), 8, 0, 0, 2); }
+
+/* ── Боти: кнопки під повідомленнями ── */
+.bot-kb { -fx-padding: 4 0 2 0; }
+.bot-kb-btn {
+    -fx-background-color: rgba(108, 92, 231, 0.12);
+    -fx-background-radius: 10;
+    -fx-text-fill: -fx-accent;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 7 10 7 10;
+    -fx-cursor: hand;
+    -fx-text-overrun: ellipsis;
+}
+.bot-kb-btn:hover { -fx-background-color: rgba(108, 92, 231, 0.22); }
+.bot-kb-btn:pressed { -fx-background-color: rgba(108, 92, 231, 0.32); }
+.bot-kb-btn:disabled { -fx-opacity: 0.75; }
+
+/* ── Боти: значок «БОТ» ── */
+.bot-badge {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 6;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.bot-badge-sm { -fx-font-size: 9.5px; -fx-padding: 1 5 1 4; }
+.bot-badge-lg { -fx-font-size: 10.5px; -fx-padding: 2 7 2 5; }
+
+/* =============================================================================
+   ⚡ ШВИДКОДІЯ ВЕЛИКИХ ПАНЕЛЕЙ
+   Тінь на панелі зі списком чатів і на панелі чату змушувала JavaFX перемальовувати
+   весь їхній вміст у буфер і перераховувати тінь при кожній зміні всередині (прокрутка,
+   анімації, нові повідомлення) — на весь екран це помітно гальмувало.
+   Тепер тінь малює окремий кешований шар під склом (.island-shadow), а самі панелі — без ефектів.
+   ============================================================================= */
+.glass-island,
+.ui-island.glass-island,
+.theme-light .glass-island,
+.theme-light .ui-island.glass-island,
+#rightPaneArea.glass-island,
+.theme-light #rightPaneArea.glass-island,
+.glass-island > VBox.ui-island,
+.theme-light .glass-island > VBox.ui-island {
+    -fx-effect: null !important;
+}
+
+.island-shadow {
+    -fx-background-color: #161a30;
+    -fx-background-radius: 18px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 15, 0, 0, 5);
+}
+.theme-light .island-shadow {
+    -fx-background-color: #eef0f8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 15, 0, 0, 5);
+}
+
+/* ═══════════ Порожній чат: картка поверх шпалер ═══════════ */
+.empty-chat-card {
+    -fx-background-color: rgba(12, 14, 30, 0.42);
+    -fx-background-radius: 22;
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-border-radius: 22;
+    -fx-padding: 22 26 22 26;
+}
+.theme-light .empty-chat-card {
+    -fx-background-color: rgba(255, 255, 255, 0.78);
+    -fx-border-color: rgba(60, 60, 90, 0.08);
+}
+.empty-chat-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #ffffff;
+    -fx-text-alignment: center;
+}
+.empty-chat-sub, .empty-chat-point {
+    -fx-font-size: 13px;
+    -fx-text-fill: rgba(255, 255, 255, 0.74);
+    -fx-text-alignment: center;
+    -fx-line-spacing: 2;
+}
+.empty-chat-point { -fx-text-alignment: left; }
+.empty-chat-dot { -fx-text-fill: -fx-accent; -fx-font-size: 13px; -fx-font-weight: 700; }
+.theme-light .empty-chat-title { -fx-text-fill: #1f2430; }
+.theme-light .empty-chat-sub, .theme-light .empty-chat-point { -fx-text-fill: #5b6270; }
+.empty-chat-icon { -fx-scale-shape: true; }
+.empty-chat-icon-ghost {
+    -fx-background-color: -fx-accent;
+    -fx-shape: "M12 2C8.14 2 5 5.14 5 9v7l2 2 1.5-1.5L10 18l2-2 2 2 1.5-1.5L17 18l2-2V9c0-3.86-3.14-7-7-7zM9 11c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z";
+}
+.empty-chat-ghost-box { -fx-padding: 0 0 4 0; }
+.empty-chat-badge {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 999;
+    -fx-min-width: 64; -fx-min-height: 64;
+    -fx-pref-width: 64; -fx-pref-height: 64;
+}
+.empty-chat-icon-notes {
+    -fx-background-color: white;
+    -fx-shape: "M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z";
+    -fx-max-width: 26; -fx-max-height: 30;
+    -fx-pref-width: 26; -fx-pref-height: 30;
+}
+.empty-chat-sticker {
+    -fx-cursor: hand;
+    -fx-background-radius: 16;
+    -fx-padding: 6;
+}
+.empty-chat-sticker:hover { -fx-background-color: rgba(255, 255, 255, 0.10); }
+.theme-light .empty-chat-sticker:hover { -fx-background-color: rgba(0, 0, 0, 0.05); }
+
+/* ═══════════ Панель стікерів (набори як у Telegram) ═══════════ */
+.sticker-panel {
+    -fx-background-color: -fx-glass-tint;
+    -fx-background-radius: 18;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 18;
+}
+.theme-light .sticker-panel { -fx-background-color: rgba(255, 255, 255, 0.88); }
+.theme-dark .sticker-panel { -fx-background-color: rgba(20, 24, 42, 0.88); }
+.sticker-scroll, .sticker-scroll > .viewport, .sticker-scroll .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.sticker-scroll { -fx-padding: 0; -fx-background-insets: 0; }
+.sticker-tab, .sticker-icon-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 10;
+    -fx-padding: 5;
+    -fx-min-width: 40; -fx-min-height: 40;
+    -fx-cursor: hand;
+}
+.sticker-tab:hover, .sticker-icon-btn:hover { -fx-background-color: -fx-glass-item-hover; }
+.sticker-tab-active, .sticker-tab-active:hover { -fx-background-color: -fx-accent-glow; }
+.sticker-tab-icon { -fx-fill: -fx-text-secondary; }
+.sticker-tab-active .sticker-tab-icon { -fx-fill: -fx-accent; }
+.sticker-section-title { -fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: -fx-text-secondary; }
+.sticker-row-title { -fx-font-size: 14px; -fx-font-weight: 600; -fx-text-fill: -fx-text-primary; }
+.sticker-muted { -fx-font-size: 12.5px; -fx-text-fill: -fx-text-secondary; }
+.sticker-status { -fx-font-size: 12px; -fx-text-fill: -fx-accent; -fx-padding: 0 4 0 4; }
+.sticker-link-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-accent;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-cursor: hand;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 8;
+}
+.sticker-link-btn:hover { -fx-background-color: -fx-glass-item-hover; }
+.sticker-cell { -fx-background-radius: 12; -fx-cursor: hand; }
+.sticker-cell:hover { -fx-background-color: -fx-glass-item-hover; }
+.sticker-pack-row {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-padding: 10 12 10 12;
+    -fx-cursor: hand;
+}
+.sticker-pack-row:hover { -fx-background-color: -fx-glass-item-hover; }
+.empty-chat-wave {
+    -fx-background-color: -fx-accent-glow;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: 600;
+    -fx-background-radius: 999;
+    -fx-padding: 8 18 8 18;
+    -fx-cursor: hand;
+}
+.empty-chat-wave:hover { -fx-background-color: -fx-accent; }
+.theme-light .empty-chat-wave { -fx-text-fill: -fx-accent; -fx-background-color: rgba(0, 0, 0, 0.05); }
+.theme-light .empty-chat-wave:hover { -fx-background-color: -fx-accent; -fx-text-fill: white; }

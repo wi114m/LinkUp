@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Згенеровано theme_gen.py: скло і лінії світлої теми -->
+<resources>
+    <color name="lu_e_cc">#CCFFFFFF</color>
+    <color name="lu_e_d9">#D9FFFFFF</color>
+    <color name="lu_e_e6">#E6FFFFFF</color>
+    <color name="lu_e_ff">#FFFFFFFF</color>
+    <color name="lu_g_2a">#2AFFFFFF</color>
+    <color name="lu_g_33">#33FFFFFF</color>
+    <color name="lu_g_8c">#8CFFFFFF</color>
+    <color name="lu_g_99">#99FFFFFF</color>
+    <color name="lu_g_9e">#9EFFFFFF</color>
+    <color name="lu_g_b3">#B3FFFFFF</color>
+    <color name="lu_g_b8">#B8FFFFFF</color>
+    <color name="lu_g_bf">#BFFFFFFF</color>
+    <color name="lu_g_c2">#C2FFFFFF</color>
+    <color name="lu_g_c7">#C7FFFFFF</color>
+    <color name="lu_g_cc">#CCFFFFFF</color>
+    <color name="lu_g_e6">#E6FFFFFF</color>
+    <color name="lu_g_ed">#EDFFFFFF</color>
+    <color name="lu_g_f2">#F2FFFFFF</color>
+    <color name="lu_g_fa">#FAFFFFFF</color>
+    <color name="lu_g_ff">#FFFFFFFF</color>
+    <color name="lu_ink">#FF1C1C1E</color>
+    <color name="lu_k_0a">#0A000000</color>
+    <color name="lu_k_0d">#0D000000</color>
+    <color name="lu_k_0f">#0F000000</color>
+    <color name="lu_k_14">#14000000</color>
+    <color name="lu_k_1a">#1A000000</color>
+    <color name="lu_k_1f">#1F000000</color>
+    <color name="lu_ov_e6">#E6F2F2F7</color>
+    <color name="lu_ov_f2">#F2F2F2F7</color>
+    <color name="lu_s_0a">#0AFFFFFF</color>
+    <color name="lu_s_0f">#0FFFFFFF</color>
+    <color name="lu_s_14">#14FFFFFF</color>
+    <color name="lu_s_40">#40FFFFFF</color>
+    <color name="lu_s_66">#66FFFFFF</color>
+    <color name="lu_s_73">#73FFFFFF</color>
+    <color name="lu_s_80">#80FFFFFF</color>
+</resources>

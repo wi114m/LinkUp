@@ -1,0 +1,250 @@
+@import "theme.css";
+
+/* --- 🎨 ВІКНО --- */
+.modal-card-large {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 15;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.5), 60, 0, 0, 10);
+    /* Заокруглюємо краї */
+    -fx-background-insets: 0;
+}
+
+/* --- ТЕКСТ --- */
+.header-title {
+    -fx-font-family: "Orbitron", sans-serif;
+    -fx-font-size: 22px;
+    -fx-font-weight: 900;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.header-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.section-label {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* --- КНОПКИ ТЕМИ (Базові стилі) --- */
+.theme-toggle-btn {
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-width: 2px;
+    -fx-border-style: solid; /* Обов'язково для рамок */
+    -fx-pref-height: 80;
+    -fx-cursor: hand;
+    -fx-transition: all 0.2s;
+}
+
+/* 🔥 НОВІ СМАРТ-КЛАСИ ДЛЯ КНОПОК ТЕМИ 🔥 */
+
+/* ===================================== */
+/* 1. АКТИВНА ТЕМНА КНОПКА               */
+/* ===================================== */
+.theme-toggle-dark-active {
+    -fx-background-color: #2C2F33 !important;
+    -fx-border-color: -fx-accent !important;
+    -fx-effect: dropshadow(gaussian, -fx-accent, 8, 0, 0, 0);
+}
+/* Фарбуємо Label всередині кнопки */
+.theme-toggle-dark-active .label {
+    -fx-text-fill: #ffffff !important;
+}
+/* Фарбуємо іконку всередині кнопки */
+.theme-toggle-dark-active .svg-path {
+    -fx-fill: #ffffff !important;
+}
+
+/* ===================================== */
+/* 2. АКТИВНА СВІТЛА КНОПКА              */
+/* ===================================== */
+.theme-toggle-light-active {
+    -fx-background-color: #f1f2f6 !important;
+    -fx-border-color: -fx-accent !important;
+    -fx-effect: dropshadow(gaussian, -fx-accent, 8, 0, 0, 0);
+}
+.theme-toggle-light-active .label {
+    -fx-text-fill: #2d3436 !important;
+}
+.theme-toggle-light-active .svg-path {
+    -fx-fill: #2d3436 !important;
+}
+
+/* ===================================== */
+/* 3. НЕАКТИВНІ КНОПКИ                   */
+/* ===================================== */
+.theme-toggle-inactive {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+}
+.theme-toggle-inactive:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.05) !important;
+}
+.theme-toggle-inactive .label {
+    -fx-text-fill: #8395a7 !important;
+}
+.theme-toggle-inactive .svg-path {
+    -fx-fill: #8395a7 !important;
+}
+
+
+/* --- КОЛЬОРИ (Swatches) --- */
+.color-swatch {
+    -fx-min-width: 45px;
+    -fx-min-height: 45px;
+    -fx-max-width: 45px;
+    -fx-max-height: 45px;
+    -fx-background-radius: 50;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+    -fx-border-width: 3px;
+    -fx-border-radius: 50;
+}
+.color-swatch:hover {
+    -fx-scale-x: 1.1;
+    -fx-scale-y: 1.1;
+}
+
+.color-swatch-selected {
+    -fx-border-color: white; /* Або -fx-text-primary для контрасту */
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 5, 0, 0, 2);
+}
+
+/* --- ПРЕВ'Ю (Preview Container) --- */
+.preview-container {
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+    -fx-border-color: #18191c; /* Тонка рамка */
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 20, 0, 0, 5);
+
+    /* Обрізаємо контент по кутах */
+    -fx-background-insets: 0;
+    -fx-shape: "M 0 0 H 300 V 400 H 0 Z"; /* Fake crop fix if needed */
+}
+
+/* Важливо для HBox прев'ю, щоб кути були круглими */
+.preview-container > .region {
+    -fx-background-radius: 15;
+}
+
+/* ScrollPane */
+.scroll-pane-transparent,
+.scroll-pane-transparent > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* --- КНОПКИ ДІЙ (НИЖНІ) --- */
+
+/* Save Changes - Яскрава, з тінню */
+.button-primary-wide {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 6;
+    -fx-padding: 10 30;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 8, 0, 0, 2);
+    -fx-transition: all 0.2s;
+}
+.button-primary-wide:hover {
+    -fx-background-color: derive(-fx-accent, 10%); /* Світліше */
+    -fx-scale-x: 1.03;
+    -fx-scale-y: 1.03;
+    -fx-effect: dropshadow(three-pass-box, -fx-accent, 15, 0.4, 0, 0); /* Світіння */
+}
+.button-primary-wide:pressed {
+    -fx-scale-x: 0.98;
+    -fx-scale-y: 0.98;
+}
+
+/* Cancel - Мінімалістична */
+.button-text-only {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-padding: 10 20;
+}
+.button-text-only:hover {
+    -fx-text-fill: white;
+    -fx-background-color: rgba(255,255,255,0.05);
+    -fx-background-radius: 6;
+}
+
+/* --- ЕЛЕМЕНТИ ЧАТУ (ПРЕВ'Ю) --- */
+.chat-bubble-incoming {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 0 12 12 12;
+    -fx-padding: 8;
+}
+
+/* Це ми будемо міняти динамічно в коді, але база така */
+.chat-bubble-outgoing {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 12 12 0 12;
+    -fx-padding: 8;
+}
+
+/* Текст у вхідному (сірому) повідомленні */
+.chat-bubble-incoming Label {
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* Текст у вихідному (акцентному) повідомленні */
+.chat-bubble-outgoing Label {
+    -fx-text-fill: white; /* Завжди білий на кольоровому фоні */
+}
+
+/* =============================================================================
+   🎨 THEME APPEARANCE PALETTE (Fix: 4x3 Grid + Solid Subtle Border)
+   ============================================================================= */
+
+/* 1. Картка-контейнер з легкою підсвіткою та межами */
+.color-palette-card {
+    /* Бере базовий другорядний фон теми (світло-сірий або темно-сірий) */
+    -fx-background-color: -fx-bg-secondary;
+
+    /* Тонка, акуратна рамка-підсвітка, що реагує на тему */
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1.5px;
+
+    /* Заокруглення кутів під стиль месенджера */
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+
+    /* М'яка зовнішня тінь, яка додає глибини контейнеру */
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 10, 0, 0, 2);
+}
+
+/* 2. Базовий стиль для кружечків кольорів */
+.color-swatch {
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+    -fx-background-radius: 50%;
+    -fx-border-radius: 50%;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+}
+
+/* 3. Стиль для виділеного (активного) кружечка */
+.color-swatch-selected {
+    /* Створює внутрішнє біле/темне кільце-розділювач за рахунок фону теми */
+    -fx-border-color: -fx-bg-primary;
+    -fx-border-width: 3px;
+
+    /* Красивий ефект збільшення */
+    -fx-scale-x: 1.15;
+    -fx-scale-y: 1.15;
+
+    /* Тінь навколо активного кружка, яка тепер НЕ обрізається */
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0, 0, 2);
+}

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import edu.linkup.utils.GlassPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Мова: скляна картка, зверху живий перегляд, нижче список мов -->
+<StackPane fx:id="rootPane" styleClass="sec-root"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css, @styles/settings_glass.css"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.LanguageController">
+
+    <StackPane fx:id="card" maxWidth="500" prefWidth="500" minHeight="600" prefHeight="600" maxHeight="600" styleClass="sec-card">
+        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+
+        <VBox styleClass="sec-content">
+            <!-- Шапка -->
+            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sec-header">
+                <StackPane styleClass="sec-header-chip">
+                    <SVGPath scaleX="0.82" scaleY="0.82" styleClass="sec-header-icon"
+                             content="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z" />
+                </StackPane>
+                <VBox spacing="1" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblTitle" styleClass="sec-title" text="Мова" />
+                    <Label fx:id="lblSubtitle" styleClass="sec-subtitle" text="Мова інтерфейсу застосунку" />
+                </VBox>
+                <StackPane onMouseClicked="#onClose" styleClass="sec-close-btn">
+                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                             scaleX="0.62" scaleY="0.62" styleClass="sec-close-icon" />
+                </StackPane>
+            </HBox>
+
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="sec-scroll" VBox.vgrow="ALWAYS">
+                <VBox fx:id="pageList" spacing="8" styleClass="sec-page">
+
+                    <!-- Живий перегляд -->
+                    <Label fx:id="lblPreviewTitle" styleClass="sec-caption" text="Живий перегляд" />
+                    <VBox fx:id="previewCard" spacing="10" styleClass="sec-card-box" style="-fx-padding: 12 14;">
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                            <Circle radius="15" style="-fx-fill: linear-gradient(to bottom right, #8e7cf8, #6c5ce7);" />
+                            <VBox spacing="1">
+                                <Label text="LinkUp Team" styleClass="sec-row-title" />
+                                <Label fx:id="lblPreviewStatus" text="у мережі" styleClass="sec-note" style="-fx-padding: 0;" />
+                            </VBox>
+                        </HBox>
+                        <HBox alignment="BOTTOM_LEFT">
+                            <VBox maxWidth="300" styleClass="gs-preview-in" style="-fx-background-color: -fx-glass-item-hover;">
+                                <Label fx:id="lblPreviewMsg1" text="..." wrapText="true" maxWidth="280" styleClass="gs-preview-in-text" />
+                            </VBox>
+                        </HBox>
+                        <HBox alignment="BOTTOM_RIGHT">
+                            <VBox maxWidth="300" styleClass="gs-preview-out">
+                                <Label fx:id="lblPreviewMsg2" text="..." wrapText="true" maxWidth="280" styleClass="gs-preview-out-text" />
+                            </VBox>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" prefHeight="34" styleClass="sec-capsule">
+                            <Label fx:id="lblPreviewInput" text="Повідомлення…" styleClass="sec-row-sub" />
+                        </HBox>
+                    </VBox>
+
+                    <!-- Список мов (рядки будуються в контролері) -->
+                    <Label fx:id="lblSection" styleClass="sec-caption" text="Мови інтерфейсу" style="-fx-padding: 8 0 0 6;" />
+                    <VBox fx:id="langList" spacing="2" styleClass="sec-card-box" />
+                </VBox>
+            </ScrollPane>
+        </VBox>
+    </StackPane>
+</StackPane>

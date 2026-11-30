@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Власне повідомлення: роздільник дати + (фото) + бульбашка з часом і статусом всередині -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/msgRow"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
+
+    <TextView
+        android:id="@+id/dateHeader"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/lu_date_chip"
+        android:fontFamily="@font/onest_bold"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="5dp"
+        android:textColor="@color/lu_text_secondary"
+        android:textSize="12sp"
+        android:visibility="gone"
+        tools:text="Сьогодні"
+        tools:visibility="visible" />
+
+    <LinearLayout
+        android:id="@+id/msgContainerLayout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginStart="64dp"
+        android:clipChildren="false"
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <androidx.cardview.widget.CardView
+            android:id="@+id/cardMessagePhoto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/lu_g_33"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp">
+
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:id="@+id/imgMessagePhoto"
+                    android:layout_width="240dp"
+                    android:layout_height="240dp"
+                    android:scaleType="centerCrop" />
+
+                <ImageView
+                    android:id="@+id/videoPlay"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/lu_video_play"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/photoTimeChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="8dp"
+                    android:background="@drawable/lu_photo_time_chip"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2dp">
+
+                    <TextView
+                        android:id="@+id/photoTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp"
+                        tools:text="12:00" />
+
+                    <ImageView
+                        android:id="@+id/photoStatus"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="3dp"
+                        android:src="@drawable/ic_check"
+                        app:tint="#FFFFFF" />
+                </LinearLayout>
+            </FrameLayout>
+        </androidx.cardview.widget.CardView>
+
+        <com.linkup.linkupmobile.ui.custom.ChatBubbleLayout
+            android:id="@+id/msgBubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/lu_bubble_me"
+            android:elevation="0dp"
+            android:outlineAmbientShadowColor="?attr/luAccent"
+            android:outlineSpotShadowColor="?attr/luAccent"
+            android:paddingStart="14dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="6dp">
+
+            <FrameLayout
+                android:id="@+id/mediaSlot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/textMessageContent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:autoLink="web"
+                android:lineSpacingExtra="1.5dp"
+                android:textColor="#FFFFFF"
+                android:textColorLink="#E3E6FF"
+                android:textSize="15.5sp"
+                tools:text="Мій текст повідомлення" />
+
+            <LinearLayout
+                android:id="@+id/msgMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/textMessageTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="11sp"
+                    tools:text="12:00" />
+
+                <ImageView
+                    android:id="@+id/iconStatus"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginStart="3dp"
+                    android:src="@drawable/ic_check"
+                    app:tint="#E6FFFFFF" />
+            </LinearLayout>
+        </com.linkup.linkupmobile.ui.custom.ChatBubbleLayout>
+        <com.linkup.linkupmobile.ui.custom.FlowRow
+            android:id="@+id/reactionsRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

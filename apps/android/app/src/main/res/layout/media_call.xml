@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Дзвінок: значок, заголовок, тривалість -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minWidth="190dp"
+    android:orientation="horizontal"
+    android:paddingTop="2dp">
+
+    <FrameLayout
+        android:id="@+id/callIconBg"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:background="@drawable/lu_media_btn_light">
+
+        <ImageView
+            android:id="@+id/callIcon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:src="@drawable/lu_ic_phone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/callTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/onest_bold"
+            android:textSize="14sp"
+            tools:text="Вихідний дзвінок" />
+
+        <TextView
+            android:id="@+id/callSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:textSize="12sp"
+            tools:text="2:15" />
+    </LinearLayout>
+</LinearLayout>

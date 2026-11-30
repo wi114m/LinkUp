@@ -1,0 +1,180 @@
+/* =============================================================================
+   🧊 СКЛЯНІ ВІКНА НАЛАШТУВАНЬ — спільні доповнення до security_settings.css
+   (оформлення, мова, сповіщення). Базові картки/рядки/кнопки — класи sec-*.
+   ============================================================================= */
+
+/* ── Перемикач-«пігулка» (будується в коді) ── */
+.gs-switch {
+    -fx-background-color: rgba(128, 128, 128, 0.32);
+    -fx-background-radius: 100;
+    -fx-min-width: 44; -fx-pref-width: 44; -fx-max-width: 44;
+    -fx-min-height: 26; -fx-pref-height: 26; -fx-max-height: 26;
+    -fx-cursor: hand;
+}
+.gs-switch.gs-on {
+    -fx-background-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 2);
+}
+.gs-switch-thumb {
+    -fx-background-color: white;
+    -fx-background-radius: 100;
+    -fx-min-width: 20; -fx-min-height: 20; -fx-max-width: 20; -fx-max-height: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 4, 0, 0, 1);
+}
+
+/* ── Оформлення: дві картки режиму ── */
+.gs-mode-card {
+    -fx-background-color: transparent;
+    -fx-background-radius: 16;
+    -fx-border-color: transparent;
+    -fx-border-radius: 16;
+    -fx-border-width: 2;
+    -fx-padding: 8;
+    -fx-cursor: hand;
+}
+.gs-mode-card:hover { -fx-background-color: -fx-glass-item-hover; }
+.gs-mode-card.gs-selected {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: -fx-accent;
+}
+.gs-mode-thumb {
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: rgba(128, 128, 128, 0.25);
+    -fx-padding: 8;
+}
+.gs-mode-thumb-dark { -fx-background-color: linear-gradient(to bottom right, #1e2233, #2b2f45); }
+.gs-mode-thumb-light { -fx-background-color: linear-gradient(to bottom right, #ffffff, #e9edf7); }
+.gs-mode-bar-dark { -fx-background-color: rgba(255, 255, 255, 0.16); -fx-background-radius: 4; }
+.gs-mode-bar-light { -fx-background-color: rgba(0, 0, 0, 0.10); -fx-background-radius: 4; }
+.gs-mode-bubble { -fx-background-color: -fx-accent; -fx-background-radius: 6 6 1 6; }
+.gs-mode-label { -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: -fx-text-secondary; }
+.gs-mode-card.gs-selected .gs-mode-label { -fx-text-fill: -fx-text-primary; }
+
+/* ── Акцентні кольори ── */
+.gs-swatch {
+    -fx-background-radius: 100;
+    -fx-min-width: 30; -fx-min-height: 30; -fx-max-width: 30; -fx-max-height: 30;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+    -fx-border-radius: 100;
+    -fx-border-width: 0;
+}
+.gs-swatch-ring {
+    -fx-border-radius: 100;
+    -fx-border-width: 2;
+    -fx-border-color: transparent;
+    -fx-min-width: 38; -fx-min-height: 38; -fx-max-width: 38; -fx-max-height: 38;
+}
+.gs-swatch-ring.gs-selected { -fx-border-color: -fx-text-primary; }
+.gs-swatch-tick { -fx-fill: white; }
+
+/* ── Слайдер розмиття ── */
+.gs-slider .track {
+    -fx-background-color: rgba(128, 128, 128, 0.28);
+    -fx-background-radius: 100;
+    -fx-pref-height: 5;
+}
+.gs-slider .thumb {
+    -fx-background-color: white;
+    -fx-background-radius: 100;
+    -fx-padding: 8;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 1);
+}
+.gs-slider:focused .thumb { -fx-background-color: white; }
+.gs-value { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -fx-accent; }
+
+/* ── GlassSlider ── */
+.glass-slider-track { -fx-background-color: rgba(128, 128, 128, 0.28); -fx-background-radius: 100; }
+.glass-slider-fill { -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 25%)); -fx-background-radius: 100; }
+.glass-slider-thumb {
+    -fx-background-color: white;
+    -fx-background-radius: 100;
+    -fx-border-color: -fx-accent;
+    -fx-border-width: 2;
+    -fx-border-radius: 100;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 1);
+}
+
+/* ── Плитки шпалер ── */
+.gs-upload-tile {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 12;
+    -fx-border-color: rgba(128, 128, 128, 0.35);
+    -fx-border-style: segments(5, 4);
+    -fx-border-radius: 12;
+    -fx-cursor: hand;
+}
+.gs-upload-tile:hover { -fx-background-color: -fx-glass-item-hover; -fx-border-color: -fx-accent; }
+.gs-upload-icon { -fx-fill: -fx-text-muted; }
+.gs-upload-tile:hover .gs-upload-icon { -fx-fill: -fx-accent; }
+
+/* ── Живий перегляд ── */
+.gs-preview-col { -fx-padding: 4 22 22 0; }
+.gs-preview {
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.22), 18, 0, 0, 6);
+}
+.gs-preview-side { -fx-background-color: rgba(0, 0, 0, 0.18); }
+.gs-preview-header { -fx-background-color: rgba(0, 0, 0, 0.22); -fx-padding: 0 14; }
+.gs-preview-in {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 14 14 14 4;
+    -fx-padding: 8 11;
+}
+.gs-preview-out {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 14 14 4 14;
+    -fx-padding: 8 11;
+}
+.gs-preview-in-text { -fx-text-fill: -fx-text-primary; -fx-font-size: 11.5px; }
+.gs-preview-out-text { -fx-text-fill: white; -fx-font-size: 11.5px; }
+.gs-preview-input {
+    -fx-background-color: rgba(0, 0, 0, 0.28);
+    -fx-background-radius: 100;
+    -fx-padding: 0 14;
+}
+.gs-preview-input-text { -fx-text-fill: rgba(255, 255, 255, 0.6); -fx-font-size: 11px; }
+.gs-preview-name { -fx-text-fill: white; -fx-font-size: 12.5px; -fx-font-weight: bold; }
+.gs-preview-status { -fx-text-fill: #43e0a0; -fx-font-size: 10.5px; }
+.gs-dot { -fx-fill: rgba(255, 255, 255, 0.7); }
+
+/* ── Мова ── */
+.gs-flag {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-background-radius: 100;
+    -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40;
+}
+.gs-flag-text { -fx-font-size: 19px; }
+.gs-lang-code {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 6;
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6;
+}
+.sec-option-on .gs-lang-code { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+
+/* ── Сповіщення: вибір звуку ── */
+.gs-sound-chip {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 12;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 9 4;
+    -fx-cursor: hand;
+}
+.gs-sound-chip:hover { -fx-background-color: -fx-glass-item-hover; }
+.gs-sound-chip.gs-selected {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 2);
+}
+.gs-sound-icon { -fx-fill: -fx-text-muted; }
+.gs-sound-chip.gs-selected .gs-sound-icon { -fx-fill: white; }
+.gs-disabled { -fx-opacity: 0.45; }

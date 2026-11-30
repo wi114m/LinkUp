@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Звуки сповіщень вибираються за іменем (getIdentifier) — не дати стисненню ресурсів їх викинути -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/lu_nf_*,@raw/lu_call_*" />

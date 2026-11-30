@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">LinkUp</string>
+
+    <string name="auth_login_title">З поверненням</string>
+    <string name="auth_register_title">Створити акаунт</string>
+    <string name="auth_email_hint">Електронна пошта</string>
+    <string name="auth_password_hint">Пароль</string>
+    <string name="auth_first_name_hint">Ім\'я</string>
+    <string name="auth_last_name_hint">Прізвище (необов\'язково)</string>
+    <string name="auth_btn_login">УВІЙТИ</string>
+    <string name="auth_btn_register">ЗАРЕЄСТРУВАТИСЬ</string>
+    <string name="auth_go_to_register">Немає акаунту? Зареєструватись</string>
+    <string name="auth_go_to_login">Вже є акаунт? Увійти</string>
+    <string name="login_btn_text">Увійти</string>
+    <string name="login_no_account">Немає акаунту? </string>
+    <string name="login_register_link">Реєстрація →</string>
+    <string name="register_already_have_account">Вже є акаунт? </string>
+    <string name="register_login_link">Увійти →</string>
+
+    <string name="main_search_hint">Пошук чатів...</string>
+    <string name="main_global_chat">Глобальний чат \uD83C\uDF0D</string>
+    <string name="main_no_messages">Немає повідомлень</string>
+    <string name="greeting_morning">Доброго ранку,</string>
+    <string name="greeting_afternoon">Доброго дня,</string>
+    <string name="greeting_evening">Доброго вечора,</string>
+    <string name="greeting_night">Доброї ночі,</string>
+
+    <string name="menu_edit_profile">Редагувати профіль</string>
+    <string name="menu_settings">Налаштування та мова</string>
+    <string name="menu_logout">Вийти</string>
+
+    <string name="edit_profile_title">Редагувати профіль</string>
+    <string name="edit_profile_first_name_label">Ім\'я</string>
+    <string name="edit_profile_first_name_hint">Введіть ваше ім\'я</string>
+    <string name="edit_profile_last_name_label">Прізвище</string>
+    <string name="edit_profile_last_name_hint">Введіть ваше прізвище</string>
+    <string name="edit_profile_about_label">Про себе</string>
+    <string name="edit_profile_about_hint">Розкажіть щось про себе...</string>
+    <string name="edit_profile_btn_save">Зберегти зміни</string>
+
+    <string name="chat_type_message">Повідомлення...</string>
+    <string name="chat_input_hint">Повідомлення...</string>
+    <string name="chat_photo_placeholder">\uD83D\uDCF7 Фото</string>
+    <string name="chat_edited_mark">(ред.)</string>
+    <string name="chat_edit_preview_title">Редагування повідомлення</string>
+    <string name="chat_status_loading">завантаження...</string>
+    <string name="chat_profile_about_title">Про себе</string>
+    <string name="chat_profile_no_info">Інформація відсутня</string>
+    <string name="chat_header_subtitle_default">Торкніться для перегляду профілю</string>
+
+    <string name="chat_context_save_photo">Зберегти фото</string>
+    <string name="chat_context_copy">Копіювати текст</string>
+    <string name="chat_context_edit">Редагувати</string>
+    <string name="chat_context_delete">Видалити повідомлення</string>
+
+    <string name="chat_attach_empty_gallery">Фото не знайдено</string>
+    <string name="chat_attach_btn_send">Надіслати фото</string>
+
+    <string name="welcome_title">Вітаємо в LinkUp</string>
+    <string name="welcome_subtitle">Спілкуйтеся з друзями безпечно та миттєво.</string>
+    <string name="welcome_btn_start">Почати</string>
+
+    <string name="auth_email_only_subtitle">Введіть email для входу або створення акаунта</string>
+    <string name="auth_btn_continue">Продовжити</string>
+</resources>

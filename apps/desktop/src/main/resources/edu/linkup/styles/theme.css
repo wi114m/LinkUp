@@ -1,0 +1,29 @@
+/* theme.css - Словник змінних */
+.root {
+    -fx-bg-primary: #ffffff;
+    -fx-bg-secondary: #f2f2f7;
+    -fx-bg-glass: rgba(255, 255, 255, 0.90);
+    -fx-bg-glass-heavy: rgba(255, 255, 255, 0.95);
+    -fx-text-primary: #000000;
+    -fx-text-secondary: #6c6c70;
+    -fx-text-muted: #6c6c70;
+    -fx-text-inverted: #ffffff;
+    -fx-divider-color: rgba(60, 60, 67, 0.18);
+    -fx-shadow-color: rgba(0, 0, 0, 0.08);
+    -fx-accent: #007aff;
+    -fx-accent-light: #409cff;
+    -fx-accent-glow: rgba(0, 122, 255, 0.4);
+    -fx-separator-color: rgba(0, 0, 0, 0.1);
+    -fx-bg-tertiary: #3a3a3a;
+    -fx-danger: #ff3b30;
+    /* 🧊 Матове скло (налаштування) */
+    -fx-glass-tint: rgba(255, 255, 255, 0.62);
+    -fx-glass-sheen-start: rgba(255, 255, 255, 0.40);
+    -fx-glass-sheen-end: rgba(255, 255, 255, 0.08);
+    -fx-glass-edge: rgba(255, 255, 255, 0.80);
+    -fx-glass-item: rgba(0, 0, 0, 0.04);
+    -fx-glass-item-hover: rgba(0, 0, 0, 0.08);
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-background-color: transparent;
+}

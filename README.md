@@ -1,0 +1,91 @@
+<div align="center">
+
+<img src="docs/logo.png" width="88" alt="LinkUp logo">
+
+# LinkUp
+
+Messenger for Windows, Linux, Android and the web
+
+[![Google Play](https://img.shields.io/badge/Google_Play-Android-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.linkup.linkupmobile)
+[![Windows / Linux](https://img.shields.io/badge/Download-Windows_%2F_Linux-0078D4?logo=windows&logoColor=white)](https://github.com/wi114m/LinkUp/releases)
+![Web](https://img.shields.io/badge/Web-in_development-lightgrey)
+
+<br>
+
+<img src="docs/screenshots/web.png" width="100%" alt="LinkUp web version">
+
+<br><br>
+
+<img src="docs/screenshots/desktop.png" height="380" alt="LinkUp on Windows">
+&nbsp;&nbsp;
+<img src="docs/screenshots/android.png" height="380" alt="LinkUp on Android">
+
+</div>
+
+<br>
+
+## Features
+
+Private chats, groups and channels, voice messages, stickers, bots, audio and video calls
+between phone and computer. And a few things other messengers don't have:
+
+| | |
+|---|---|
+| **Chat without internet** | Phones nearby pass messages to each other over Bluetooth and Wi‑Fi. Made for power outages, when mobile internet goes down. Private messages are encrypted, so phones in the middle can't read them. *Android, beta.* |
+| **Time capsule** | A message that opens on a chosen date. Until then the server shows only a sealed envelope, even to the sender. |
+| **Reminders** | Get reminded about any message later, or write now and send at a set time. |
+| **Voice to text** | Any voice message can be read as text. |
+| **Notes in one tap** | A tile in the Android notification shade opens "My notes". |
+| **Streaks and totems** | Write to each other every day and your shared totem grows. |
+| **Secret chats** | End-to-end encrypted, keys never leave the device. *Desktop.* |
+| **Several accounts** | Hold your avatar to switch, like in Telegram. |
+| **Invite links** | Works even for people without the app: install from Google Play, sign up, and the group opens. |
+| **QR sign-in** | Scan a code with the phone to sign in on a computer. |
+
+## Repository
+
+```
+apps/
+  desktop/    Windows / Linux · Java 23, JavaFX, Maven
+  android/    Android · Java 17, Gradle
+  web/        in development
+supabase/
+  functions/  Edge Functions · TypeScript, Deno
+  migrations/ PostgreSQL schema
+docs/         architecture, bot API
+tools/        dev scripts
+```
+
+## How it works
+
+Apps never touch the database directly. Every action goes to a Supabase Edge Function, which
+checks the session and permissions and returns only what the user is allowed to see. Messages
+and profile data are encrypted on the server with AES‑256‑GCM, and the apps hold nothing but
+the public project URL and anon key.
+
+Media lives in Cloudinary, push notifications go through Firebase Cloud Messaging, calls use
+WebRTC with a Cloudflare TURN fallback.
+
+## Building
+
+**Desktop**
+
+```
+cd apps/desktop
+./mvnw javafx:run
+```
+
+Needs JDK 23.
+
+**Android**
+
+Open `apps/android` in Android Studio. `google-services.json` isn't in the repository, so put
+your own Firebase config into `apps/android/app/`.
+
+**Server**
+
+See [`supabase/README.md`](supabase/README.md).
+
+## License
+
+© 2026 Yevhen Riabukha. All rights reserved.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Картка входу (GlassPane, cornerRadius 24; .theme-light зі styles_auth.css) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- -fx-glass-tint -->
+    <item><shape android:shape="rectangle"><solid android:color="@color/lu_card" /><corners android:radius="24dp" /></shape></item>
+    <!-- -fx-glass-edge -->
+    <item><shape android:shape="rectangle"><stroke android:width="1dp" android:color="@color/lu_card_edge" /><corners android:radius="24dp" /></shape></item>
+</layer-list>

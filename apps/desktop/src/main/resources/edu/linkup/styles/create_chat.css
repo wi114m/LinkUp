@@ -1,0 +1,295 @@
+/* =============================================================================
+   ➕ СТВОРЕННЯ ГРУПИ / КАНАЛУ / ДОДАВАННЯ УЧАСНИКІВ — скляна картка (як редагування профілю)
+   ============================================================================= */
+
+.cc-root { -fx-background-color: transparent; }
+
+.cc-card {
+    -fx-background-color: transparent;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 40, 0.06, 0, 14);
+}
+.theme-light .cc-card .glass-tint {
+    -fx-background-color: rgba(255, 255, 255, 0.58),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.05));
+}
+.theme-dark .cc-card .glass-tint {
+    -fx-background-color: rgba(16, 20, 38, 0.64),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.0));
+}
+.theme-light .cc-card .glass-border { -fx-border-color: rgba(255, 255, 255, 0.70); -fx-border-width: 1; }
+.theme-dark  .cc-card .glass-border { -fx-border-color: rgba(255, 255, 255, 0.10); -fx-border-width: 1; }
+
+.cc-content { -fx-padding: 20 22 18 22; }
+
+/* ── Шапка ── */
+.cc-header-chip {
+    -fx-background-color: linear-gradient(to bottom right, derive(-fx-accent, 20%), -fx-accent);
+    -fx-background-radius: 12;
+    -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40;
+}
+.cc-header-icon { -fx-fill: white; }
+.cc-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.cc-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.cc-close-btn {
+    -fx-background-radius: 100;
+    -fx-min-width: 30; -fx-min-height: 30; -fx-max-width: 30; -fx-max-height: 30;
+    -fx-cursor: hand;
+}
+.cc-close-btn:hover { -fx-background-color: -fx-glass-item-hover; }
+.cc-close-icon { -fx-fill: -fx-text-muted; }
+.cc-close-btn:hover .cc-close-icon { -fx-fill: -fx-text-primary; }
+
+/* ── Аватар ── */
+.cc-avatar-box { -fx-cursor: hand; }
+.cc-avatar-initials {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+.cc-avatar-hover {
+    -fx-background-color: rgba(0, 0, 0, 0.45);
+    -fx-background-radius: 100;
+}
+.cc-avatar-badge {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(255, 255, 255, 0.85);
+    -fx-border-radius: 100;
+    -fx-border-width: 2;
+    -fx-min-width: 24; -fx-min-height: 24;
+}
+
+/* ── Поля ── */
+.cc-field {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-highlight-fill: -fx-accent;
+    -fx-highlight-text-fill: white;
+    -fx-font-size: 13.5px;
+    -fx-padding: 9 14;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+.cc-field:hover { -fx-background-color: -fx-glass-item-hover; }
+.cc-field:focused {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 0);
+}
+.cc-area { -fx-padding: 4 6; }
+.cc-area .content, .cc-area .scroll-pane, .cc-area .viewport {
+    -fx-background-color: transparent;
+}
+
+.cc-capsule {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 2 12 2 12;
+    -fx-min-height: 38;
+}
+.cc-capsule:hover { -fx-background-color: -fx-glass-item-hover; }
+.cc-capsule.cc-focused {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 0);
+}
+.cc-capsule.cc-checking { -fx-border-color: #f39c12; }
+.cc-capsule.cc-valid    { -fx-border-color: #2ecc71; }
+.cc-capsule.cc-invalid  { -fx-border-color: #ff6b6b; }
+
+.cc-inner-field, .cc-inner-field:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-effect: null;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-highlight-fill: -fx-accent;
+    -fx-highlight-text-fill: white;
+    -fx-font-size: 13.5px;
+    -fx-padding: 0 2;
+}
+.cc-search-icon { -fx-fill: -fx-text-muted; }
+.cc-handle-prefix {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent;
+}
+.cc-handle-status {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-muted;
+}
+.cc-handle-status.cc-valid   { -fx-text-fill: #2ecc71; }
+.cc-handle-status.cc-invalid { -fx-text-fill: #ff6b6b; }
+.cc-handle-status.cc-checking { -fx-text-fill: #f39c12; }
+.cc-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 0 0 0 6;
+}
+
+/* ── Публічність каналу ── */
+.cc-option-row {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 16;
+    -fx-padding: 10 12;
+    -fx-cursor: hand;
+}
+.cc-option-row:hover { -fx-background-color: -fx-glass-item-hover; }
+.cc-option-chip {
+    -fx-background-color: -fx-accent-glow;
+    -fx-background-radius: 10;
+    -fx-min-width: 32; -fx-min-height: 32; -fx-max-width: 32; -fx-max-height: 32;
+}
+.cc-option-icon { -fx-fill: -fx-accent; }
+.cc-option-title {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.cc-option-desc {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.cc-switch {
+    -fx-background-color: rgba(128, 128, 128, 0.35);
+    -fx-background-radius: 100;
+}
+.cc-switch.cc-switch-on { -fx-background-color: -fx-accent; }
+.cc-switch-knob {
+    -fx-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 4, 0, 0, 1);
+}
+
+/* ── Учасники ── */
+.cc-caption {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-muted;
+    -fx-padding: 0 0 0 4;
+}
+.cc-count {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 1 8;
+}
+
+.cc-chip {
+    -fx-background-color: -fx-accent-glow;
+    -fx-background-radius: 100;
+    -fx-padding: 3 8 3 3;
+    -fx-cursor: hand;
+}
+.cc-chip:hover { -fx-background-color: derive(-fx-accent-glow, -10%); }
+.cc-chip-name {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.cc-chip-x { -fx-fill: -fx-text-secondary; }
+
+.cc-scroll, .cc-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+.cc-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 6;
+}
+.cc-scroll .scroll-bar .thumb {
+    -fx-background-color: rgba(128, 128, 128, 0.35);
+    -fx-background-radius: 3;
+}
+.cc-scroll .increment-button, .cc-scroll .decrement-button { -fx-padding: 0; -fx-shape: ""; }
+
+.cc-row {
+    -fx-padding: 7 10;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+}
+.cc-row:hover { -fx-background-color: -fx-glass-item-hover; }
+.cc-row.cc-row-selected { -fx-background-color: -fx-accent-glow; }
+.cc-row-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.cc-row-sub {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.cc-check {
+    -fx-background-radius: 100;
+    -fx-border-radius: 100;
+    -fx-border-color: rgba(128, 128, 128, 0.5);
+    -fx-border-width: 1.5;
+}
+.cc-check.cc-check-on {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+}
+.cc-check-tick { -fx-fill: white; }
+.cc-placeholder {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-secondary;
+}
+.cc-loader { -fx-progress-color: -fx-accent; }
+
+.cc-error {
+    -fx-font-size: 12px;
+    -fx-text-fill: #ff6b6b;
+    -fx-background-color: rgba(255, 107, 107, 0.12);
+    -fx-background-radius: 10;
+    -fx-padding: 7 10;
+    -fx-max-width: Infinity;
+}
+
+/* ── Кнопки ── */
+.cc-primary-btn {
+    -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 25%));
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 26;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 16, 0, 0, 4);
+}
+.cc-primary-btn:hover {
+    -fx-background-color: linear-gradient(to right, derive(-fx-accent, 8%), derive(-fx-accent, 32%));
+}
+.cc-primary-btn:disabled { -fx-opacity: 0.45; }
+.cc-ghost-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 18;
+    -fx-cursor: hand;
+}
+.cc-ghost-btn:hover {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-text-fill: -fx-text-primary;
+}

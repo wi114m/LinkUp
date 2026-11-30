@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Поле пошуку Spotlight: біла капсула з акцентною обвідкою (у неї "перетікає" плитка пошуку) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lu_card" />
+    <corners android:radius="25dp" />
+    <stroke android:width="2dp" android:color="?attr/luAccent" />
+</shape>

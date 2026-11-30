@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Вікно, що "розкривається" колом із кнопки: позаду видно попередній екран -->
+    <style name="Theme.LinkUpMobile.Reveal" parent="Theme.LinkUpMobile">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

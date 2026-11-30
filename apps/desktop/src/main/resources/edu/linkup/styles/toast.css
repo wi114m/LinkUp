@@ -1,0 +1,45 @@
+.toast-glass-card {
+    -fx-background-color: rgba(32, 34, 37, 0.85);
+    -fx-background-radius: 20; /* 🔥 Збільшили заокруглення */
+    -fx-border-color: rgba(255, 255, 255, 0.15);
+    -fx-border-radius: 20;     /* 🔥 Збільшили заокруглення */
+    -fx-border-width: 1.5;
+    -fx-background-insets: 0;  /* Допомагає прибрати гострі артефакти на кутах */
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.6), 25, 0, 0, 8);
+    -fx-cursor: hand;
+}
+
+/* Ефект при наведенні мишкою на сповіщення (трохи світлішає) */
+.toast-glass-card:hover {
+    -fx-background-color: rgba(47, 49, 54, 0.95);
+    -fx-border-color: rgba(255, 255, 255, 0.25);
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.8), 30, 0, 0, 10);
+}
+
+/* --- Кнопка закриття (Хрестик) --- */
+.toast-close-btn {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-padding: 5;
+    -fx-background-radius: 50%;
+}
+
+.toast-close-btn:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.1); /* Легке підсвічування хрестика */
+}
+
+.toast-close-btn:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* --- Текстові стилі для тосту --- */
+.toast-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.toast-message {
+    -fx-font-size: 12px;
+    -fx-text-fill: #b9bbbe; /* Класичний світло-сірий колір для другорядного тексту */
+}

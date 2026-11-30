@@ -1,0 +1,782 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Головний екран "Бенто": шапка, плитки (непрочитані / нотатки / онлайн / пошук), закріплені, список чатів у скляному блоці. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mainRootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false">
+
+    <include layout="@layout/view_lu_background" />
+
+    <ImageView
+        android:id="@+id/glowTop"
+        android:visibility="gone"
+        android:layout_width="420dp"
+        android:layout_height="420dp"
+        android:src="@drawable/lu_blob_blue"
+        android:translationX="-150dp"
+        android:translationY="-80dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/glowBottom"
+        android:visibility="gone"
+        android:layout_width="340dp"
+        android:layout_height="340dp"
+        android:src="@drawable/lu_blob_lilac"
+        android:translationX="140dp"
+        android:translationY="260dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/mainScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/mainContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="24dp">
+
+            <!-- ── Шапка ── -->
+            <LinearLayout
+                android:id="@+id/headerBlock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="-6dp"
+                android:clipChildren="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingEnd="4dp">
+
+                <!-- Блок 58dp без від'ємних відступів: рамка з сяйвом цілком усередині меж, нічого її не обрізає.
+                     Відступи шапки підібрані так, щоб аватар стояв там само, де й раніше. -->
+                <FrameLayout
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:clipChildren="false">
+
+                    <View
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/lu_avatar_ring" />
+
+                    <!-- Аватар: ShapeableImageView сам обрізає по колу (CardView у програмному рендері
+                         і під час анімації переходу малювався квадратом) -->
+                    <FrameLayout
+                        android:id="@+id/navProfileStandalone"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:transitionName="avatarTransition">
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/navProfileAvatar"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/lu_avatar_soft_bg"
+                            android:padding="0dp"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/lu_ic_person"
+                            app:shapeAppearanceOverlay="@style/CircleImageView" />
+                    </FrameLayout>
+
+                    <View
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:layout_gravity="bottom|end"
+                        android:layout_margin="7dp"
+                        android:background="@drawable/lu_dot_online" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/textGreeting"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/lu_text_secondary"
+                        android:textSize="12.5sp"
+                        tools:text="Добрий вечір," />
+
+                    <TextView
+                        android:id="@+id/textUserName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/onest_extrabold"
+                        android:maxLines="1"
+                        android:textColor="@color/lu_text_primary"
+                        android:textSize="18sp"
+                        tools:text="Evgen4ik" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/btnHeaderSettings"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/lu_btn_round_icon"
+                    android:contentDescription="@string/lu_t_214"
+                    android:padding="11dp"
+                    android:src="@drawable/lu_ic_gear" />
+            </LinearLayout>
+
+            <!-- ── Плитки ── -->
+            <LinearLayout
+                android:id="@+id/bentoGrid"
+                android:layout_width="match_parent"
+                android:layout_height="186dp"
+                android:layout_marginTop="18dp"
+                android:clipChildren="false"
+                android:orientation="horizontal">
+
+                <!-- Велика: непрочитані -->
+                <LinearLayout
+                    android:id="@+id/tileUnread"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1.12"
+                    android:background="@drawable/lu_tile_lilac"
+                    android:clickable="true"
+                    android:elevation="0dp"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:outlineAmbientShadowColor="?attr/luAccent"
+                    android:outlineSpotShadowColor="?attr/luAccent"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/tileUnreadIcon"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/lu_tile_icon_soft"
+                            app:tint="@color/lu_tile_lilac_ink"
+                            android:padding="8dp"
+                            android:src="@drawable/lu_ic_inbox" />
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <ImageView
+                            android:id="@+id/tileUnreadArrow"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:alpha="0.8"
+                            android:rotation="-45"
+                            app:tint="@color/lu_tile_lilac_ink"
+                            android:src="@drawable/lu_ic_arrow_forward" />
+                    </LinearLayout>
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tileUnreadCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/onest_extrabold"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.03"
+                        android:text="0"
+                        android:textColor="@color/lu_tile_lilac_ink"
+                        android:textSize="46sp" />
+
+                    <TextView
+                        android:id="@+id/tileUnreadLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/onest_bold"
+                        android:text="@string/lu_t_190"
+                        android:textColor="@color/lu_tile_lilac_sub"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/tileUnreadAvatars"
+                            android:layout_width="wrap_content"
+                            android:layout_height="26dp"
+                            android:orientation="horizontal" />
+
+                        <TextView
+                            android:id="@+id/tileUnreadSub"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:alpha="0.85"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/lu_t_185"
+                            android:textColor="@color/lu_tile_lilac_sub"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Права колонка -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:clipChildren="false"
+                    android:orientation="vertical">
+
+                    <!-- Нотатки -->
+                    <LinearLayout
+                        android:id="@+id/tileNotes"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/lu_tile_peach"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="12dp">
+
+                        <ImageView
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:background="@drawable/lu_tile_icon_soft"
+                            android:padding="7dp"
+                            android:src="@drawable/lu_ic_bookmark"
+                            app:tint="@color/lu_tile_peach_ink" />
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/onest_extrabold"
+                            android:text="@string/lu_t_81"
+                            android:textColor="@color/lu_tile_peach_ink"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tileNotesSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/lu_t_75"
+                            android:textColor="@color/lu_tile_peach_sub"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- Онлайн -->
+                    <LinearLayout
+                        android:id="@+id/tileOnline"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/lu_tile_mint"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="30dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
+                                android:background="@drawable/lu_tile_icon_soft">
+
+                                <View
+                                    android:id="@+id/tileOnlinePulse"
+                                    android:layout_width="10dp"
+                                    android:layout_height="10dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/lu_dot_online" />
+                            </FrameLayout>
+
+                            <Space
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <LinearLayout
+                                android:id="@+id/tileOnlineAvatars"
+                                android:layout_width="wrap_content"
+                                android:layout_height="24dp"
+                                android:orientation="horizontal" />
+                        </LinearLayout>
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tileOnlineTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/onest_extrabold"
+                            android:text="@string/lu_t_446"
+                            android:textColor="@color/lu_tile_mint_ink"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tileOnlineSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/lu_t_187"
+                            android:textColor="@color/lu_tile_mint_sub"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Широка блакитна: пошук + новий чат -->
+            <LinearLayout
+                android:id="@+id/tileSearch"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/lu_tile_sky"
+                android:clickable="true"
+                android:elevation="0dp"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingEnd="8dp">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/lu_ic_search"
+                    app:tint="@color/lu_tile_sky_ink" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/lu_t_447"
+                    android:textColor="@color/lu_tile_sky_sub"
+                    android:textSize="14.5sp" />
+
+                <ImageView
+                    android:id="@+id/btnNewChat"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/lu_tile_plus"
+                    android:contentDescription="@string/lu_t_448"
+                    android:padding="11dp"
+                    android:src="@drawable/lu_ic_edit" />
+            </LinearLayout>
+
+            <!-- ── Закріплені (лише якщо є) ── -->
+            <LinearLayout
+                android:id="@+id/pinnedBlock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="22dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/lu_ic_pin" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="@font/onest_extrabold"
+                        android:text="@string/lu_t_449"
+                        android:textColor="@color/lu_text_primary"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/quickRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="-16dp"
+                    android:layout_marginTop="10dp"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="6dp"
+                    tools:listitem="@layout/item_pinned_tile" />
+            </LinearLayout>
+
+            <!-- ── Список ── -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
+
+                <TextView
+                    android:id="@+id/textScreenTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/onest_extrabold"
+                    android:text="@string/lu_t_203"
+                    android:textColor="@color/lu_text_primary"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/textChatCount"
+                    android:visibility="gone"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/lu_text_hint"
+                    android:textSize="13sp"
+                    tools:text="12" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="-16dp"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/filterChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+
+                    <TextView android:id="@+id/chipAll" style="@style/LuChip" android:text="@string/lu_t_365" />
+                    <TextView android:id="@+id/chipUnread" style="@style/LuChip" android:layout_marginStart="8dp" android:text="@string/lu_t_198" />
+                    <TextView android:id="@+id/chipPrivate" style="@style/LuChip" android:layout_marginStart="8dp" android:text="@string/lu_t_199" />
+                    <TextView android:id="@+id/chipGroups" style="@style/LuChip" android:layout_marginStart="8dp" android:text="@string/lu_t_200" />
+                    <TextView android:id="@+id/chipChannels" style="@style/LuChip" android:layout_marginStart="8dp" android:text="@string/lu_t_201" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <FrameLayout
+                android:id="@+id/listSheet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/lu_list_card"
+                android:minHeight="220dp"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="6dp">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/chatsRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never"
+                    tools:listitem="@layout/item_chat_glass" />
+
+                <LinearLayout
+                    android:id="@+id/emptyState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingVertical="36dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:src="@drawable/lu_ic_chat_bubble" />
+
+                    <TextView
+                        android:id="@+id/emptyTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFamily="@font/onest_extrabold"
+                        android:text="@string/lu_t_205"
+                        android:textColor="@color/lu_text_primary"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:id="@+id/emptySubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="24dp"
+                        android:text="@string/lu_t_206"
+                        android:textColor="@color/lu_text_secondary"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/listProgress"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="?attr/luAccent" />
+            </FrameLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Компактна шапка: з'являється, коли плитки сховались під час прокрутки -->
+    <LinearLayout
+        android:id="@+id/compactBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:alpha="0"
+        android:background="@color/lu_ov_e6"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingBottom="10dp"
+        android:visibility="invisible"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/compactTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/onest_extrabold"
+            android:text="@string/lu_t_203"
+            android:textColor="@color/lu_text_primary"
+            android:textSize="18sp" />
+
+        <ImageView
+            android:id="@+id/compactSearch"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/lu_btn_round_icon"
+            android:contentDescription="@string/lu_t_450"
+            android:padding="9dp"
+            android:src="@drawable/lu_ic_search_dark" />
+
+        <ImageView
+            android:id="@+id/compactUp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/lu_tile_plus"
+            android:contentDescription="@string/lu_t_451"
+            android:padding="9dp"
+            android:rotation="-90"
+            android:src="@drawable/lu_ic_arrow_forward" />
+    </LinearLayout>
+
+    <!-- Пошук поверх екрана -->
+    <LinearLayout
+        android:id="@+id/searchOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/lu_ov_f2"
+        android:clickable="true"
+        android:elevation="30dp"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/searchHeaderWrapper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="8dp">
+
+            <LinearLayout
+                android:id="@+id/searchField"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:background="@drawable/lu_search_field"
+                android:elevation="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:id="@+id/searchFieldIcon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/lu_ic_search_dark"
+                    app:tint="?attr/luAccent" />
+
+                <EditText
+                    android:id="@+id/inputGlobalSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/lu_t_452"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textColor="@color/lu_text_primary"
+                    android:textColorHint="@color/lu_text_hint"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnCancelSearch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:fontFamily="@font/onest_bold"
+                android:padding="8dp"
+                android:text="@string/lu_t_89"
+                android:textColor="?attr/luAccent"
+                android:textSize="14.5sp" />
+        </LinearLayout>
+
+        <!-- Spotlight: чипи категорій (Усе / Чати / Люди / Канали) -->
+        <HorizontalScrollView
+            android:id="@+id/searchChipsScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/searchChipRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="4dp" />
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/searchSectionTitle"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/searchRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingHorizontal="8dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="40dp"
+                tools:listitem="@layout/item_chat_glass" />
+
+            <ProgressBar
+                android:id="@+id/searchProgressBar"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="40dp"
+                android:indeterminateTint="?attr/luAccent"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/searchEmptyState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="60dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:src="@drawable/lu_ic_search_dark"
+                    app:tint="#B3B9C8" />
+
+                <TextView
+                    android:id="@+id/searchEmptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/onest_extrabold"
+                    android:text="@string/lu_t_453"
+                    android:textColor="@color/lu_text_primary"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/searchEmptySubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/lu_t_454"
+                    android:textColor="@color/lu_text_secondary"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,104 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Base.Theme.LinkUpMobile" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">?attr/luAccent</item>
+        <item name="colorPrimaryVariant">?attr/luAccent</item>
+        <item name="colorSecondary">?attr/luAccentEnd</item>
+        <item name="colorAccent">?attr/luAccent</item>
+        <item name="luAccent">#007AFF</item>
+        <item name="luAccentA14">#14007AFF</item>
+        <item name="luAccentA1A">#1A007AFF</item>
+        <item name="luAccentA1F">#1F007AFF</item>
+        <item name="luAccentA26">#26007AFF</item>
+        <item name="luAccentA33">#33007AFF</item>
+        <item name="luAccentA40">#40007AFF</item>
+        <item name="luAccentA4D">#4D007AFF</item>
+        <item name="luAccentA66">#66007AFF</item>
+        <item name="luAccentA99">#99007AFF</item>
+        <item name="luAccentAB3">#B3007AFF</item>
+        <item name="luAccentEnd">#247FFF</item>
+        <item name="luAccentEndA99">#99247FFF</item>
+        <item name="luAccentEndAB3">#B3247FFF</item>
+        <item name="luAccentLight">#8CC3FF</item>
+        <item name="luAccentMid">#59A9FF</item>
+        <item name="luAccentMid2">#3395FF</item>
+        <item name="luAccentPale">#B8DAFF</item>
+        <item name="luAccentSection">#1A87FF</item>
+
+        <item name="android:windowBackground">@drawable/lu_bg_app</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="android:textColorPrimary">@color/lu_text_primary</item>
+        <item name="android:textColorSecondary">@color/lu_text_secondary</item>
+        <item name="android:textColorHint">@color/lu_text_hint</item>
+
+        <!-- Прозорі системні панелі; іконки темні у світлій темі і світлі в темній -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    
+        <!-- Шрифт застосунку: Manrope -->
+        <item name="android:fontFamily">@font/onest</item>
+        <item name="fontFamily">@font/onest</item>
+    </style>
+
+    <style name="Theme.LinkUpMobile" parent="Base.Theme.LinkUpMobile">
+        <item name="android:windowContentTransitions">true</item>
+    </style>
+
+    <style name="Theme.Camera" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowContentTransitions">true</item>
+        <item name="android:windowActivityTransitions">true</item>
+
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowIsTranslucent">true</item>
+
+        <item name="android:windowAnimationStyle">@null</item>
+
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+    </style>
+
+    <style name="AvatarMenuAnimation">
+        <item name="android:windowEnterAnimation">@anim/anim_popup_enter</item>
+        <item name="android:windowExitAnimation">@anim/anim_popup_exit</item>
+    </style>
+
+    <style name="Theme.LinkUp.Cropper" parent="Base.Theme.AppCompat.Light.DarkActionBar">
+        <item name="colorPrimary">#007AFF</item>
+        <item name="colorPrimaryDark">#000000</item>
+        <item name="colorAccent">@color/purple_main</item>
+        <item name="colorControlNormal">#FFFFFF</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+    </style>
+
+    <style name="CircleImageView">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Theme.TransparentMenu" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowBlurBehindEnabled">true</item>
+    </style>
+
+    <style name="OtpEditText">
+        <item name="android:layout_width">46dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:background">@drawable/lu_otp_cell</item>
+        <item name="android:gravity">center</item>
+        <item name="android:inputType">number</item>
+        <item name="android:maxLength">1</item>
+        <item name="android:textColor">@color/lu_text_primary</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:cursorVisible">false</item>
+    </style>
+
+</resources>

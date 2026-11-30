@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Фон LinkUp: градієнт (аврора) + плитка дудлів; у чаті — однотонний колір або власні шпалери (LuTheme) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/luBackground"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/lu_bg_app"
+    android:importantForAccessibility="noHideDescendants">
+
+    <ImageView
+        android:id="@+id/luWallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/luDoodles"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/lu_doodles_tiled" />
+</FrameLayout>

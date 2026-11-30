@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import edu.linkup.utils.GlassPane?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Створення групи / каналу / додавання учасників — одна скляна картка -->
+<StackPane fx:id="rootPane" styleClass="cc-root"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/create_chat.css"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.CreateChatController">
+
+    <StackPane fx:id="card" maxWidth="460" prefWidth="460" maxHeight="-Infinity" styleClass="cc-card">
+        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+
+        <VBox fx:id="content" spacing="14" styleClass="cc-content">
+
+            <!-- Шапка -->
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <StackPane fx:id="headerChip" styleClass="cc-header-chip">
+                    <SVGPath fx:id="headerIcon" scaleX="0.8" scaleY="0.8" styleClass="cc-header-icon"
+                             content="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                </StackPane>
+                <VBox spacing="1" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblTitle" styleClass="cc-title" text="Нова група" />
+                    <Label fx:id="lblSubtitle" styleClass="cc-subtitle" text="Чат для кількох людей" />
+                </VBox>
+                <StackPane fx:id="btnClose" onMouseClicked="#onCancel" styleClass="cc-close-btn">
+                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                             scaleX="0.62" scaleY="0.62" styleClass="cc-close-icon" />
+                </StackPane>
+            </HBox>
+
+            <!-- Аватар + назва + опис -->
+            <HBox fx:id="identityRow" alignment="TOP_LEFT" spacing="16">
+                <StackPane fx:id="avatarBox" onMouseClicked="#onChooseAvatar" styleClass="cc-avatar-box"
+                           minWidth="76" maxWidth="76" minHeight="76" maxHeight="76">
+                    <Circle fx:id="avatarBg" radius="36" />
+                    <Label fx:id="avatarInitials" styleClass="cc-avatar-initials" text="" />
+                    <Circle fx:id="avatarImage" radius="36" fill="TRANSPARENT" />
+                    <StackPane fx:id="avatarHover" styleClass="cc-avatar-hover" opacity="0" maxWidth="72" maxHeight="72">
+                        <SVGPath content="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"
+                                 fill="WHITE" scaleX="0.95" scaleY="0.95" />
+                    </StackPane>
+                    <StackPane styleClass="cc-avatar-badge" maxWidth="24" maxHeight="24" StackPane.alignment="BOTTOM_RIGHT" mouseTransparent="true">
+                        <SVGPath content="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" scaleX="0.6" scaleY="0.6" fill="WHITE" />
+                    </StackPane>
+                </StackPane>
+
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <TextField fx:id="nameField" promptText="Назва групи" styleClass="cc-field" />
+                    <TextArea fx:id="descField" promptText="Опис (необов'язково)" prefRowCount="2" prefHeight="58" wrapText="true" styleClass="cc-field, cc-area" />
+                </VBox>
+            </HBox>
+
+            <!-- Лише для каналу: публічність і @handle -->
+            <VBox fx:id="channelBox" spacing="8" managed="false" visible="false">
+                <HBox fx:id="publicRow" alignment="CENTER_LEFT" spacing="12" styleClass="cc-option-row" onMouseClicked="#onTogglePublic">
+                    <StackPane styleClass="cc-option-chip">
+                        <SVGPath content="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"
+                                 scaleX="0.7" scaleY="0.7" styleClass="cc-option-icon" />
+                    </StackPane>
+                    <VBox spacing="1" HBox.hgrow="ALWAYS">
+                        <Label fx:id="lblPublicTitle" styleClass="cc-option-title" text="Публічний канал" />
+                        <Label fx:id="lblPublicDesc" styleClass="cc-option-desc" text="Його можна знайти в пошуку за @адресою" />
+                    </VBox>
+                    <StackPane fx:id="switchTrack" styleClass="cc-switch" minWidth="40" maxWidth="40" minHeight="22" maxHeight="22">
+                        <Circle fx:id="switchKnob" radius="8" styleClass="cc-switch-knob" StackPane.alignment="CENTER_LEFT" translateX="3" />
+                    </StackPane>
+                </HBox>
+
+                <VBox fx:id="handleBox" spacing="5" managed="false" visible="false">
+                    <HBox fx:id="handleCapsule" alignment="CENTER_LEFT" spacing="2" styleClass="cc-capsule">
+                        <Label text="\@" styleClass="cc-handle-prefix" />
+                        <TextField fx:id="handleField" promptText="my_channel" styleClass="cc-inner-field" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="handleStatus" styleClass="cc-handle-status" text="" />
+                    </HBox>
+                    <Label fx:id="handleHint" styleClass="cc-hint" text="4–32 символи: латиниця, цифри, _" />
+                </VBox>
+            </VBox>
+
+            <!-- Учасники -->
+            <VBox fx:id="membersBox" spacing="8">
+                <HBox alignment="CENTER_LEFT" spacing="6">
+                    <Label fx:id="lblMembers" styleClass="cc-caption" text="Учасники" />
+                    <Pane HBox.hgrow="ALWAYS" />
+                    <Label fx:id="lblSelectedCount" styleClass="cc-count" text="" />
+                </HBox>
+
+                <FlowPane fx:id="chipsPane" hgap="6" vgap="6" styleClass="cc-chips" />
+
+                <HBox alignment="CENTER_LEFT" spacing="8" styleClass="cc-capsule" fx:id="searchCapsule">
+                    <SVGPath content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                             scaleX="0.75" scaleY="0.75" styleClass="cc-search-icon" />
+                    <TextField fx:id="searchField" promptText="Пошук людей" styleClass="cc-inner-field" HBox.hgrow="ALWAYS" />
+                </HBox>
+
+                <ScrollPane fx:id="usersScroll" fitToWidth="true" hbarPolicy="NEVER" prefViewportHeight="210" styleClass="cc-scroll">
+                    <VBox fx:id="usersList" spacing="2" styleClass="cc-list" />
+                </ScrollPane>
+            </VBox>
+
+            <Label fx:id="errorLabel" styleClass="cc-error" wrapText="true" managed="false" visible="false" />
+
+            <HBox alignment="CENTER_RIGHT" spacing="10">
+                <Button fx:id="btnCancel" onAction="#onCancel" styleClass="cc-ghost-btn" text="Скасувати" />
+                <Button fx:id="btnCreate" onAction="#onCreate" styleClass="cc-primary-btn" text="Створити" defaultButton="true" />
+            </HBox>
+        </VBox>
+    </StackPane>
+</StackPane>

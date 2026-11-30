@@ -1,0 +1,159 @@
+@import "theme.css";
+
+.root {
+    -fx-background-color: transparent !important;
+    -fx-background-radius: 0;
+    -fx-background-insets: 0;
+    -fx-font-family: 'Segoe UI', sans-serif;
+}
+
+.auth-glass-body {
+    -fx-background-color: derive(-fx-bg-primary, 0%, 90%);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 24;
+    -fx-border-color: derive(-fx-bg-primary, 10%);
+    -fx-border-radius: 24;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.25), 40, 0, 0, 10);
+}
+
+.label-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -fx-text-primary;
+    -fx-effect: dropshadow(gaussian, derive(-fx-bg-primary, -20%), 1, 1, 0, 1);
+}
+
+.text-orbitron {
+    -fx-font-family: "Orbitron";
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.logo-neon {
+    -fx-font-family: "Orbitron";
+    -fx-font-weight: 900;
+    -fx-font-size: 52px;
+    -fx-text-fill: -fx-accent;
+    -fx-stroke: derive(-fx-accent, 30%);
+    -fx-stroke-width: 1px;
+    -fx-effect: dropshadow(gaussian, -fx-accent, 20, 0.4, 0, 0);
+}
+
+.text-field, .password-field {
+    -fx-background-color: derive(-fx-bg-primary, -3%);
+    -fx-background-radius: 12;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 12;
+    -fx-border-width: 1.5px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-padding: 12 15;
+    -fx-font-size: 14px;
+    -fx-cursor: text;
+}
+
+.text-field:focused, .password-field:focused {
+    -fx-background-color: -fx-bg-primary;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(three-pass-box, derive(-fx-accent, 0%, 50%), 8, 0, 0, 0);
+}
+
+.button-primary {
+    -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 30%));
+    -fx-background-radius: 12;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+    -fx-padding: 10 20;
+    -fx-effect: dropshadow(three-pass-box, derive(-fx-accent, -20%), 10, 0, 0, 4);
+}
+
+.button-primary:hover {
+    -fx-scale-x: 1.03;
+    -fx-scale-y: 1.03;
+    -fx-background-color: linear-gradient(to right, -fx-accent, -fx-accent);
+}
+
+.button-primary:pressed {
+    -fx-background-color: -fx-accent;
+    -fx-effect: none;
+    -fx-translate-y: 1;
+}
+
+.button-secondary {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-accent;
+    -fx-border-color: -fx-accent;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-border-width: 1.5px;
+    -fx-cursor: hand;
+    -fx-font-weight: bold;
+}
+
+.button-secondary:hover {
+    -fx-background-color: derive(-fx-accent, 90%);
+}
+
+.link-label {
+    -fx-text-fill: -fx-accent;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.link-label:hover {
+    -fx-underline: true;
+    -fx-text-fill: derive(-fx-accent, 20%);
+}
+
+.custom-checkbox {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+    -fx-font-weight: bold;
+}
+
+.custom-checkbox .box {
+    -fx-background-color: derive(-fx-bg-primary, -5%);
+    -fx-border-color: -fx-text-muted;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-border-width: 1.5px;
+    -fx-min-width: 18px;
+    -fx-min-height: 18px;
+    -fx-alignment: CENTER;
+}
+
+.custom-checkbox:hover .box {
+    -fx-border-color: -fx-accent;
+    -fx-background-color: derive(-fx-accent, 95%);
+}
+
+.custom-checkbox:selected .box {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(three-pass-box, derive(-fx-accent, 50%), 8, 0, 0, 0);
+}
+
+.custom-checkbox .mark {
+    -fx-background-color: white;
+    -fx-shape: "M1 5.5 L3.5 8 L8 1.5";
+    -fx-scale-shape: true;
+    -fx-min-width: 10px;
+    -fx-min-height: 8px;
+    -fx-max-width: 10px;
+    -fx-max-height: 8px;
+}
+
+.window-control-btn {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-background-radius: 50;
+    -fx-min-width: 28px;
+    -fx-min-height: 28px;
+    -fx-max-width: 28px;
+    -fx-max-height: 28px;
+    -fx-padding: 0;
+}

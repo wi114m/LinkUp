@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Налаштування: одне вікно, сторінки "заїжджають" одна поверх одної (як вкладені вікна десктопа) -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settingsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <include layout="@layout/view_lu_background" />
+
+    <ImageView
+        android:layout_width="420dp"
+        android:layout_height="420dp"
+        android:src="@drawable/lu_blob_blue"
+        android:translationX="-150dp"
+        android:translationY="-90dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:layout_width="360dp"
+        android:layout_height="360dp"
+        android:src="@drawable/lu_blob_lilac"
+        android:translationX="150dp"
+        android:translationY="140dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <FrameLayout
+        android:id="@+id/pageHost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false" />
+</androidx.constraintlayout.widget.ConstraintLayout>

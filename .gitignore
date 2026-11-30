@@ -1,0 +1,37 @@
+# ── Збірка й IDE ──
+build/
+target/
+out/
+.gradle/
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+hs_err_pid*.log
+captures/
+.externalNativeBuild/
+.cxx/
+
+# ── Готові збірки (викладай у GitHub Releases, не в репозиторій) ──
+*.apk
+*.aab
+*.exe
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+apps/android/app/release/
+
+# ── Секрети — НІКОЛИ не в репозиторій ──
+.env
+*.env
+.env.*
+local.properties
+google-services.json
+*.jks
+*.keystore
+*.pem
+*.p12
+signing_keys.json
+supabase/.temp/

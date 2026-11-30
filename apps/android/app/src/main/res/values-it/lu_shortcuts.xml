@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Підписи ярликів іконки (shortcuts.xml) -->
+<resources>
+    <string name="sc_notes">Note</string>
+    <string name="sc_notes_long">Le mie note</string>
+    <string name="sc_desktop">Collega PC</string>
+    <string name="sc_desktop_long">Collega un computer</string>
+</resources>

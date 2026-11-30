@@ -1,0 +1,154 @@
+/* =============================================================================
+   🎨 APPEARANCE SETTINGS (Bulletproof Version)
+   ============================================================================= */
+
+.root {
+    -fx-bg-primary: #ffffff;
+    -fx-bg-secondary: #f4f7fc;
+    -fx-text-primary: #2d3436;
+    -fx-text-secondary: #636e72;
+    -fx-text-muted: #8a959b;
+    -fx-text-inverted: #ffffff;
+    -fx-divider-color: #dfe6e9;
+    -fx-shadow-color: rgba(108, 92, 231, 0.15);
+    -fx-accent: #6c5ce7;
+    -fx-accent-light: #a29bfe;
+    -fx-accent-glow: rgba(108, 92, 231, 0.4);
+}
+
+.root-appearance {
+    /* 1. Запасний варіант (Світла тема) - щоб не було помилок */
+    -fx-background-color: #ffffff;
+    /* 2. Активний варіант - спрацює, коли ThemeManager задасть змінну */
+    -fx-background-color: -fx-bg-primary;
+
+    -fx-padding: 20 15;
+    -fx-min-width: 320px;
+}
+
+/* --- ЗАГОЛОВОК --- */
+.header-label {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+
+    -fx-text-fill: #2d3436; /* Fallback */
+    -fx-text-fill: -fx-text-primary; /* Dynamic */
+ /* Fallback */ /* Dynamic */
+}
+
+.back-button {
+    -fx-background-color: #f4f7fc;
+    -fx-background-color: -fx-bg-secondary;
+
+    -fx-background-radius: 50%;
+    -fx-min-width: 35px;
+    -fx-min-height: 35px;
+    -fx-cursor: hand;
+    -fx-alignment: center;
+}
+
+.back-button:hover {
+    -fx-background-color: #dfe6e9;
+    -fx-background-color: -fx-divider-color;
+}
+
+/* Іконка всередині кнопки назад */
+.back-button .svg-path {
+    -fx-fill: #636e72; /* Fallback */
+    -fx-fill: -fx-text-secondary; /* Dynamic */
+}
+
+/* --- СЕКЦІЇ --- */
+.settings-group-label {
+    -fx-text-fill: #b2bec3;
+    -fx-text-fill: -fx-text-muted;
+
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-padding: 0 0 5 10;
+}
+
+/* Картка налаштувань */
+.settings-card {
+    -fx-background-color: #f4f7fc;
+    -fx-background-color: -fx-bg-secondary;
+
+    -fx-background-radius: 20;
+
+    -fx-effect: dropshadow(one-pass-box, rgba(108, 92, 231, 0.15), 8, 0, 0, 2);
+    -fx-effect: dropshadow(one-pass-box, -fx-shadow-color, 8, 0, 0, 2);
+
+    -fx-padding: 15;
+}
+
+/* --- TOGGLE SWITCH --- */
+.toggle-track {
+    -fx-background-color: #b2bec3;
+    -fx-background-color: -fx-text-muted;
+
+    -fx-background-radius: 20;
+    -fx-pref-width: 50px;
+    -fx-pref-height: 28px;
+    -fx-cursor: hand;
+    -fx-transition: all 0.3s;
+}
+
+/* Коли увімкнено (додається клас в Java) */
+.toggle-on {
+    -fx-background-color: #6c5ce7;
+    -fx-background-color: -fx-accent;
+}
+
+.toggle-thumb {
+    -fx-fill: #ffffff;
+    -fx-fill: -fx-text-inverted;
+
+    -fx-effect: dropshadow(one-pass-box, rgba(0,0,0,0.2), 3, 0, 0, 1);
+    -fx-cursor: hand;
+}
+
+/* --- СПИСОК ТЕМ --- */
+.theme-grid-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+.theme-grid-scroll .viewport {
+    -fx-background-color: transparent;
+}
+
+.theme-flow-pane {
+    -fx-padding: 5;
+    -fx-hgap: 15;
+    -fx-vgap: 15;
+    -fx-alignment: center;
+}
+
+.theme-item {
+    -fx-cursor: hand;
+    -fx-alignment: center;
+    -fx-padding: 4;
+    -fx-border-radius: 50%;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-transition: all 0.2s;
+}
+
+.theme-item:hover {
+    -fx-scale-x: 1.1;
+    -fx-scale-y: 1.1;
+    /* Тіні теж подвійні */
+}
+
+.theme-item-selected {
+    -fx-border-color: #6c5ce7;
+    -fx-border-color: -fx-accent;
+}
+
+.theme-bubble {
+    -fx-radius: 20;
+    -fx-stroke: #dfe6e9;
+    -fx-stroke: -fx-divider-color;
+    -fx-stroke-width: 1;
+}

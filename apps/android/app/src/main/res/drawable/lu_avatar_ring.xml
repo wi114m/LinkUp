@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- .me-avatar-ring: обвідка 2px accent-light → accent (без заливки) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval"><stroke android:width="2dp" android:color="?attr/luAccent" /></shape>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Згенеровано build/i18n_apply.py: тексти розмітки -->
+<resources>
+    <string name="lu_t_71">Messages</string>
+    <string name="lu_t_75">Saved messages</string>
+    <string name="lu_t_81">Notes</string>
+    <string name="lu_t_83">Get code</string>
+    <string name="lu_t_89">Cancel</string>
+    <string name="lu_t_93">Confirm</string>
+    <string name="lu_t_116">Finish</string>
+    <string name="lu_t_130">Loading...</string>
+    <string name="lu_t_145">No messages yet</string>
+    <string name="lu_t_146">Say hi first</string>
+    <string name="lu_t_156">Contact</string>
+    <string name="lu_t_183">People</string>
+    <string name="lu_t_185">All caught up</string>
+    <string name="lu_t_187">Nobody</string>
+    <string name="lu_t_190">unread</string>
+    <string name="lu_t_198">Unread</string>
+    <string name="lu_t_199">Personal</string>
+    <string name="lu_t_200">Groups</string>
+    <string name="lu_t_201">Channels</string>
+    <string name="lu_t_203">All chats</string>
+    <string name="lu_t_205">It\'s quiet here for now</string>
+    <string name="lu_t_206">Tap ✎ to start your first conversation</string>
+    <string name="lu_t_214">Settings</string>
+    <string name="lu_t_216">Edit profile</string>
+    <string name="lu_t_315">Banner</string>
+    <string name="lu_t_328">People can find you by your tag in search</string>
+    <string name="lu_t_333">Save</string>
+    <string name="lu_t_365">Everyone</string>
+    <string name="lu_t_429">Back</string>
+    <string name="lu_t_430">Editing</string>
+    <string name="lu_t_431">To latest</string>
+    <string name="lu_t_432">Attachments</string>
+    <string name="lu_t_433">Send</string>
+    <string name="lu_t_434">Save to gallery</string>
+    <string name="lu_t_435">Copy</string>
+    <string name="lu_t_436">Edit</string>
+    <string name="lu_t_437">Delete</string>
+    <string name="lu_t_438">About</string>
+    <string name="lu_t_439">No information</string>
+    <string name="lu_t_440">No photos found</string>
+    <string name="lu_t_441">Close</string>
+    <string name="lu_t_442">Sign in or sign up</string>
+    <string name="lu_t_443">We\'ll send a 6-digit code to your email — no passwords.</string>
+    <string name="lu_t_444">Your email</string>
+    <string name="lu_t_445">By continuing, you agree to the LinkUp\nterms of use</string>
+    <string name="lu_t_446">Online</string>
+    <string name="lu_t_447">Find a person or chat</string>
+    <string name="lu_t_448">New chat</string>
+    <string name="lu_t_449">Pinned</string>
+    <string name="lu_t_450">Search</string>
+    <string name="lu_t_451">Up</string>
+    <string name="lu_t_452">Name, email or ~tag</string>
+    <string name="lu_t_453">Nobody found</string>
+    <string name="lu_t_454">Try another name, email or tag</string>
+    <string name="lu_t_455">Check your email</string>
+    <string name="lu_t_456">Enter the 6-digit code sent to your email</string>
+    <string name="lu_t_457">Resend in 00:30</string>
+    <string name="lu_t_458">Resend code</string>
+    <string name="lu_t_459">Let\'s get acquainted</string>
+    <string name="lu_t_460">Add a photo and name — so your friends recognize you</string>
+    <string name="lu_t_461">First name</string>
+    <string name="lu_t_462">Last name (optional)</string>
+    <string name="lu_t_463">Message</string>
+    <string name="lu_t_464">Tap to download</string>
+    <string name="lu_t_465">From gallery</string>
+    <string name="lu_t_466">Camera</string>
+    <string name="lu_t_467">About you</string>
+    <string name="lu_t_468">Last name</string>
+    <string name="lu_t_469">Date of birth</string>
+    <string name="lu_t_470">Tag &amp; aura</string>
+    <string name="lu_t_471">your_tag</string>
+    <string name="lu_t_472">Aura color around your avatar</string>
+    <string-array name="lu_quotes">
+        <item>To link up is not just to exchange words, but to share a piece of your world.</item>
+        <item>Every message sent is a bridge built across the quiet spaces between us.</item>
+        <item>True communication begins when we listen to what isn\'t being said.</item>
+        <item>Distance is just a test to see how far our words can travel.</item>
+        <item>In a world of constant noise, the most profound connections are found in the simplest messages.</item>
+        <item>A conversation is a journey two minds take together.</item>
+        <item>The beauty of a text lies not in its length, but in its resonance.</item>
+        <item>Screens may separate us, but empathy brings us together.</item>
+    </string-array>
+</resources>

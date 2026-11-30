@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Новий екран заїжджає справа (як push в iOS) -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/lu_ios" android:shareInterpolator="true" android:zAdjustment="top">
+    <translate android:duration="360" android:fromXDelta="100%" android:toXDelta="0%" />
+</set>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Примусове оновлення (критичне або версія нижче мінімальної). Звичайні — в Налаштуваннях → Оновлення. -->
+<VBox fx:id="rootBox" alignment="TOP_CENTER" spacing="16.0" prefWidth="440" styleClass="upd-card"
+      stylesheets="@styles/theme.css, @styles/styles_update.css"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="edu.linkup.controller.UpdateWindowController">
+    <padding>
+        <Insets bottom="24.0" left="28.0" right="28.0" top="26.0" />
+    </padding>
+
+    <StackPane styleClass="upd-icon">
+        <SVGPath content="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"
+                 styleClass="upd-icon-svg" scaleX="1.5" scaleY="1.5" />
+    </StackPane>
+
+    <VBox alignment="CENTER" spacing="4">
+        <Label fx:id="lblTitle" text="Потрібне оновлення" styleClass="upd-title" />
+        <Label fx:id="lblVersion" text="1.0.0 → 1.1.0" styleClass="upd-version" />
+        <Label fx:id="lblReason" text="" styleClass="upd-reason" wrapText="true" textAlignment="CENTER" maxWidth="380" />
+    </VBox>
+
+    <VBox spacing="6" styleClass="upd-notes-box">
+        <Label fx:id="lblNotesTitle" text="Що нового" styleClass="upd-caption" />
+        <ScrollPane fx:id="notesScroll" fitToWidth="true" hbarPolicy="NEVER" prefViewportHeight="130" maxHeight="170" styleClass="upd-scroll">
+            <VBox fx:id="notesBox" spacing="10" />
+        </ScrollPane>
+    </VBox>
+
+    <VBox fx:id="progressContainer" spacing="8" visible="false" managed="false">
+        <ProgressBar fx:id="progressBar" maxWidth="Infinity" progress="0.0" styleClass="upd-progress" />
+        <Label fx:id="lblStatus" text="" styleClass="upd-status" />
+    </VBox>
+
+    <HBox fx:id="buttonsBox" alignment="CENTER_RIGHT" spacing="10">
+        <Button fx:id="btnCancel" text="Вийти" onAction="#onCancel" styleClass="upd-ghost" />
+        <Button fx:id="btnUpdate" text="Оновити зараз" onAction="#onUpdate" styleClass="upd-primary" />
+    </HBox>
+</VBox>

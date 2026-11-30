@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Згенеровано build/i18n_apply.py: тексти розмітки -->
+<resources>
+    <string name="lu_t_71">Messages</string>
+    <string name="lu_t_75">Messages enregistrés</string>
+    <string name="lu_t_81">Notes</string>
+    <string name="lu_t_83">Recevoir le code</string>
+    <string name="lu_t_89">Annuler</string>
+    <string name="lu_t_93">Confirmer</string>
+    <string name="lu_t_116">Terminer</string>
+    <string name="lu_t_130">Chargement...</string>
+    <string name="lu_t_145">Pas encore de messages</string>
+    <string name="lu_t_146">Dites bonjour en premier</string>
+    <string name="lu_t_156">Contact</string>
+    <string name="lu_t_183">Personnes</string>
+    <string name="lu_t_185">Tout est lu</string>
+    <string name="lu_t_187">Personne</string>
+    <string name="lu_t_190">non lus</string>
+    <string name="lu_t_198">Non lus</string>
+    <string name="lu_t_199">Personnels</string>
+    <string name="lu_t_200">Groupes</string>
+    <string name="lu_t_201">Canaux</string>
+    <string name="lu_t_203">Toutes les discussions</string>
+    <string name="lu_t_205">C\'est calme pour l\'instant</string>
+    <string name="lu_t_206">Touchez ✎ pour démarrer votre première conversation</string>
+    <string name="lu_t_214">Paramètres</string>
+    <string name="lu_t_216">Modifier le profil</string>
+    <string name="lu_t_315">Bannière</string>
+    <string name="lu_t_328">On peut vous trouver par votre tag dans la recherche</string>
+    <string name="lu_t_333">Enregistrer</string>
+    <string name="lu_t_365">Tout le monde</string>
+    <string name="lu_t_429">Retour</string>
+    <string name="lu_t_430">Modification</string>
+    <string name="lu_t_431">Aux plus récents</string>
+    <string name="lu_t_432">Pièces jointes</string>
+    <string name="lu_t_433">Envoyer</string>
+    <string name="lu_t_434">Enregistrer dans la galerie</string>
+    <string name="lu_t_435">Copier</string>
+    <string name="lu_t_436">Modifier</string>
+    <string name="lu_t_437">Supprimer</string>
+    <string name="lu_t_438">À propos</string>
+    <string name="lu_t_439">Aucune information</string>
+    <string name="lu_t_440">Aucune photo trouvée</string>
+    <string name="lu_t_441">Fermer</string>
+    <string name="lu_t_442">Connexion ou inscription</string>
+    <string name="lu_t_443">Nous enverrons un code à 6 chiffres sur votre e-mail — sans mot de passe.</string>
+    <string name="lu_t_444">Votre e-mail</string>
+    <string name="lu_t_445">En continuant, vous acceptez les conditions\nd\'utilisation de LinkUp</string>
+    <string name="lu_t_446">En ligne</string>
+    <string name="lu_t_447">Trouver une personne ou une discussion</string>
+    <string name="lu_t_448">Nouvelle discussion</string>
+    <string name="lu_t_449">Épinglées</string>
+    <string name="lu_t_450">Rechercher</string>
+    <string name="lu_t_451">Haut</string>
+    <string name="lu_t_452">Nom, e-mail ou ~tag</string>
+    <string name="lu_t_453">Personne trouvé</string>
+    <string name="lu_t_454">Essayez un autre nom, e-mail ou tag</string>
+    <string name="lu_t_455">Vérifiez votre e-mail</string>
+    <string name="lu_t_456">Saisissez le code à 6 chiffres envoyé sur votre e-mail</string>
+    <string name="lu_t_457">Renvoyer dans 00:30</string>
+    <string name="lu_t_458">Renvoyer le code</string>
+    <string name="lu_t_459">Faisons connaissance</string>
+    <string name="lu_t_460">Ajoutez une photo et un nom — pour que vos amis vous reconnaissent</string>
+    <string name="lu_t_461">Prénom</string>
+    <string name="lu_t_462">Nom (facultatif)</string>
+    <string name="lu_t_463">Écrire</string>
+    <string name="lu_t_464">Touchez pour télécharger</string>
+    <string name="lu_t_465">Depuis la galerie</string>
+    <string name="lu_t_466">Appareil photo</string>
+    <string name="lu_t_467">À propos de vous</string>
+    <string name="lu_t_468">Nom</string>
+    <string name="lu_t_469">Date de naissance</string>
+    <string name="lu_t_470">Tag et aura</string>
+    <string name="lu_t_471">votre_tag</string>
+    <string name="lu_t_472">Couleur de l\'aura autour de votre avatar</string>
+    <string name="welcome_subtitle">Discutez avec vos amis en toute sécurité, instantanément.</string>
+    <string name="welcome_btn_start">Commencer</string>
+    <string-array name="lu_quotes">
+        <item>Se connecter n\'est pas seulement échanger des mots, mais partager une partie de son monde.</item>
+        <item>Chaque message envoyé est un pont construit à travers les espaces silencieux entre nous.</item>
+        <item>La véritable communication commence quand on écoute ce qui n\'est pas dit.</item>
+        <item>La distance n\'est qu\'un test pour voir jusqu\'où nos mots peuvent voyager.</item>
+        <item>Dans un monde de bruit constant, les connexions les plus profondes se trouvent dans les messages les plus simples.</item>
+        <item>Une conversation est un voyage que deux esprits entreprennent ensemble.</item>
+        <item>La beauté d\'un texte ne réside pas dans sa longueur, mais dans sa résonance.</item>
+        <item>Les écrans peuvent nous séparer, mais l\'empathie nous rassemble.</item>
+    </string-array>
+</resources>

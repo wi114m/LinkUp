@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import edu.linkup.utils.GlassPane?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ColorPicker?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Редагування профілю: скляна картка в стилі головного вікна -->
+<StackPane fx:id="rootPane" styleClass="ep-root"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/styles_ed_prof.css"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.EditProfileController">
+
+    <StackPane fx:id="editCard" maxWidth="480" prefWidth="480" maxHeight="-Infinity" styleClass="ep-card">
+
+        <GlassPane fx:id="editGlass" cornerRadius="26" blurRadius="34" />
+
+        <VBox fx:id="modalContent" alignment="TOP_CENTER" spacing="0" styleClass="ep-content">
+
+            <!-- ═══ Банер + аватар ═══ -->
+            <StackPane fx:id="heroPane" minHeight="178" prefHeight="178" maxHeight="178">
+
+                <StackPane fx:id="bannerBox" minHeight="132" prefHeight="132" maxHeight="132" StackPane.alignment="TOP_CENTER">
+                    <Region styleClass="ep-banner-fallback" />
+                    <ImageView fx:id="bannerView" fitHeight="132" fitWidth="480" preserveRatio="false" />
+                    <Region styleClass="ep-banner-shade" mouseTransparent="true" />
+
+                    <Button fx:id="btnChangeBanner" onAction="#onChangeBanner" styleClass="ep-banner-btn" text="Change Banner" graphicTextGap="6" StackPane.alignment="TOP_RIGHT">
+                        <graphic>
+                            <SVGPath content="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"
+                                     scaleX="0.6" scaleY="0.6" styleClass="ep-banner-btn-icon" />
+                        </graphic>
+                        <StackPane.margin><Insets right="14" top="14" /></StackPane.margin>
+                    </Button>
+                </StackPane>
+
+                <!-- Аватар з кільцем кольору аури -->
+                <StackPane fx:id="avatarHolder" maxWidth="100" maxHeight="100" StackPane.alignment="BOTTOM_CENTER">
+                    <Circle fx:id="avatarRing" radius="49" styleClass="ep-avatar-ring" />
+                    <Circle radius="45" styleClass="ep-avatar-bg" />
+                    <StackPane maxWidth="88" maxHeight="88">
+                        <clip>
+                            <Circle radius="44" centerX="44" centerY="44" />
+                        </clip>
+                        <ImageView fx:id="avatarView" fitHeight="88" fitWidth="88" preserveRatio="false" />
+                    </StackPane>
+
+                    <StackPane fx:id="avatarOverlay" onMouseClicked="#onChangeAvatar" onMouseEntered="#showUploadIcon" onMouseExited="#hideUploadIcon"
+                               opacity="0.0" maxWidth="88" maxHeight="88" styleClass="ep-avatar-overlay">
+                        <SVGPath content="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"
+                                 fill="WHITE" scaleX="1.05" scaleY="1.05" />
+                    </StackPane>
+
+                    <!-- Маленька кнопка-олівець -->
+                    <StackPane onMouseClicked="#onChangeAvatar" styleClass="ep-avatar-edit" maxWidth="28" maxHeight="28" StackPane.alignment="BOTTOM_RIGHT">
+                        <SVGPath content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                                 scaleX="0.55" scaleY="0.55" fill="WHITE" />
+                        <StackPane.margin><Insets bottom="4" right="4" /></StackPane.margin>
+                    </StackPane>
+                </StackPane>
+            </StackPane>
+
+            <!-- ═══ Форма ═══ -->
+            <VBox fx:id="formBox" spacing="13" styleClass="ep-form">
+
+                <HBox spacing="12">
+                    <VBox HBox.hgrow="ALWAYS" spacing="5">
+                        <Label fx:id="lblName" styleClass="ep-caption" text="First Name" />
+                        <TextField fx:id="nameField" promptText="Your Name" styleClass="ep-field" />
+                    </VBox>
+                    <VBox HBox.hgrow="ALWAYS" spacing="5">
+                        <Label fx:id="lblSurname" styleClass="ep-caption" text="Last Name" />
+                        <TextField fx:id="surnameField" promptText="Your Surname" styleClass="ep-field" />
+                    </VBox>
+                </HBox>
+
+                <VBox spacing="5">
+                    <HBox alignment="CENTER_LEFT" spacing="6">
+                        <Label fx:id="lblLinkIdentity" styleClass="ep-caption" text="Link Identity" />
+                        <Pane HBox.hgrow="ALWAYS" />
+                        <Label fx:id="tagStatusLabel" styleClass="ep-tag-status" text="" />
+                    </HBox>
+                    <HBox fx:id="identityBox" alignment="CENTER_LEFT" spacing="4" styleClass="ep-capsule">
+                        <Label fx:id="tagPrefix" text="~" styleClass="ep-tag-prefix" />
+                        <TextField fx:id="linkTagField" promptText="nickname" styleClass="ep-inner-field" HBox.hgrow="ALWAYS" />
+                        <Region styleClass="ep-divider" />
+                        <ColorPicker fx:id="auraColorPicker" styleClass="ep-color-picker" />
+                    </HBox>
+                </VBox>
+
+                <VBox spacing="5">
+                    <Label fx:id="lblAbout" styleClass="ep-caption" text="About Me" />
+                    <TextArea fx:id="aboutField" prefRowCount="2" prefHeight="64" promptText="Tell us something interesting..." styleClass="ep-field, ep-area" wrapText="true" />
+                </VBox>
+
+                <VBox spacing="5">
+                    <Label fx:id="lblDob" styleClass="ep-caption" text="Date of Birth" />
+                    <DatePicker fx:id="birthDatePicker" maxWidth="Infinity" styleClass="ep-date" />
+                </VBox>
+
+                <!-- Пошта -->
+                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="ep-email-card">
+                    <StackPane styleClass="ep-email-chip">
+                        <SVGPath content="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"
+                                 scaleX="0.75" scaleY="0.75" styleClass="ep-email-icon" />
+                    </StackPane>
+                    <VBox spacing="1" HBox.hgrow="ALWAYS">
+                        <Label fx:id="lblEmail" styleClass="ep-caption" text="ACCOUNT EMAIL" />
+                        <Label fx:id="currentEmailLabel" styleClass="ep-email-value" text="user@example.com" />
+                    </VBox>
+                    <Button fx:id="btnEditEmail" onAction="#onEmailRejected" styleClass="ep-small-btn" text="Change" />
+                </HBox>
+
+                <VBox fx:id="emailReadOnlyBox" managed="false" visible="false">
+                    <TextField fx:id="emailField" disable="true" styleClass="ep-field" />
+                </VBox>
+
+                <HBox alignment="CENTER_RIGHT" spacing="10" styleClass="ep-actions">
+                    <Button fx:id="btnCancel" onAction="#onCancel" styleClass="ep-ghost-btn" text="Cancel" />
+                    <Button fx:id="btnSave" onAction="#onSave" styleClass="ep-primary-btn" text="Save Changes" />
+                </HBox>
+            </VBox>
+        </VBox>
+    </StackPane>
+</StackPane>

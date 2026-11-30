@@ -1,0 +1,577 @@
+/* =============================================================================
+   🌍 GLOBAL MODAL STYLES (Final Fix: Transparency + No Artifacts)
+   ============================================================================= */
+
+@import "theme.css";
+
+/* 🔥 ГОЛОВНИЙ ФІКС: Робимо корінь сцени прозорим 🔥 */
+.root {
+    /* Це критично важливо! Прибирає білий прямокутник позаду картки */
+    -fx-background-color: transparent;
+
+    /* Дефолтні змінні (на випадок, якщо theme.css не прогрузився) */
+    -fx-bg-primary: #ffffff;
+    -fx-bg-secondary: #f4f7fc;
+
+    -fx-bg-glass: rgba(255, 255, 255, 0.90);
+    -fx-bg-glass-heavy: rgba(255, 255, 255, 0.95);
+
+    -fx-text-primary: #2d3436;
+    -fx-text-secondary: #636e72;
+    -fx-text-muted: #8a959b;
+    -fx-text-inverted: #ffffff;
+
+    -fx-divider-color: #dfe6e9;
+    -fx-shadow-color: rgba(108, 92, 231, 0.15);
+
+    -fx-accent: #6c5ce7;
+    -fx-accent-light: #a29bfe;
+    -fx-accent-glow: rgba(108, 92, 231, 0.4);
+
+    -fx-font-family: 'Segoe UI', sans-serif;
+}
+
+/* Основна картка (Плаваюче скло) */
+.modal-glass-card {
+    /* Робимо фон темнішим і майже непрозорим (0.95 замість 0.7) */
+    -fx-background-color: rgba(35, 39, 42, 0.95);
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(255, 255, 255, 0.12); /* Трохи виділяємо рамку */
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+    /* Робимо тінь більш виразною, щоб "відірвати" картку від фону */
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.6), 40, 0, 0, 10);
+}
+
+/* Заголовки */
+.modal-header {
+    -fx-font-family: "Orbitron";
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-effect: dropshadow(gaussian, -fx-shadow-color, 10, 0, 0, 0);
+}
+
+.modal-text-secondary {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+    -fx-font-family: "Segoe UI";
+}
+
+/* --- ПОЛЯ ВВОДУ (CAPSULE STYLE) --- */
+.input-capsule {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 18;
+    -fx-border-radius: 18;
+    -fx-border-color: transparent;
+    -fx-border-width: 1.5;
+    -fx-padding: 8 15;
+    -fx-transition: all 0.3s;
+}
+
+/* Текст всередині поля */
+.modal-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-font-size: 16px;
+}
+
+/* Стан помилки */
+.input-error {
+    -fx-background-color: rgba(255, 118, 117, 0.1);
+    -fx-border-color: #ff7675;
+}
+
+/* --- КНОПКИ --- */
+
+/* Основна кнопка (Confirm/Save) */
+.modal-btn-primary {
+    -fx-background-color: linear-gradient(to right, -fx-accent, -fx-accent-light);
+    -fx-text-fill: -fx-text-inverted;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-background-radius: 24;
+    -fx-cursor: hand;
+    -fx-padding: 12 20;
+    -fx-effect: dropshadow(three-pass-box, -fx-accent-glow, 15, 0, 0, 4);
+}
+
+.modal-btn-primary:hover {
+    -fx-background-color: linear-gradient(to right, -fx-accent, -fx-accent);
+    -fx-scale-x: 1.03;
+    -fx-scale-y: 1.03;
+}
+
+.modal-btn-primary:pressed {
+    -fx-background-color: -fx-accent;
+    -fx-translate-y: 1;
+}
+
+/* Кнопка скасування (Cancel) */
+.modal-btn-secondary {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-background-radius: 24;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 24;
+    -fx-border-width: 1.5;
+}
+
+.modal-btn-secondary:hover {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-border-color: -fx-text-muted;
+    -fx-background-color: -fx-bg-secondary;
+}
+
+/* Скрол для кропу */
+.crop-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+.crop-scroll .viewport {
+    -fx-background-color: transparent;
+}
+
+/* Приховуємо смуги прокрутки */
+.crop-scroll .scroll-bar {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+}
+
+/* --- СЛАЙДЕР --- */
+.custom-slider .track {
+    -fx-background-color: -fx-divider-color;
+    -fx-background-radius: 5;
+    -fx-pref-height: 6px;
+}
+
+.custom-slider .thumb {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 50%;
+    -fx-pref-width: 18px;
+    -fx-pref-height: 18px;
+    -fx-effect: dropshadow(three-pass-box, -fx-accent-glow, 5, 0, 0, 1);
+    -fx-cursor: hand;
+    -fx-transition: all 0.2s;
+}
+
+.custom-slider .thumb:hover {
+    -fx-scale-x: 1.2;
+    -fx-scale-y: 1.2;
+    -fx-background-color: -fx-accent-light;
+}
+
+.custom-slider:focused .thumb {
+    -fx-background-color: -fx-accent;
+}
+
+/* --- Glassmorphism Modal Card --- */
+.modal-glass-card {
+    -fx-background-color: rgba(44, 47, 51, 0.7); /* Напівпрозорий темний фон */
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(255, 255, 255, 0.1); /* Тонка світла обводка */
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.4), 30, 0, 0, 15);
+}
+
+/* --- Рядок налаштування --- */
+.settings-row-item {
+    /* Робимо плашки налаштувань трохи світлішими для кращого контрасту */
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-background-radius: 15;
+    -fx-padding: 12 18;
+    -fx-transition: all 0.3s ease;
+}
+
+.settings-row-item:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* --- Стилізація Тексту --- */
+.header-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-letter-spacing: 1px;
+}
+
+.header-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #b9bbbe;
+}
+
+.modal-text-secondary {
+    /* Робимо дрібний текст світлішим (світло-сірий замість темно-сірого) */
+    -fx-text-fill: #99aab5;
+}
+
+/* --- ТУМБЛЕРИ (Toggle Buttons) --- */
+
+/* Спільний стиль для кнопок-перемикачів */
+.toggle-btn-on, .toggle-btn-off {
+    -fx-min-width: 60px;
+    -fx-min-height: 28px;
+    -fx-background-radius: 20;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-background-insets: 0;
+}
+
+/* Стан УВІМКНЕНО (Акцентний колір) */
+.toggle-btn-on {
+    -fx-background-color: -fx-accent; /* Твій вибраний колір (напр. #6c5ce7) */
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(three-pass-box, rgba(108, 92, 231, 0.4), 10, 0, 0, 0);
+}
+
+/* Стан ВИМКНЕНО (Нейтральний сірий) */
+.toggle-btn-off {
+    -fx-background-color: #4f545c;
+    -fx-text-fill: #dcddde;
+}
+
+.toggle-btn-on:hover {
+    -fx-brightness: 1.1;
+}
+
+.toggle-btn-off:hover {
+    -fx-background-color: #686d73;
+}
+
+/* --- Кнопки керування (Save / Cancel) --- */
+.modal-btn-primary {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+    -fx-background-radius: 10;
+    -fx-font-weight: bold;
+    -fx-padding: 10 25;
+    -fx-cursor: hand;
+}
+
+.modal-btn-secondary {
+    -fx-background-color: transparent;
+    -fx-text-fill: #b9bbbe;
+    -fx-border-color: #4f545c;
+    -fx-border-radius: 10;
+    -fx-padding: 10 25;
+    -fx-cursor: hand;
+}
+
+.modal-btn-primary:hover {
+    -fx-effect: dropshadow(three-pass-box, rgba(108, 92, 231, 0.3), 15, 0, 0, 0);
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
+
+.modal-btn-secondary:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-text-fill: white;
+    -fx-border-color: #72767d;
+}
+
+/* Стилі для полів вводу (модальні вікна) */
+.modern-text-field, .modern-text-area {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-padding: 10;
+    -fx-font-size: 14px;
+}
+
+/* Коли поле у фокусі - підсвічуємо акцентним кольором */
+.modern-text-field:focused, .modern-text-area:focused {
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(three-pass-box, -fx-accent-glow, 10, 0, 0, 0);
+}
+
+/* Специфічно для TextArea прибираємо смуги прокрутки, якщо вони не потрібні */
+.modern-text-area .content {
+    -fx-background-color: transparent;
+}
+.modern-text-area .viewport {
+    -fx-background-color: transparent;
+}
+
+/* Текст помилки */
+.error-label {
+    -fx-text-fill: #ff4757; /* Червоний колір для помилок */
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* Базовий прозорий стан для скролу кропу */
+.crop-scroll {
+    -fx-background-color: transparent !important;
+    -fx-background: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-box-border: transparent !important;
+}
+
+.crop-scroll .viewport {
+    -fx-background-color: transparent !important;
+}
+
+/* Приховуємо будь-які залишкові смуги прокрутки */
+.crop-scroll .scroll-bar {
+    -fx-opacity: 0 !important;
+    -fx-pref-width: 0 !important;
+    -fx-pref-height: 0 !important;
+}
+
+/* =========================================
+   МОДАЛЬНЕ ВІКНО КРОПУ (СУЦІЛЬНЕ)
+   ========================================= */
+
+/* Головна картка: обхід бага JavaFX з гострими кутами */
+.modal-solid-card {
+    /* 1й шар: колір рамки. 2й шар: колір фону */
+    -fx-background-color: -fx-divider-color, -fx-bg-primary;
+
+    /* 1й шар (рамка) на 0px, 2й шар (фон) відступає на 1px всередину */
+    -fx-background-insets: 0, 1;
+
+    /* Заокруглення: зовнішнє 20, внутрішнє 19 (щоб лінія була ідеальною) */
+    -fx-background-radius: 20, 19;
+
+    /* ЖОДНИХ -fx-border! Саме вони створюють білі кути під тінями */
+    -fx-border-width: 0;
+
+    /* Красива об'ємна тінь */
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 40, 0, 0, 10);
+}
+
+.modal-header-text {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+}
+
+.modal-text-secondary {
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 13px;
+}
+
+/* Капсула для повзунка масштабу */
+.crop-slider-capsule {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 24;
+    -fx-padding: 8 18;
+}
+
+/* Кнопка "Скасувати" */
+.modal-btn-cancel {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 12;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-padding: 10 0;
+}
+.modal-btn-cancel:hover {
+    -fx-background-color: -fx-bg-secondary;
+}
+
+/* Кнопка "Зберегти" */
+.modal-btn-save {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+    -fx-background-radius: 12;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-padding: 10 0;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 3);
+}
+.modal-btn-save:hover {
+    -fx-background-color: -fx-accent-light;
+}
+
+/* --- СВОТЧІ КОЛЬОРІВ --- */
+.color-swatch {
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+    -fx-background-radius: 50%;
+    -fx-border-radius: 50%;
+    -fx-cursor: hand;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+}
+
+/* Коли колір вибрано */
+.color-swatch-selected {
+    /* Біла або темна обводка навколо кружка залежно від теми */
+    -fx-border-color: -fx-bg-primary;
+    -fx-border-width: 3px;
+    /* Легка тінь, яка тепер НЕ БУДЕ обрізатися завдяки padding у FlowPane */
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 8, 0, 0, 2);
+    -fx-scale-x: 1.15;
+    -fx-scale-y: 1.15;
+}
+
+/* =========================================
+   ПАЛІТРА КОЛЬОРІВ (ВІЗУАЛЬНА МЕЖА)
+   ========================================= */
+
+/* Красива підкладка під сітку кольорів */
+.color-palette-card {
+    -fx-background-color: -fx-bg-secondary; /* Автоматично бере колір з поточної теми */
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1.5px;
+    -fx-padding: 10 5 10 5;
+    /* Легка внутрішня тінь для ефекту "заглиблення" */
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.05), 10, 0, 0, 2);
+}
+
+/* =========================================
+   НЕВИДИМИЙ СКРОЛ
+   ========================================= */
+
+/* Робимо ScrollPane повністю прозорим */
+.hidden-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.hidden-scroll .viewport {
+    -fx-background-color: transparent;
+}
+
+/* Жорстко вбиваємо смуги прокрутки */
+.hidden-scroll .scroll-bar:vertical,
+.hidden-scroll .scroll-bar:horizontal {
+    -fx-opacity: 0 !important;
+    -fx-pref-width: 0 !important;
+    -fx-pref-height: 0 !important;
+    -fx-min-width: 0 !important;
+    -fx-max-width: 0 !important;
+}
+
+.color-palette-card {
+    /* Легкий фон, що трохи відрізняється від вікна */
+    -fx-background-color: -fx-bg-secondary;
+
+    /* Тонка рамка-підсвітка */
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1.5px;
+
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+
+    /* Легка зовнішня тінь для об'єму */
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 10, 0, 0, 2);
+}
+
+/* ==========================================================================
+   🎮 PREMIUM VIDEO PLAYER STYLES (iOS / Telegram Desktop Style)
+   ========================================================================== */
+
+/* Стилізація головного слайдера прогресу (Таймлайну відео) */
+.video-progress-slider {
+    -fx-pref-height: 12px;
+    -fx-padding: 0;
+}
+
+.video-progress-slider .track {
+    -fx-background-color: rgba(255, 255, 255, 0.24);
+    -fx-background-radius: 3px;
+    -fx-pref-height: 5px; /* Тонка елегантна лінія */
+}
+
+/* Колір заповнення треку (пройдений час відео) */
+.video-progress-slider .bar {
+    -fx-background-color: #6c5ce7; /* Твій фірмовий фіолетовий */
+    -fx-background-radius: 3px;
+    -fx-pref-height: 5px;
+}
+
+/* Круглий бігунок таймлайну (Thumb) */
+.video-progress-slider .thumb {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 50%;
+    -fx-pref-width: 0px;  /* За замовчуванням ховаємо повзунок */
+    -fx-pref-height: 0px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 4, 0, 0, 2);
+    -fx-transition: all 0.15s ease-in-out;
+}
+
+/* Поява бігунка при наведенні мишки на таймлайн */
+.video-progress-slider:hover .thumb {
+    -fx-pref-width: 12px;  /* Плавно з'являється при наведенні */
+    -fx-pref-height: 12px;
+}
+
+/* Збільшення лінії треку при наведенні (Ефект YouTube) */
+.video-progress-slider:hover .track,
+.video-progress-slider:hover .bar {
+    -fx-pref-height: 7px;
+}
+
+
+/* Стилізація слайдера гучності */
+.video-player-volume-slider {
+    -fx-pref-height: 10px;
+}
+
+.video-player-volume-slider .track {
+    -fx-background-color: rgba(255, 255, 255, 0.3);
+    -fx-background-radius: 2px;
+    -fx-pref-height: 4px;
+}
+
+.video-player-volume-slider .bar {
+    -fx-background-color: #ffffff; /* Гучність заливаємо чистим білим */
+    -fx-background-radius: 2px;
+    -fx-pref-height: 4px;
+}
+
+.video-player-volume-slider .thumb {
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 50%;
+    -fx-pref-width: 10px;
+    -fx-pref-height: 10px;
+}
+
+
+/* Кнопки керування та закриття всередині плеєра */
+.video-control-btn {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-background-radius: 50%;
+    -fx-padding: 6px;
+    -fx-transition: background-color 0.2s ease;
+}
+
+.video-control-btn:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.12); /* Легкий відблиск при наведенні */
+}
+
+.video-control-btn:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.2);
+}
+
+
+/* Текстові лічильники часу */
+.video-time-label {
+    -fx-text-fill: #e4e7eb;
+    -fx-font-size: 13px;
+    -fx-font-weight: 500;
+    -fx-font-family: 'Segoe UI', Helvetica, sans-serif;
+}

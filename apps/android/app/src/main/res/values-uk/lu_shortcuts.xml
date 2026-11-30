@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Підписи ярликів іконки (shortcuts.xml) -->
+<resources>
+    <string name="sc_notes">Нотатки</string>
+    <string name="sc_notes_long">Мої нотатки</string>
+    <string name="sc_desktop">Підключити ПК</string>
+    <string name="sc_desktop_long">Підключити комп\'ютер</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ShapeAppearance.LinkUp.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item> </style>
+
+    <style name="ShapeAppearance.LinkUp.RoundedSquare" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item> </style>
+    <!-- Аватари у списку чатів (Пастельний бенто): заокруглений квадрат -->
+    <style name="ShapeAppearance.LinkUp.Squircle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item> </style>
+</resources>

@@ -1,0 +1,381 @@
+/* =============================================================================
+   ✏️ РЕДАГУВАННЯ ПРОФІЛЮ — скляна картка в стилі головного вікна
+   Змінні теми (-fx-glass-*, -fx-accent, -fx-text-*) приходять із кореня сцени (ThemeManager / styles_main.css).
+   ============================================================================= */
+
+.ep-root {
+    -fx-background-color: transparent;
+}
+
+/* ── Картка ── */
+.ep-card {
+    -fx-background-color: transparent;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 40, 0.06, 0, 14);
+}
+.theme-light .ep-card .glass-tint {
+    -fx-background-color:
+            rgba(255, 255, 255, 0.55),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.05));
+}
+.theme-dark .ep-card .glass-tint {
+    -fx-background-color:
+            rgba(16, 20, 38, 0.62),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.0));
+}
+.theme-light .ep-card .glass-border { -fx-border-color: rgba(255, 255, 255, 0.70); -fx-border-width: 1; }
+.theme-dark  .ep-card .glass-border { -fx-border-color: rgba(255, 255, 255, 0.10); -fx-border-width: 1; }
+
+.ep-content {
+    -fx-background-color: transparent;
+}
+
+/* ── Банер ── */
+.ep-banner-fallback {
+    -fx-background-color: linear-gradient(to bottom right, derive(-fx-accent, 25%), derive(-fx-accent, -30%));
+}
+.ep-banner-shade {
+    -fx-background-color: linear-gradient(to bottom, rgba(0, 0, 0, 0.0) 45%, rgba(0, 0, 0, 0.28) 100%);
+}
+.ep-banner-btn {
+    -fx-background-color: rgba(0, 0, 0, 0.38);
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(255, 255, 255, 0.22);
+    -fx-border-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 12 5 8;
+    -fx-cursor: hand;
+}
+.ep-banner-btn:hover {
+    -fx-background-color: rgba(0, 0, 0, 0.58);
+}
+.ep-banner-btn-icon { -fx-fill: white; }
+
+/* ── Аватар ── */
+.ep-avatar-ring {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-accent;
+    -fx-stroke-width: 3;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 14, 0.2, 0, 0);
+}
+.ep-avatar-bg {
+    -fx-fill: -fx-bg-secondary;
+}
+.ep-avatar-overlay {
+    -fx-background-color: rgba(0, 0, 0, 0.5);
+    -fx-background-radius: 100;
+    -fx-cursor: hand;
+}
+.ep-avatar-edit {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(255, 255, 255, 0.85);
+    -fx-border-radius: 100;
+    -fx-border-width: 2;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 6, 0, 0, 2);
+}
+
+/* ── Форма ── */
+.ep-form {
+    -fx-padding: 8 26 22 26;
+}
+.ep-caption {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -fx-text-muted;
+    -fx-padding: 0 0 0 4;
+}
+
+/* Поля-капсули */
+.ep-field,
+.ep-date > .text-field {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-highlight-fill: -fx-accent;
+    -fx-highlight-text-fill: white;
+    -fx-font-size: 13.5px;
+    -fx-padding: 9 14;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+.ep-field:hover,
+.ep-date:hover > .text-field {
+    -fx-background-color: -fx-glass-item-hover;
+}
+.ep-field:focused,
+.ep-date:focused > .text-field,
+.ep-date > .text-field:focused {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 0);
+}
+.ep-field:disabled {
+    -fx-opacity: 0.7;
+}
+
+/* TextArea: прозорі внутрішні шари */
+.ep-area {
+    -fx-padding: 4 6;
+}
+.ep-area .content,
+.ep-area .scroll-pane,
+.ep-area .viewport {
+    -fx-background-color: transparent;
+    -fx-background-radius: 14;
+}
+.ep-area .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 6;
+}
+.ep-area .scroll-bar .thumb {
+    -fx-background-color: rgba(128, 128, 128, 0.35);
+    -fx-background-radius: 3;
+}
+.ep-area .increment-button, .ep-area .decrement-button { -fx-padding: 0; -fx-shape: ""; }
+
+/* DatePicker */
+.ep-date {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.ep-date > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0 14 0 6;
+    -fx-cursor: hand;
+}
+.ep-date > .arrow-button > .arrow {
+    -fx-background-color: -fx-text-secondary;
+    -fx-shape: "M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z";
+    -fx-scale-shape: true;
+    -fx-padding: 7;
+}
+.ep-date:hover > .arrow-button > .arrow {
+    -fx-background-color: -fx-accent;
+}
+/* Арров-кнопка лежить поверх поля: розтягуємо капсулу під неї */
+.ep-date > .text-field {
+    -fx-background-insets: 0;
+}
+
+/* Капсула з тегом + аурою */
+.ep-capsule {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(128, 128, 128, 0.18);
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 2 6 2 14;
+    -fx-min-height: 40;
+}
+.ep-capsule:hover { -fx-background-color: -fx-glass-item-hover; }
+.ep-capsule.ep-focused {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 0);
+}
+.ep-capsule.ep-checking { -fx-border-color: #f39c12; }
+.ep-capsule.ep-valid    { -fx-border-color: #2ecc71; }
+.ep-capsule.ep-invalid  {
+    -fx-border-color: #ff6b6b;
+    -fx-effect: dropshadow(gaussian, rgba(255, 107, 107, 0.35), 10, 0, 0, 0);
+}
+
+.ep-tag-prefix {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent;
+    -fx-translate-y: -2;
+}
+.ep-inner-field,
+.ep-inner-field:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-effect: null;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+    -fx-highlight-fill: -fx-accent;
+    -fx-highlight-text-fill: white;
+    -fx-font-size: 13.5px;
+    -fx-padding: 0 4;
+}
+.ep-divider {
+    -fx-background-color: rgba(128, 128, 128, 0.3);
+    -fx-min-width: 1; -fx-pref-width: 1; -fx-max-width: 1;
+    -fx-min-height: 20; -fx-max-height: 20;
+}
+.ep-tag-status {
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-muted;
+}
+.ep-tag-status.ep-status-ok   { -fx-text-fill: #2ecc71; }
+.ep-tag-status.ep-status-bad  { -fx-text-fill: #ff6b6b; }
+.ep-tag-status.ep-status-wait { -fx-text-fill: #f39c12; }
+
+/* ColorPicker: лише кругла "крапля" кольору */
+.ep-color-picker {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+    -fx-color-label-visible: false;
+}
+.ep-color-picker > .arrow-button { -fx-padding: 0; -fx-pref-width: 0; -fx-background-color: transparent; }
+.ep-color-picker > .arrow-button > .arrow { -fx-padding: 0; -fx-shape: ""; }
+.ep-color-picker .color-picker-label {
+    -fx-padding: 4;
+}
+.ep-color-picker .color-picker-label .picker-color .picker-color-rect {
+    -fx-arc-width: 30;
+    -fx-arc-height: 30;
+    -fx-width: 22;
+    -fx-height: 22;
+    -fx-stroke: rgba(255, 255, 255, 0.6);
+    -fx-stroke-width: 2;
+}
+.ep-color-picker:hover .color-picker-label .picker-color .picker-color-rect {
+    -fx-stroke: white;
+}
+
+/* ── Пошта ── */
+.ep-email-card {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(128, 128, 128, 0.14);
+    -fx-border-radius: 16;
+    -fx-padding: 10 12;
+}
+.ep-email-chip {
+    -fx-background-color: -fx-accent-glow;
+    -fx-background-radius: 12;
+    -fx-min-width: 34; -fx-min-height: 34;
+    -fx-max-width: 34; -fx-max-height: 34;
+}
+.ep-email-icon { -fx-fill: -fx-accent; }
+.ep-email-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.ep-small-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(128, 128, 128, 0.35);
+    -fx-border-radius: 100;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 14;
+    -fx-cursor: hand;
+}
+.ep-small-btn:hover {
+    -fx-border-color: -fx-accent;
+    -fx-text-fill: -fx-accent;
+}
+
+/* ── Кнопки ── */
+.ep-actions {
+    -fx-padding: 4 0 0 0;
+}
+.ep-primary-btn {
+    -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 25%));
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 24;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 16, 0, 0, 4);
+}
+.ep-primary-btn:hover {
+    -fx-background-color: linear-gradient(to right, derive(-fx-accent, 8%), derive(-fx-accent, 32%));
+}
+.ep-primary-btn:pressed {
+    -fx-background-color: -fx-accent;
+    -fx-effect: none;
+}
+.ep-ghost-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 18;
+    -fx-cursor: hand;
+}
+.ep-ghost-btn:hover {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* ── Оформлення профілю ── */
+.ep-decor-btn { -fx-padding: 5 12 5 9; }
+.ep-hint-pill {
+    -fx-background-color: rgba(20, 18, 40, 0.86);
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(162, 155, 254, 0.55);
+    -fx-border-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 7 14 7 10;
+    -fx-graphic-text-gap: 7;
+    -fx-effect: dropshadow(gaussian, rgba(108, 92, 231, 0.45), 18, 0.1, 0, 4);
+}
+.ps-root { -fx-background-color: transparent; }
+.ps-name-row { -fx-padding: 2 0 2 0; }
+.ps-name-preview {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.ps-scroll, .ps-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.ps-scroll { -fx-padding: 0; -fx-background-insets: 0; }
+.ps-scroll .scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 6; }
+.ps-scroll .scroll-bar .thumb { -fx-background-color: rgba(128, 128, 128, 0.35); -fx-background-radius: 3; }
+.ps-scroll .increment-button, .ps-scroll .decrement-button { -fx-padding: 0; -fx-shape: ""; }
+.ps-section {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 16;
+    -fx-padding: 10 12 12 12;
+}
+.ps-chip {
+    -fx-background-color: rgba(128, 128, 128, 0.10);
+    -fx-background-radius: 12;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12;
+    -fx-border-width: 2;
+    -fx-min-width: 44; -fx-min-height: 44;
+    -fx-pref-width: 44; -fx-pref-height: 44;
+    -fx-cursor: hand;
+}
+.ps-chip:hover { -fx-background-color: rgba(128, 128, 128, 0.18); }
+.ps-chip.ps-on {
+    -fx-border-color: -fx-accent;
+    -fx-background-color: -fx-accent-glow;
+}
+.ps-chip-wide { -fx-pref-width: -1; -fx-padding: 0 12; -fx-min-height: 36; -fx-pref-height: 36; }
+.ps-swatch {
+    -fx-min-width: 26; -fx-min-height: 26; -fx-max-width: 26; -fx-max-height: 26;
+    -fx-background-radius: 100;
+}
+.ps-font-sample, .ps-chip-label { -fx-text-fill: -fx-text-primary; -fx-font-size: 13px; -fx-font-weight: bold; }
+.ps-chip-icon .lu-icon { -fx-fill: -fx-accent; }
+.ps-none-icon .lu-icon { -fx-fill: -fx-text-muted; }
+.ps-mini-caption { -fx-text-fill: -fx-text-muted; -fx-font-size: 11px; -fx-font-weight: bold; }
+.ps-picker { -fx-pref-width: 34; -fx-pref-height: 30; }
+.ps-note { -fx-text-fill: -fx-text-muted; -fx-font-size: 11.5px; -fx-padding: 0 4; }
+.ps-error { -fx-text-fill: #ff6b6b; -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 0 4; }
+.ps-link-del { -fx-cursor: hand; }
+.ps-link-del .lu-icon { -fx-fill: -fx-text-muted; }
+.ps-link-del:hover .lu-icon { -fx-fill: #ff6b6b; }

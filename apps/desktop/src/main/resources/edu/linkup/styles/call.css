@@ -1,0 +1,208 @@
+/* ───────────── Дзвінки: екран розмови завжди темний, незалежно від теми ───────────── */
+
+.call-screen {
+    -fx-background-color: #0b0d16;
+}
+.call-bg-grad {
+    -fx-background-color: radial-gradient(center 50% 38%, radius 75%, rgba(120, 100, 255, 0.28), rgba(11, 13, 22, 0) 70%),
+                          linear-gradient(to bottom, #12142a 0%, #0b0d16 100%);
+}
+.call-vignette {
+    -fx-background-color: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 66%, rgba(0, 0, 0, 0.65) 100%);
+}
+
+.call-name {
+    -fx-text-fill: white;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 12, 0, 0, 2);
+}
+.call-status {
+    -fx-text-fill: rgba(255, 255, 255, 0.72);
+    -fx-font-size: 14px;
+}
+.call-status-ended { -fx-text-fill: #ff8a8a; }
+
+.call-compact-name { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
+.call-compact-status { -fx-text-fill: rgba(255, 255, 255, 0.75); -fx-font-size: 12px; }
+
+.call-chip {
+    -fx-background-color: rgba(255, 255, 255, 0.10);
+    -fx-background-radius: 14;
+    -fx-padding: 5 11 5 9;
+}
+.call-chip .label { -fx-text-fill: rgba(255, 255, 255, 0.85); -fx-font-size: 11px; }
+.call-chip-icon { -fx-fill: rgba(255, 255, 255, 0.85); }
+.call-chip-warn { -fx-background-color: rgba(255, 90, 90, 0.22); }
+
+.call-round {
+    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-background-radius: 100;
+    -fx-min-width: 40; -fx-min-height: 40; -fx-max-width: 40; -fx-max-height: 40;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.call-round:hover { -fx-background-color: rgba(255, 255, 255, 0.2); }
+.call-round .call-icon { -fx-fill: white; }
+
+/* Кнопки керування */
+.call-controls {
+    -fx-background-color: rgba(20, 22, 36, 0.62);
+    -fx-background-radius: 28;
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-border-radius: 28;
+    -fx-padding: 12 22 10 22;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 24, 0, 0, 6);
+}
+.call-btn {
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-background-radius: 100;
+    -fx-min-width: 54; -fx-min-height: 54; -fx-max-width: 54; -fx-max-height: 54;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.call-btn:hover { -fx-background-color: rgba(255, 255, 255, 0.24); }
+.call-btn .call-icon { -fx-fill: white; }
+.call-btn-off { -fx-background-color: rgba(255, 255, 255, 0.92); }
+.call-btn-off:hover { -fx-background-color: white; }
+.call-btn-off .call-icon { -fx-fill: #1b1d2b; }
+.call-btn-end {
+    -fx-background-color: linear-gradient(to bottom, #ff6464, #e63946);
+    -fx-min-width: 62; -fx-max-width: 62;
+    -fx-effect: dropshadow(gaussian, rgba(230, 57, 70, 0.45), 16, 0, 0, 4);
+}
+.call-btn-end:hover { -fx-background-color: linear-gradient(to bottom, #ff7676, #ee4553); }
+.call-btn-accept {
+    -fx-background-color: linear-gradient(to bottom, #3ddc84, #22b864);
+    -fx-effect: dropshadow(gaussian, rgba(34, 184, 100, 0.45), 16, 0, 0, 4);
+}
+.call-btn-accept:hover { -fx-background-color: linear-gradient(to bottom, #4ee894, #29c56f); }
+.call-btn-caption { -fx-text-fill: rgba(255, 255, 255, 0.7); -fx-font-size: 11px; }
+
+.call-pip {
+    -fx-background-color: #1a1c2c;
+    -fx-background-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 18, 0, 0, 5);
+    -fx-cursor: move;
+}
+
+/* Згорнутий дзвінок */
+.call-mini {
+    -fx-background-color: rgba(18, 20, 34, 0.93);
+    -fx-background-radius: 22;
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-border-radius: 22;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 22, 0, 0, 6);
+    -fx-cursor: hand;
+}
+.call-mini-name { -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; }
+.call-mini-status { -fx-text-fill: #3ddc84; -fx-font-size: 11px; }
+.call-mini .call-btn { -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34; }
+.call-mini .call-btn-end { -fx-min-width: 34; -fx-max-width: 34; -fx-effect: null; }
+
+/* Вхідний дзвінок */
+.call-incoming {
+    -fx-background-radius: 24;
+}
+.call-incoming-solid {
+    -fx-background-color: rgba(20, 22, 36, 0.96);
+    -fx-border-color: rgba(255, 255, 255, 0.09);
+    -fx-border-radius: 24;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 26, 0, 0, 8);
+}
+.call-incoming-name { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.call-incoming-sub { -fx-font-size: 12px; -fx-text-fill: -fx-text-secondary; }
+.call-incoming-solid .call-incoming-name { -fx-text-fill: white; }
+.call-incoming-solid .call-incoming-sub { -fx-text-fill: rgba(255, 255, 255, 0.7); }
+.call-incoming .call-btn { -fx-min-width: 44; -fx-min-height: 44; -fx-max-width: 44; -fx-max-height: 44; }
+.call-incoming .call-btn-end { -fx-min-width: 44; -fx-max-width: 44; }
+.call-ring { -fx-stroke: #3ddc84; -fx-fill: transparent; -fx-stroke-width: 2; }
+
+/* Повідомлення-історія дзвінка в чаті */
+.call-msg { -fx-padding: 2 2 2 0; }
+.call-msg-chip {
+    -fx-background-radius: 100;
+    -fx-min-width: 38; -fx-min-height: 38; -fx-max-width: 38; -fx-max-height: 38;
+}
+.call-msg-chip-ok { -fx-background-color: rgba(61, 220, 132, 0.18); }
+.call-msg-chip-ok .call-icon { -fx-fill: #22b864; }
+.call-msg-chip-bad { -fx-background-color: rgba(255, 90, 90, 0.16); }
+.call-msg-chip-bad .call-icon { -fx-fill: #e63946; }
+.msg-bubble-sent .call-msg-chip-ok, .msg-bubble-sent .call-msg-chip-bad { -fx-background-color: rgba(255, 255, 255, 0.2); }
+.msg-bubble-sent .call-msg-chip-ok .call-icon, .msg-bubble-sent .call-msg-chip-bad .call-icon { -fx-fill: white; }
+.call-msg-title { -fx-font-size: 14px; -fx-font-weight: bold; }
+.call-msg-sub { -fx-font-size: 12px; -fx-opacity: 0.75; }
+.call-msg-title-bad { -fx-text-fill: #e63946; }
+.msg-bubble-sent .call-msg-title, .msg-bubble-sent .call-msg-sub { -fx-text-fill: white; }
+.msg-bubble-received .call-msg-title { -fx-text-fill: -fx-text-primary; }
+.msg-bubble-received .call-msg-sub { -fx-text-fill: -fx-text-secondary; }
+.msg-bubble-received .call-msg-title-bad { -fx-text-fill: #e63946; }
+.call-msg-again {
+    -fx-background-color: rgba(127, 127, 127, 0.14);
+    -fx-background-radius: 100;
+    -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.call-msg-again:hover { -fx-background-color: rgba(127, 127, 127, 0.26); }
+.call-msg-again .call-icon { -fx-fill: -fx-accent; }
+.msg-bubble-sent .call-msg-again { -fx-background-color: rgba(255, 255, 255, 0.18); }
+.msg-bubble-sent .call-msg-again .call-icon { -fx-fill: white; }
+
+/* Кнопки дзвінка в шапці чату */
+.chat-call-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-min-width: 36; -fx-min-height: 36; -fx-max-width: 36; -fx-max-height: 36;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.chat-call-btn:hover { -fx-background-color: -fx-glass-item-hover; }
+.chat-call-btn .svg-path { -fx-fill: -fx-text-secondary; }
+.chat-call-btn:hover .svg-path { -fx-fill: -fx-accent; }
+
+/* Іконка завжди по центру кнопки (без класу .button JavaFX вирівнює вміст ліворуч) */
+.call-btn, .call-round, .call-msg-again {
+    -fx-alignment: center;
+    -fx-content-display: graphic-only;
+}
+
+/* Вибір камери */
+.call-cam-pick {
+    -fx-background-color: #2a2d42;
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(20, 22, 36, 0.9);
+    -fx-border-width: 2;
+    -fx-border-radius: 100;
+    -fx-min-width: 22; -fx-min-height: 22; -fx-max-width: 22; -fx-max-height: 22;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+    -fx-alignment: center;
+}
+.call-cam-pick:hover { -fx-background-color: #3a3e58; }
+.call-cam-pick .call-icon { -fx-fill: white; }
+.call-menu {
+    -fx-background-color: rgba(24, 26, 42, 0.96);
+    -fx-background-radius: 18;
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-border-radius: 18;
+    -fx-padding: 10 8 8 8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 24, 0, 0, 6);
+}
+.call-menu-title {
+    -fx-text-fill: rgba(255, 255, 255, 0.5);
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 10 6 10;
+}
+.call-menu-item {
+    -fx-background-radius: 12;
+    -fx-padding: 9 12 9 10;
+    -fx-cursor: hand;
+}
+.call-menu-item:hover { -fx-background-color: rgba(255, 255, 255, 0.08); }
+.call-menu-item-active { -fx-background-color: rgba(255, 255, 255, 0.06); }
+.call-menu-text { -fx-text-fill: white; -fx-font-size: 13px; }
+.call-menu-icon { -fx-fill: rgba(255, 255, 255, 0.6); }
+.call-menu-check { -fx-fill: #3ddc84; }
+

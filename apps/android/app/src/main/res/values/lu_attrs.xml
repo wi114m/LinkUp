@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Згенеровано theme_res.py: кольори акценту як атрибути теми -->
+<resources>
+    <attr name="luAccent" format="color" />
+    <attr name="luAccentA14" format="color" />
+    <attr name="luAccentA1A" format="color" />
+    <attr name="luAccentA1F" format="color" />
+    <attr name="luAccentA26" format="color" />
+    <attr name="luAccentA33" format="color" />
+    <attr name="luAccentA40" format="color" />
+    <attr name="luAccentA4D" format="color" />
+    <attr name="luAccentA66" format="color" />
+    <attr name="luAccentA99" format="color" />
+    <attr name="luAccentAB3" format="color" />
+    <attr name="luAccentEnd" format="color" />
+    <attr name="luAccentEndA99" format="color" />
+    <attr name="luAccentEndAB3" format="color" />
+    <attr name="luAccentLight" format="color" />
+    <attr name="luAccentMid" format="color" />
+    <attr name="luAccentMid2" format="color" />
+    <attr name="luAccentPale" format="color" />
+    <attr name="luAccentSection" format="color" />
+</resources>

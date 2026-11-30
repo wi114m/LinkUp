@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name" translatable="false">LinkUp</string>
+
+    <string name="auth_login_title">Welcome Back</string>
+    <string name="auth_register_title">Create Account</string>
+    <string name="auth_email_hint">Email</string>
+    <string name="auth_password_hint">Password</string>
+    <string name="auth_first_name_hint">First Name</string>
+    <string name="auth_last_name_hint">Last Name (Optional)</string>
+    <string name="auth_btn_login">LOG IN</string>
+    <string name="auth_btn_register">REGISTER</string>
+    <string name="auth_go_to_register">Don\'t have an account? Register</string>
+    <string name="auth_go_to_login">Already have an account? Log In</string>
+    <string name="login_btn_text">Login</string>
+    <string name="login_no_account">No account? </string>
+    <string name="login_register_link">Registration →</string>
+    <string name="register_already_have_account">Already have an account? </string>
+    <string name="register_login_link">Log in →</string>
+
+    <string name="main_search_hint">Search chats...</string>
+    <string name="main_global_chat">Global chat \uD83C\uDF0D</string>
+    <string name="main_no_messages">No messages</string>
+    <string name="greeting_morning">Good morning,</string>
+    <string name="greeting_afternoon">Good afternoon,</string>
+    <string name="greeting_evening">Good evening,</string>
+    <string name="greeting_night">Good night,</string>
+
+    <string name="menu_edit_profile">Edit Profile</string>
+    <string name="menu_settings">Settings &amp; Language</string>
+    <string name="menu_logout">Log Out</string>
+
+    <string name="edit_profile_title">Edit Profile</string>
+    <string name="edit_profile_first_name_label">First Name</string>
+    <string name="edit_profile_first_name_hint">Enter your name</string>
+    <string name="edit_profile_last_name_label">Last Name</string>
+    <string name="edit_profile_last_name_hint">Enter your last name</string>
+    <string name="edit_profile_about_label">About You</string>
+    <string name="edit_profile_about_hint">Tell something about yourself...</string>
+    <string name="edit_profile_btn_save">Save Changes</string>
+
+    <string name="chat_type_message">Type a message...</string>
+    <string name="chat_input_hint">Message...</string>
+    <string name="chat_photo_placeholder">\uD83D\uDCF7 Photo</string>
+    <string name="chat_edited_mark">(edited)</string>
+    <string name="chat_edit_preview_title">Editing message</string>
+    <string name="chat_status_loading">loading...</string>
+    <string name="chat_profile_about_title">About</string>
+    <string name="chat_profile_no_info">No information provided</string>
+    <string name="chat_header_subtitle_default">Tap to show profile</string>
+
+    <string name="chat_context_save_photo">Save to Gallery</string>
+    <string name="chat_context_copy">Copy Text</string>
+    <string name="chat_context_edit">Edit Message</string>
+    <string name="chat_context_delete">Delete Message</string>
+
+    <string name="chat_attach_empty_gallery">No photos found</string>
+    <string name="chat_attach_btn_send">Send Photo</string>
+
+    <string name="welcome_title">Welcome to LinkUp</string>
+    <string name="welcome_subtitle">Connect with your friends securely and instantly.</string>
+    <string name="welcome_btn_start">Get Started</string>
+
+    <string name="auth_email_only_subtitle">Email</string>
+    <string name="auth_btn_continue">Continue</string>
+</resources>

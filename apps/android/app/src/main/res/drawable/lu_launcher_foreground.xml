@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Логотип LinkUp (як linkup-logo.svg на десктопі): бульбашка з орбітою і супутником -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="140" android:viewportHeight="140">
+    <group android:pivotX="70" android:pivotY="70" android:scaleX="0.66" android:scaleY="0.66">
+        <group android:pivotX="70" android:pivotY="70" android:rotation="-25">
+            <path android:pathData="M16,70 A54,18 0 1,0 124,70 A54,18 0 1,0 16,70 Z"
+                android:strokeColor="#C9BFFF" android:strokeWidth="5" android:fillColor="#00000000" />
+        </group>
+        <path android:pathData="M48,88 L42,108 L66,92 Z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M56,44 H84 A18,18 0 0 1 102,62 V74 A18,18 0 0 1 84,92 H56 A18,18 0 0 1 38,74 V62 A18,18 0 0 1 56,44 Z"
+            android:fillColor="#FFFFFF" />
+        <group android:pivotX="70" android:pivotY="70" android:rotation="-25">
+            <path android:pathData="M16,70 A54,18 0 0,0 124,70"
+                android:strokeColor="#C9BFFF" android:strokeWidth="5" android:fillColor="#00000000" />
+        </group>
+        <path android:pathData="M112,47 A7,7 0 1,0 126,47 A7,7 0 1,0 112,47 Z" android:fillColor="#FFFFFF" />
+    </group>
+</vector>

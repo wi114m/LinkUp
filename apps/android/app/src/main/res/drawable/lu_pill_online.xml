@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- .profile-status-text: зелений 14%, радіус 8 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#242ECC71" /><corners android:radius="8dp" /></shape>

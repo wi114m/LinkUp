@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<StackPane fx:id="rootPane" style="-fx-background-color: rgba(0,0,0,0.4);"
+           stylesheets="@styles/styles_global.css, @styles/styles_main.css"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.CreateGroupController">
+
+    <VBox fx:id="contentCard" alignment="TOP_CENTER" maxWidth="420" prefHeight="500" maxHeight="600" spacing="20.0"
+          style="-fx-background-color: -fx-bg-primary; -fx-background-radius: 16; -fx-border-color: rgba(128,128,128,0.3); -fx-border-width: 1; -fx-border-radius: 16;"
+          styleClass="modal-glass-card">
+
+        <padding>
+            <Insets top="25" right="25" bottom="25" left="25"/>
+        </padding>
+
+        <Label fx:id="lblHeader" styleClass="modal-header" text="Нова група" />
+
+        <HBox alignment="CENTER_LEFT" spacing="15">
+            <StackPane onMouseClicked="#onChooseAvatar" style="-fx-cursor: hand;"
+                       minWidth="64" maxWidth="64" minHeight="64" maxHeight="64">
+                <Circle fx:id="avatarCircle" radius="32" styleClass="avatar-placeholder" />
+                <StackPane style="-fx-background-color: rgba(0,0,0,0.5); -fx-background-radius: 50%;"
+                           minWidth="64" minHeight="64" mouseTransparent="true">
+                    <SVGPath content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                             style="-fx-fill: white;" scaleX="0.8" scaleY="0.8"/>
+                </StackPane>
+            </StackPane>
+
+            <VBox spacing="8" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT">
+                <Label fx:id="lblGroupName" text="Назва групи" style="-fx-text-fill: -fx-text-muted; -fx-font-size: 12px;"/>
+                <TextField fx:id="groupNameField" promptText="Group" styleClass="group-name-field" minHeight="36"/>
+            </VBox>
+        </HBox>
+
+        <Label fx:id="lblParticipants" style="-fx-text-fill: -fx-text-primary; -fx-font-weight: bold;" text="Оберіть учасників:" alignment="CENTER_LEFT" maxWidth="Infinity"/>
+
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="user-list-scroll" VBox.vgrow="ALWAYS" minHeight="150" prefHeight="250">
+            <VBox fx:id="usersContainer" spacing="8" style="-fx-padding: 5;">
+            </VBox>
+        </ScrollPane>
+
+        <HBox alignment="CENTER" spacing="15.0" style="-fx-padding: 10 0 0 0;">
+            <Button fx:id="btnCancel" onAction="#onCancel" prefWidth="130" minHeight="36" styleClass="modal-btn-secondary" text="Скасувати" />
+            <Button fx:id="btnCreate" defaultButton="true" onAction="#onCreate" prefWidth="130" minHeight="36" styleClass="modal-btn-primary" text="Створити" />
+        </HBox>
+
+    </VBox>
+</StackPane>

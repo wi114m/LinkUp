@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <color name="black_alpha_10">#1A000000</color>
+    <color name="white_alpha_10">#1AFFFFFF</color>
+
+    <color name="purple_main">#7B61FF</color>
+    <color name="purple_light">#A08CFF</color>
+
+    <color name="green_online">#34C759</color>
+
+    <color name="gray_50">#F4F5F7</color>
+    <color name="gray_400">#A0A0B0</color>
+    <color name="gray_500">#8E8E93</color>
+    <color name="gray_600">#555555</color>
+    <color name="gray_800">#333333</color>
+    <color name="gray_900">#111111</color>
+
+    <color name="dark_gray_100">#121212</color>
+    <color name="dark_gray_200">#1C1C1E</color>
+    <color name="dark_gray_300">#2C2C2E</color>
+
+    <color name="bg_primary">@color/gray_50</color>
+    <color name="bg_secondary">@color/white</color>
+    <color name="ios_glass">@color/black_alpha_10</color>
+    <color name="ios_input">@color/gray_50</color>
+
+    <color name="text_primary">@color/gray_900</color>
+    <color name="text_secondary">@color/gray_600</color>
+    <color name="text_muted">@color/gray_400</color>
+    <color name="online_status">@color/green_online</color>
+    <color name="accent">@color/purple_main</color>
+
+    <color name="bg_light_card">@color/white</color>
+    <color name="input_inactive_bg">@color/gray_50</color>
+    <color name="text_dark">@color/gray_800</color>
+    <color name="text_hint">@color/gray_400</color>
+    <color name="primary_purple">@color/purple_main</color>
+    <color name="primary_purple_light">@color/purple_light</color>
+
+    <color name="chat_bg_dark">@color/black</color>
+    <color name="chat_header_bg">@color/dark_gray_100</color>
+    <color name="chat_input_bg">@color/dark_gray_200</color>
+    <color name="chat_bubble_received">@color/dark_gray_300</color>
+    <color name="chat_bubble_sent">@color/purple_main</color>
+    <color name="chat_text_white">@color/white</color>
+    <color name="chat_text_gray">@color/gray_500</color>
+    <color name="chat_divider">@color/white_alpha_10</color>
+
+    <color name="bg_app_dark">#0F0F11</color>
+
+    <color name="input_bg_dark">#1C1C1E</color>
+    <color name="input_stroke_dark">#2C2C2E</color>
+
+    <color name="text_link">#5E5CE6</color>
+
+    <color name="text_secondary_ios">#8E8E93</color>
+
+    <color name="glass_card_bg_day">#CCFFFFFF</color> <color name="glass_card_bg_night">#CC1E1E1E</color> <color name="glass_border">#4D7B61FF</color> <color name="bubble_color">#407B61FF</color> </resources>

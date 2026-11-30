@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.Rectangle?>
+
+<StackPane fx:id="rootPane" style="-fx-background-color: rgba(0, 0, 0, 0.7);" stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/styles_themes.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="edu.linkup.controller.BackgroundController">
+
+    <HBox fx:id="modalContent" alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="550.0" prefWidth="850.0" styleClass="modal-card-large">
+
+        <VBox prefWidth="380.0" spacing="25.0" style="-fx-padding: 30 30 30 40;">
+            <VBox spacing="5.0">
+                <Label styleClass="header-title" text="Фон чату" />
+                <Label styleClass="header-subtitle" text="Налаштування шпалер та розмиття" />
+            </VBox>
+
+            <VBox spacing="10">
+                <Label text="Базові кольори та сток" styleClass="section-label" style="-fx-font-size: 11px;" />
+                <HBox alignment="CENTER_LEFT">
+                    <VBox styleClass="color-palette-card" alignment="CENTER" maxWidth="240" minHeight="60">
+                        <FlowPane fx:id="colorBgsGrid" alignment="CENTER" hgap="15" vgap="15" prefWidth="220" prefWrapLength="220" style="-fx-padding: 15;" />
+                    </VBox>
+                </HBox>
+            </VBox>
+
+            <VBox spacing="10">
+                <Label text="Власні шпалери" styleClass="section-label" style="-fx-font-size: 11px;" />
+                <HBox alignment="CENTER_LEFT">
+                    <VBox styleClass="color-palette-card" alignment="TOP_LEFT" maxWidth="300" minHeight="90">
+                        <FlowPane fx:id="imageBgsGrid" alignment="TOP_LEFT" hgap="12" vgap="12" prefWidth="280" prefWrapLength="280" style="-fx-padding: 15;" />
+                    </VBox>
+                </HBox>
+            </VBox>
+
+            <HBox spacing="15" alignment="CENTER_LEFT">
+                <Button onAction="#onClose" text="Скасувати" styleClass="modal-btn-secondary" />
+                <Button onAction="#onUploadNewImage" text="+ Завантажити" styleClass="modal-btn-secondary" />
+                <Pane HBox.hgrow="ALWAYS" />
+                <Button onAction="#onApply" text="Зберегти" styleClass="modal-btn-primary" />
+            </HBox>
+        </VBox>
+
+        <VBox alignment="CENTER" HBox.hgrow="ALWAYS" style="-fx-background-color: -fx-bg-secondary; -fx-padding: 30;">
+            <Label style="-fx-text-fill: -fx-text-secondary; -fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 0 0 10 0;" text="Живий попередній перегляд" />
+
+            <HBox styleClass="preview-container" maxWidth="340" minWidth="340" prefWidth="340" maxHeight="350" minHeight="350" prefHeight="350">
+
+                <VBox prefWidth="60.0" style="-fx-background-color: derive(-fx-bg-secondary, -10%); -fx-padding: 10;" spacing="8" alignment="TOP_CENTER">
+                    <Circle radius="15" style="-fx-fill: -fx-accent;" />
+                    <Rectangle width="30" height="4" arcWidth="2" arcHeight="2" style="-fx-fill: #4b4e53;" />
+                    <Rectangle width="30" height="4" arcWidth="2" arcHeight="2" style="-fx-fill: #4b4e53;" />
+                </VBox>
+
+                <StackPane HBox.hgrow="ALWAYS" maxWidth="280">
+                    <Pane fx:id="previewPane" style="-fx-background-size: cover; -fx-background-position: center;" />
+
+                    <VBox style="-fx-background-color: transparent;">
+                        <HBox alignment="CENTER_LEFT" prefHeight="40.0" spacing="10.0" style="-fx-border-color: transparent transparent rgba(255,255,255,0.1) transparent; -fx-padding: 0 15; -fx-background-color: rgba(0,0,0,0.2);">
+                            <Circle radius="8" style="-fx-fill: #ffffff;" />
+                            <Rectangle width="80" height="6" arcWidth="3" arcHeight="3" style="-fx-fill: #ffffff;" />
+                        </HBox>
+
+                        <VBox spacing="15.0" VBox.vgrow="ALWAYS" style="-fx-padding: 20;">
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Circle radius="14" style="-fx-fill: #99aab5;" />
+                                <VBox styleClass="chat-bubble-incoming" style="-fx-background-color: rgba(255,255,255,0.9);">
+                                    <Label text="Чудовий фон вийшов!" style="-fx-text-fill: black; -fx-font-size: 11px;"/>
+                                </VBox>
+                            </HBox>
+
+                            <HBox alignment="CENTER_RIGHT">
+                                <VBox styleClass="chat-bubble-outgoing" style="-fx-background-color: -fx-accent;">
+                                    <Label text="Так, і розмиття працює!" style="-fx-text-fill: white; -fx-font-size: 11px;"/>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+
+                        <HBox style="-fx-padding: 10 15 15 15;">
+                            <HBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" style="-fx-background-color: rgba(255,255,255,0.9); -fx-background-radius: 20; -fx-padding: 0 15;" prefHeight="30">
+                                <Label text="Напишіть повідомлення…" style="-fx-text-fill: #72767d; -fx-font-size: 11px;" />
+                            </HBox>
+                        </HBox>
+                    </VBox>
+                </StackPane>
+            </HBox>
+        </VBox>
+    </HBox>
+</StackPane>

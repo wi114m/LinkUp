@@ -1,0 +1,146 @@
+/* styles_privacy.css */
+
+/* Імпортуємо змінні теми, щоб кольори змінювалися автоматично */
+@import "theme.css";
+
+.root {
+    -fx-background-color: transparent;
+}
+
+/* --- МОДАЛЬНЕ ВІКНО (КАРТКА) --- */
+.modal-card {
+    /* Ефект матового скла */
+    -fx-background-color: -fx-bg-glass-heavy;
+    -fx-background-radius: 20;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1px;
+    -fx-border-radius: 20;
+
+    /* Тінь для відділення від фону */
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 40, 0, 0, 15);
+}
+
+.modal-header {
+    /* Лінія тільки знизу */
+    -fx-border-color: transparent transparent -fx-divider-color transparent;
+    -fx-border-width: 1px;
+    -fx-padding: 20 25;
+}
+
+.modal-title {
+    -fx-font-family: "Orbitron"; /* Або твій основний шрифт */
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* --- ЕЛЕМЕНТИ СПИСКУ --- */
+.settings-section-header {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 15 0 8 5;
+    -fx-opacity: 0.9;
+}
+
+.setting-row {
+    -fx-background-color: -fx-bg-secondary; /* Трохи відрізняється від фону картки */
+    -fx-background-radius: 12;
+    -fx-padding: 12 15;
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+    -fx-transition: all 0.2s;
+}
+
+.setting-row:hover {
+    -fx-border-color: -fx-accent-glow;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 5, 0, 0, 2);
+}
+
+.setting-label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.setting-desc {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* --- 🔥 TOGGLE SWITCH (iOS Style) 🔥 --- */
+.toggle-switch {
+    -fx-cursor: hand;
+}
+
+/* Коробочка (фон перемикача) */
+.toggle-switch .box {
+    -fx-background-color: -fx-text-muted; /* Сірий коли вимкнено */
+    -fx-background-radius: 20;
+    -fx-pref-width: 44px;
+    -fx-pref-height: 24px;
+    -fx-padding: 2;
+    -fx-alignment: CENTER_LEFT; /* Кружечок зліва */
+    -fx-transition: all 0.3s;
+}
+
+/* Стан "Увімкнено" */
+.toggle-switch:selected .box {
+    -fx-background-color: -fx-accent; /* Акцентний колір */
+    -fx-alignment: CENTER_RIGHT; /* Кружечок справа */
+}
+
+/* Кружечок (Mark) */
+.toggle-switch .mark {
+    -fx-background-color: white;
+    -fx-shape: "M 0 0 h 10 v 10 h -10 Z"; /* Просто коло */
+    -fx-scale-shape: false;
+    -fx-pref-width: 20px;
+    -fx-pref-height: 20px;
+    -fx-background-radius: 50%;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 3, 0, 0, 1);
+    -fx-padding: 0; /* Прибираємо дефолтну галочку JavaFX */
+}
+
+/* --- СПИСОК ПРИСТРОЇВ --- */
+.device-item, .device-item-active {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 12;
+    -fx-padding: 10;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-width: 1;
+}
+
+.device-item-active {
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 5, 0, 0, 0);
+}
+
+.icon-button-danger {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-padding: 6;
+    -fx-background-radius: 50;
+}
+.icon-button-danger:hover {
+    -fx-background-color: rgba(255, 107, 107, 0.15);
+}
+
+/* --- СКРОЛБАР (Мінімалізм) --- */
+.scroll-pane { -fx-background-color: transparent; }
+.scroll-pane .viewport { -fx-background-color: transparent; }
+
+.scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 10;
+}
+.scroll-bar:vertical .thumb {
+    -fx-background-color: -fx-divider-color;
+    -fx-background-radius: 5;
+}
+.scroll-bar:vertical .thumb:hover {
+    -fx-background-color: -fx-text-muted;
+}
+.increment-button, .decrement-button {
+    -fx-padding: 0; -fx-pref-height: 0; -fx-opacity: 0;
+}

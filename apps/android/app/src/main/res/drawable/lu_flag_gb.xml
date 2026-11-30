@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Прапор Великої Британії (Union Jack), для англійської мови -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp" android:height="21dp" android:viewportWidth="60" android:viewportHeight="30">
+    <path android:fillColor="#012169" android:pathData="M0,0h60v30h-60z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:pathData="M0,0L60,30M60,0L0,30" />
+    <group>
+        <clip-path android:pathData="M30,15h30v15zM30,15v15h-30zM30,15h-30v-15zM30,15v-15h30z" />
+        <path android:strokeColor="#C8102E" android:strokeWidth="4" android:pathData="M0,0L60,30M60,0L0,30" />
+    </group>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="10" android:pathData="M30,0v30M0,15h60" />
+    <path android:strokeColor="#C8102E" android:strokeWidth="6" android:pathData="M30,0v30M0,15h60" />
+</vector>

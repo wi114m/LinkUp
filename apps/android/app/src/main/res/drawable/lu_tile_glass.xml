@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Бенто: скляна плитка -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?attr/luAccentA1F">
+    <item>
+        <layer-list>
+            <item><shape android:shape="rectangle"><solid android:color="@color/lu_card" /><corners android:radius="24dp" /></shape></item>
+            <item><shape android:shape="rectangle"><stroke android:width="1dp" android:color="@color/lu_card_edge" /><corners android:radius="24dp" /></shape></item>
+        </layer-list>
+    </item>
+</ripple>

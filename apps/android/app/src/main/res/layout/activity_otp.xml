@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Код з пошти: шторка входу, розгорнута на весь екран. Перший кадр збігається з останнім кадром анімації входу. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/otpRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <include layout="@layout/view_lu_background" />
+
+    <!-- Шторка на весь екран (верхній відступ під статус-бар ставить OtpActivity) -->
+    <FrameLayout
+        android:id="@+id/otpSheet"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="40dp"
+        android:background="@drawable/lu_sheet_top"
+        android:elevation="16dp"
+        android:outlineAmbientShadowColor="?attr/luAccent"
+        android:outlineSpotShadowColor="?attr/luAccent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:layout_width="38dp"
+            android:layout_height="4dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/lu_sheet_handle" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/otpContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingTop="22dp"
+                android:paddingBottom="24dp">
+
+                <ImageView
+                    android:id="@+id/btnBack"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/lu_btn_glass_square"
+                    android:contentDescription="@string/lu_t_429"
+                    android:padding="10dp"
+                    android:src="@drawable/lu_ic_back" />
+
+                <FrameLayout
+                    android:id="@+id/otpIcon"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="28dp"
+                    android:background="@drawable/lu_tf_chip"
+                    android:elevation="10dp"
+                    android:outlineSpotShadowColor="?attr/luAccent">
+
+                    <ImageView
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/lu_ic_mark_email" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/textTitleOtp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="22dp"
+                    android:fontFamily="@font/onest_extrabold"
+                    android:text="@string/lu_t_455"
+                    android:textColor="@color/lu_text_primary"
+                    android:textSize="26sp" />
+
+                <TextView
+                    android:id="@+id/textOtpSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/lu_t_456"
+                    android:textColor="@color/lu_text_secondary"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/otpCells"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="30dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <EditText android:id="@+id/otp1" style="@style/OtpEditText" />
+                    <Space android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                    <EditText android:id="@+id/otp2" style="@style/OtpEditText" />
+                    <Space android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                    <EditText android:id="@+id/otp3" style="@style/OtpEditText" />
+                    <Space android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.6" />
+                    <EditText android:id="@+id/otp4" style="@style/OtpEditText" />
+                    <Space android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                    <EditText android:id="@+id/otp5" style="@style/OtpEditText" />
+                    <Space android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+                    <EditText android:id="@+id/otp6" style="@style/OtpEditText" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/btnVerifyContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="28dp">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnVerify"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/lu_btn_cta"
+                        android:elevation="6dp"
+                        android:fontFamily="@font/onest_bold"
+                        android:outlineSpotShadowColor="?attr/luAccent"
+                        android:stateListAnimator="@null"
+                        android:text="@string/lu_t_93"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15.5sp" />
+
+                    <ProgressBar
+                        android:id="@+id/verifyProgressBar"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:elevation="8dp"
+                        android:indeterminateTint="#FFFFFF"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/resendRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="10dp">
+
+                    <TextView
+                        android:id="@+id/textResendTimer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="@string/lu_t_457"
+                        android:textColor="@color/lu_text_hint"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btnResend"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:fontFamily="@font/onest_bold"
+                        android:padding="8dp"
+                        android:text="@string/lu_t_458"
+                        android:textColor="?attr/luAccent"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

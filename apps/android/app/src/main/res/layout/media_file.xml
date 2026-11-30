@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Файл: значок з розширенням, назва, підказка -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/fileCard"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minWidth="200dp"
+    android:orientation="horizontal"
+    android:paddingTop="2dp">
+
+    <FrameLayout
+        android:id="@+id/fileIconTile"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:background="@drawable/lu_media_tile_light">
+
+        <ImageView
+            android:id="@+id/fileIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="5dp"
+            android:src="@drawable/lu_ic_file" />
+
+        <TextView
+            android:id="@+id/fileExt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="@font/onest_extrabold"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="9sp"
+            tools:text="PDF" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/fileName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:fontFamily="@font/onest_bold"
+            android:maxWidth="190dp"
+            android:maxLines="2"
+            android:textSize="14sp"
+            tools:text="Звіт_жовтень.pdf" />
+
+        <TextView
+            android:id="@+id/fileHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/lu_t_464"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

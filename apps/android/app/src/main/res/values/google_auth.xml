@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Web Client ID з Google Cloud Console (APIs & Services → Credentials → OAuth client "Web application").
+         Порожньо — кнопка "Продовжити з Google" схована. Це не секрет, його можна тримати в коді. -->
+    <string name="google_web_client_id" translatable="false">704958241441-an8rgg0bpsn5150etp1ecu9ugt0qdgki.apps.googleusercontent.com</string>
+</resources>

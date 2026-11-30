@@ -1,0 +1,51 @@
+/* Примусове вікно оновлення (окрема сцена — власні кольори) */
+.upd-card {
+    -fx-background-color: linear-gradient(to bottom, #232542, #1a1b30);
+    -fx-background-radius: 22;
+    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-radius: 22;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 36, 0.05, 0, 12);
+}
+.upd-icon {
+    -fx-background-color: linear-gradient(to bottom right, #a29bfe, #6c5ce7);
+    -fx-background-radius: 100;
+    -fx-min-width: 64; -fx-min-height: 64; -fx-max-width: 64; -fx-max-height: 64;
+    -fx-effect: dropshadow(gaussian, rgba(108, 92, 231, 0.55), 22, 0.1, 0, 4);
+}
+.upd-icon-svg { -fx-fill: white; }
+.upd-title { -fx-text-fill: white; -fx-font-size: 21px; -fx-font-weight: bold; }
+.upd-version { -fx-text-fill: #a29bfe; -fx-font-size: 13.5px; -fx-font-weight: bold; }
+.upd-reason { -fx-text-fill: #c8cce0; -fx-font-size: 12.5px; }
+.upd-notes-box {
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-background-radius: 16;
+    -fx-padding: 12 12 10 14;
+}
+.upd-caption { -fx-text-fill: #8f94b3; -fx-font-size: 12.5px; -fx-font-weight: 600; }
+.upd-scroll, .upd-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.upd-scroll { -fx-padding: 0; }
+.upd-scroll .scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 6; }
+.upd-scroll .scroll-bar .thumb { -fx-background-color: rgba(255, 255, 255, 0.2); -fx-background-radius: 3; }
+.upd-scroll .increment-button, .upd-scroll .decrement-button { -fx-padding: 0; -fx-shape: ""; }
+.upd-note-version { -fx-text-fill: white; -fx-font-size: 12.5px; -fx-font-weight: bold; }
+.upd-note-text { -fx-text-fill: #c8cce0; -fx-font-size: 12px; }
+.upd-progress { -fx-accent: #6c5ce7; -fx-pref-height: 8; }
+.upd-progress > .track { -fx-background-color: rgba(255, 255, 255, 0.1); -fx-background-radius: 4; }
+.upd-progress > .bar { -fx-background-color: linear-gradient(to right, #6c5ce7, #00cec9); -fx-background-radius: 4; -fx-background-insets: 0; }
+.upd-status { -fx-text-fill: #c8cce0; -fx-font-size: 12px; }
+.upd-status-error { -fx-text-fill: #ff7675; }
+.upd-primary {
+    -fx-background-color: linear-gradient(to right, #6c5ce7, #8e7cf3);
+    -fx-background-radius: 100;
+    -fx-text-fill: white; -fx-font-size: 13.5px; -fx-font-weight: bold;
+    -fx-padding: 10 22; -fx-cursor: hand;
+}
+.upd-primary:hover { -fx-background-color: linear-gradient(to right, #7a6bf0, #9b8cf7); }
+.upd-primary:disabled { -fx-opacity: 0.6; }
+.upd-ghost {
+    -fx-background-color: transparent;
+    -fx-background-radius: 100;
+    -fx-text-fill: #ff9f9e; -fx-font-size: 13.5px; -fx-font-weight: bold;
+    -fx-padding: 10 18; -fx-cursor: hand;
+}
+.upd-ghost:hover { -fx-background-color: rgba(255, 118, 117, 0.12); }

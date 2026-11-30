@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Попередній екран відходить углиб (на третину) і трохи темнішає -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/lu_ios" android:shareInterpolator="true">
+    <translate android:duration="360" android:fromXDelta="0%" android:toXDelta="-30%" />
+    <alpha android:duration="360" android:fromAlpha="1" android:toAlpha="0.7" />
+</set>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Прапор Португалії: зелена й червона частини 2:3, на межі — армілярна сфера і щит (спрощено) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp" android:height="21dp" android:viewportWidth="30" android:viewportHeight="20">
+    <path android:fillColor="#006600" android:pathData="M0,0h12v20h-12z" />
+    <path android:fillColor="#FF0000" android:pathData="M12,0h18v20h-18z" />
+    <path android:strokeColor="#FFE900" android:strokeWidth="1.1"
+        android:pathData="M12,5.2a4.8,4.8 0,1 1,0 9.6a4.8,4.8 0,1 1,0 -9.6z" />
+    <path android:strokeColor="#FFE900" android:strokeWidth="0.7" android:pathData="M7.3,10h9.4M12,5.2v9.6" />
+    <path android:fillColor="#FFFFFF" android:strokeColor="#FF0000" android:strokeWidth="0.5"
+        android:pathData="M9.9,7.4h4.2v3.4c0,1.4 -1,2.3 -2.1,2.6c-1.1,-0.3 -2.1,-1.2 -2.1,-2.6z" />
+    <path android:fillColor="#003399" android:pathData="M11.5,8.4h1v1h-1zM10.6,9.7h1v1h-1zM12.4,9.7h1v1h-1zM11.5,11h1v1h-1z" />
+</vector>

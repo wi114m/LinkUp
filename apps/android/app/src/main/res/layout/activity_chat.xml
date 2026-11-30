@@ -1,0 +1,795 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Чат: фон з дудлами, скляна шапка зверху, повідомлення "під склом", капсула вводу + кругла кнопка відправки. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/chatRootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false">
+
+    <include layout="@layout/view_lu_background" />
+
+    <ImageView
+        android:id="@+id/blob1"
+        android:visibility="gone"
+        android:layout_width="420dp"
+        android:layout_height="420dp"
+        android:src="@drawable/lu_blob_lilac"
+        android:translationX="120dp"
+        android:translationY="-120dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/blob2"
+        android:visibility="gone"
+        android:layout_width="460dp"
+        android:layout_height="460dp"
+        android:src="@drawable/lu_blob_blue"
+        android:translationX="-160dp"
+        android:translationY="160dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/chatContentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false">
+
+        <!-- Повідомлення (відступи під шапку й поле вводу ставляться з коду) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/messagesRecyclerView"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingTop="110dp"
+            android:paddingBottom="90dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Скелетон першого завантаження -->
+        <LinearLayout
+            android:id="@+id/skeletonLayout"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:gravity="bottom"
+            android:orientation="vertical"
+            android:paddingBottom="96dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <include layout="@layout/item_message_skeleton" />
+            <include layout="@layout/item_message_skeleton" />
+            <include layout="@layout/item_message_skeleton" />
+        </LinearLayout>
+
+        <!-- Порожній чат -->
+        <LinearLayout
+            android:id="@+id/chatEmptyState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/lu_glass_card"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="28dp"
+            android:paddingVertical="22dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/chatEmptyEmoji"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="👋"
+                android:textSize="40sp" />
+
+            <TextView
+                android:id="@+id/chatEmptyTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/onest_extrabold"
+                android:text="@string/lu_t_145"
+                android:textColor="@color/lu_text_primary"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/chatEmptySubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="@string/lu_t_146"
+                android:textColor="@color/lu_text_secondary"
+                android:textSize="13.5sp" />
+        </LinearLayout>
+
+        <!-- ── Шапка ── -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/chatHeaderLayout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/lu_chat_header_bg"
+            android:elevation="10dp"
+            android:outlineAmbientShadowColor="?attr/luAccentA40"
+            android:outlineSpotShadowColor="?attr/luAccentA40"
+            android:paddingStart="10dp"
+            android:paddingTop="40dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ImageView
+                android:id="@+id/btnBack"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/lu_btn_round_icon"
+                android:contentDescription="@string/lu_t_429"
+                android:padding="10dp"
+                android:src="@drawable/lu_ic_back"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <FrameLayout
+                android:id="@+id/avatarWrapper"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="10dp"
+                android:clipChildren="false"
+                app:layout_constraintBottom_toBottomOf="@+id/btnBack"
+                app:layout_constraintStart_toEndOf="@+id/btnBack"
+                app:layout_constraintTop_toTopOf="@+id/btnBack">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/chatHeaderAvatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/lu_avatar_placeholder"
+                    android:transitionName="avatarTransition"
+                    app:shapeAppearanceOverlay="@style/CircleImageView" />
+
+                <TextView
+                    android:id="@+id/chatHeaderLetter"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fontFamily="@font/onest_bold"
+                    android:gravity="center"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp"
+                    android:visibility="gone" />
+
+                <View
+                    android:id="@+id/chatStatusDotContainer"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/lu_dot_online"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/chatHeaderTitleBlock"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:background="?attr/selectableItemBackground"
+                android:orientation="vertical"
+                app:layout_constraintBottom_toBottomOf="@+id/avatarWrapper"
+                app:layout_constraintEnd_toStartOf="@+id/chatCallButtons"
+                app:layout_constraintStart_toEndOf="@+id/avatarWrapper"
+                app:layout_constraintTop_toTopOf="@+id/avatarWrapper">
+
+                <TextView
+                    android:id="@+id/chatHeaderName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/onest_extrabold"
+                    android:maxLines="1"
+                    android:textColor="@color/lu_text_primary"
+                    android:textSize="17sp"
+                    tools:text="Олександр" />
+
+                <TextView
+                    android:id="@+id/chatHeaderSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/lu_text_hint"
+                    android:textSize="12.5sp"
+                    tools:text="у мережі" />
+            </LinearLayout>
+        
+            <!-- Дзвінки (лише в особистих чатах) -->
+            <LinearLayout
+                android:id="@+id/chatCallButtons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                app:layout_constraintBottom_toBottomOf="@+id/avatarWrapper"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@+id/avatarWrapper">
+
+                <ImageView
+                    android:id="@+id/btnVoiceCall"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Voice call"
+                    android:padding="9dp"
+                    android:src="@drawable/lu_ic_phone"
+                    app:tint="?attr/luAccent" />
+
+                <ImageView
+                    android:id="@+id/btnVideoCall"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Video call"
+                    android:padding="8dp"
+                    android:src="@drawable/lu_ic_videocam"
+                    app:tint="?attr/luAccent" />
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- ── Панель редагування над полем вводу ── -->
+        <LinearLayout
+            android:id="@+id/editPreviewLayout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/lu_edit_preview"
+            android:elevation="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingVertical="10dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@+id/chatInputContainer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <View
+                android:layout_width="3dp"
+                android:layout_height="34dp"
+                android:background="@drawable/lu_accent_bar" />
+
+            <ImageView
+                android:id="@+id/editPreviewIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="10dp"
+                android:src="@drawable/lu_ic_pencil"
+                app:tint="?attr/luAccent" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/onest_bold"
+                    android:text="@string/lu_t_430"
+                    android:textColor="?attr/luAccent"
+                    android:textSize="12.5sp" />
+
+                <TextView
+                    android:id="@+id/tvEditPreviewText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/lu_text_primary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/btnCancelEdit"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/lu_t_89"
+                android:padding="7dp"
+                android:src="@drawable/lu_ic_close_dark" />
+        </LinearLayout>
+
+        <!-- Кнопка "вниз" -->
+        <ImageView
+            android:id="@+id/btnScrollDown"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="10dp"
+            android:alpha="0"
+            android:background="@drawable/lu_scroll_down_btn"
+            android:contentDescription="@string/lu_t_431"
+            android:elevation="6dp"
+            android:padding="10dp"
+            android:src="@drawable/lu_ic_arrow_down"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@+id/editPreviewLayout"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+        <!-- ── Поле вводу: капсула + кругла кнопка ── -->
+        <LinearLayout
+            android:id="@+id/chatInputContainer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="bottom"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="12dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <LinearLayout
+                android:id="@+id/inputCapsule"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/lu_input_capsule"
+                android:elevation="6dp"
+                android:gravity="bottom"
+                android:minHeight="50dp"
+                android:orientation="horizontal"
+                android:outlineAmbientShadowColor="?attr/luAccentA40"
+                android:outlineSpotShadowColor="?attr/luAccentA40"
+                android:paddingHorizontal="4dp">
+
+                <ImageView
+                    android:id="@+id/btnAttach"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginBottom="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/lu_t_432"
+                    android:padding="10dp"
+                    android:src="@drawable/lu_ic_attach" />
+
+                <EditText
+                    android:id="@+id/inputMessage"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/lu_t_71"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLines="6"
+                    android:minHeight="50dp"
+                    android:paddingStart="2dp"
+                    android:paddingTop="13dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="13dp"
+                    android:textColor="@color/lu_text_primary"
+                    android:textColorHint="@color/lu_text_hint"
+                    android:textSize="15.5sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/btnSend"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/lu_send_btn"
+                android:contentDescription="@string/lu_t_433"
+                android:elevation="8dp"
+                android:outlineAmbientShadowColor="?attr/luAccent"
+                android:outlineSpotShadowColor="?attr/luAccent"
+                android:paddingStart="15dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="13dp"
+                android:src="@drawable/lu_ic_send" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- ── Контекстне меню повідомлення ── -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/messageContextMenuOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="24dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:id="@+id/contextMenuDimBackground"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0"
+            android:background="#4D1B2140" />
+
+        <FrameLayout
+            android:id="@+id/clonedMessageContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <LinearLayout
+            android:id="@+id/contextMenuPanel"
+            android:layout_width="220dp"
+            android:layout_height="wrap_content"
+            android:alpha="0"
+            android:background="@drawable/lu_glass_menu"
+            android:elevation="12dp"
+            android:orientation="vertical"
+            android:paddingVertical="6dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/actionSave"
+                style="@style/LuMenuItem"
+                android:drawableStart="@drawable/lu_ic_download"
+                android:text="@string/lu_t_434"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/actionCopy"
+                style="@style/LuMenuItem"
+                android:drawableStart="@drawable/lu_ic_copy"
+                android:text="@string/lu_t_435" />
+
+            <View
+                android:id="@+id/divider1"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="16dp"
+                android:background="@color/lu_k_14" />
+
+            <TextView
+                android:id="@+id/actionEdit"
+                style="@style/LuMenuItem"
+                android:drawableStart="@drawable/lu_ic_pencil"
+                android:text="@string/lu_t_436" />
+
+            <View
+                android:id="@+id/divider2"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="16dp"
+                android:background="@color/lu_k_14" />
+
+            <TextView
+                android:id="@+id/actionDelete"
+                style="@style/LuMenuItem"
+                android:drawableStart="@drawable/lu_ic_delete"
+                android:text="@string/lu_t_437"
+                android:textColor="@color/lu_error" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- ── Профіль співрозмовника ── -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/userProfileOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="30dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:id="@+id/profileDimBackground"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:alpha="0"
+            android:background="#B31B2140" />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/profileExpandedAvatar"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginHorizontal="32dp"
+            android:scaleType="centerCrop"
+            app:layout_constraintBottom_toTopOf="@+id/profileInfoPanel"
+            app:layout_constraintDimensionRatio="1:1"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_chainStyle="packed"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.LinkUp.RoundedSquare" />
+
+        <LinearLayout
+            android:id="@+id/profileInfoPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="32dp"
+            android:layout_marginTop="14dp"
+            android:alpha="0"
+            android:background="@drawable/lu_glass_menu"
+            android:orientation="vertical"
+            android:padding="20dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/profileExpandedAvatar">
+
+            <TextView
+                android:id="@+id/profileInfoName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/onest_extrabold"
+                android:text="@string/lu_t_130"
+                android:textColor="@color/lu_text_primary"
+                android:textSize="21sp" />
+
+            <TextView
+                android:id="@+id/profileInfoEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textColor="?attr/luAccent"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="14dp"
+                android:background="@color/lu_k_14" />
+
+            <TextView
+                style="@style/LuText.Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lu_t_438" />
+
+            <TextView
+                android:id="@+id/profileInfoAbout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/lu_t_439"
+                android:textColor="@color/lu_text_primary"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <View
+        android:id="@+id/attachmentDimBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="#661B2140"
+        android:elevation="35dp"
+        android:visibility="gone" />
+
+    <!-- ── Вкладення (шторка з галереєю) ── -->
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="40dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/attachmentMenuLayout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/lu_sheet_top"
+            app:behavior_hideable="true"
+            app:behavior_peekHeight="380dp"
+            app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+
+            <View
+                android:id="@+id/attachHandle"
+                android:layout_width="40dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/lu_sheet_handle"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <TextView
+                android:id="@+id/tvEmptyGallery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lu_t_440"
+                android:textColor="@color/lu_text_secondary"
+                android:textSize="15sp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/attachHandle" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/attachmentRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="12dp"
+                android:clipToPadding="false"
+                android:paddingHorizontal="6dp"
+                android:paddingBottom="88dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/attachHandle" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/btnSendAttachments"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="24dp"
+            android:elevation="10dp"
+            android:text="@string/lu_t_433"
+            android:textColor="@color/white"
+            android:visibility="gone"
+            app:backgroundTint="?attr/luAccent"
+            app:icon="@drawable/lu_ic_send"
+            app:iconTint="@color/white" />
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <!-- ── Відеоплеєр ── -->
+    <FrameLayout
+        android:id="@+id/videoOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#F70B0D1A"
+        android:clickable="true"
+        android:elevation="105dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <VideoView
+            android:id="@+id/videoView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+
+        <ProgressBar
+            android:id="@+id/videoLoading"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_gravity="center"
+            android:indeterminateTint="#FFFFFF" />
+
+        <ImageView
+            android:id="@+id/btnCloseVideo"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="48dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/lu_tile_icon_light"
+            android:contentDescription="@string/lu_t_441"
+            android:padding="11dp"
+            android:src="@drawable/lu_ic_close"
+            app:tint="#FFFFFF" />
+    </FrameLayout>
+
+    <!-- ── Перегляд фото / камера (лишається темним — так краще для фото) ── -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/photoPreviewOverlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#F00B0D1A"
+        android:elevation="100dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.github.chrisbanes.photoview.PhotoView
+            android:id="@+id/imgPreviewFull"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ImageView
+            android:id="@+id/btnClosePreview"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="48dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/lu_tile_icon_light"
+            android:contentDescription="@string/lu_t_441"
+            android:padding="11dp"
+            android:src="@drawable/lu_ic_close"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="#FFFFFF" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/btnSendFromPreview"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="32dp"
+            android:scaleX="0"
+            android:scaleY="0"
+            android:src="@drawable/lu_ic_send"
+            android:visibility="gone"
+            app:backgroundTint="?attr/luAccent"
+            app:borderWidth="0dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:tint="@color/white" />
+
+        <FrameLayout
+            android:id="@+id/cameraFullContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#000000"
+            android:elevation="110dp"
+            android:visibility="invisible">
+
+            <androidx.camera.view.PreviewView
+                android:id="@+id/cameraFullPreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:implementationMode="compatible" />
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/cameraControlsOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:id="@+id/btnCloseCamera"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="48dp"
+                    android:background="@drawable/lu_tile_icon_light"
+                    android:padding="11dp"
+                    android:src="@drawable/lu_ic_close"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:tint="#FFFFFF" />
+
+                <FrameLayout
+                    android:id="@+id/btnTakePhoto"
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    android:layout_marginBottom="50dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_camera_ring" />
+
+                    <View
+                        android:id="@+id/btnTakePhotoInner"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_camera_inner" />
+                </FrameLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

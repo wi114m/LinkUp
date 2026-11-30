@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Плитка дудлів 250×250 (ті самі 9 іконок і позиції, що на десктопі; чорний 15%) -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/lu_doodle_tile" android:tileMode="repeat" android:antialias="true" />

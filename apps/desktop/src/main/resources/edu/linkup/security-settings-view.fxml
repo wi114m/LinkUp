@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import edu.linkup.utils.GlassPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Конфіденційність і безпека: скляна картка зі сторінками (головна → розділи) -->
+<StackPane fx:id="rootPane" styleClass="sec-root"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.SecuritySettingsController">
+
+    <StackPane fx:id="card" maxWidth="500" prefWidth="500" minHeight="600" prefHeight="600" maxHeight="600" styleClass="sec-card">
+        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+
+        <VBox fx:id="modalContent" spacing="0" styleClass="sec-content">
+
+            <!-- Шапка -->
+            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sec-header">
+                <StackPane fx:id="btnBack" onMouseClicked="#onBack" styleClass="sec-back-btn" visible="false" managed="false">
+                    <SVGPath content="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" scaleX="0.72" scaleY="0.72" styleClass="sec-back-icon" />
+                </StackPane>
+                <StackPane fx:id="headerChip" styleClass="sec-header-chip">
+                    <SVGPath fx:id="headerIcon" scaleX="0.82" scaleY="0.82" styleClass="sec-header-icon"
+                             content="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+                </StackPane>
+                <VBox spacing="1" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblTitle" styleClass="sec-title" text="Конфіденційність і безпека" />
+                    <Label fx:id="lblSubtitle" styleClass="sec-subtitle" text="Захист акаунта та приватність" />
+                </VBox>
+                <StackPane fx:id="btnClose" onMouseClicked="#closeSettings" styleClass="sec-close-btn">
+                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                             scaleX="0.62" scaleY="0.62" styleClass="sec-close-icon" />
+                </StackPane>
+            </HBox>
+
+            <!-- Сюди підставляються сторінки -->
+            <StackPane fx:id="pageHost" styleClass="sec-page-host" VBox.vgrow="ALWAYS" />
+        </VBox>
+
+        <!-- Коротке повідомлення внизу картки -->
+        <Label fx:id="flashLabel" styleClass="sec-flash" visible="false" mouseTransparent="true" StackPane.alignment="BOTTOM_CENTER" translateY="-18" />
+    </StackPane>
+</StackPane>

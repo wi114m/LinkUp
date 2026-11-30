@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Маленька акцентна плашка під іконку в полі -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="?attr/luAccentA1F" /><corners android:radius="10dp" /></shape>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import edu.linkup.utils.GlassPane?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Сповіщення: скляна картка; зміни зберігаються одразу -->
+<StackPane fx:id="rootPane" styleClass="sec-root"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css, @styles/settings_glass.css"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.NotificationSettingsController">
+
+    <StackPane fx:id="card" maxWidth="500" prefWidth="500" minHeight="560" prefHeight="560" maxHeight="560" styleClass="sec-card">
+        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+
+        <VBox styleClass="sec-content">
+            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sec-header">
+                <StackPane styleClass="sec-header-chip">
+                    <SVGPath scaleX="0.82" scaleY="0.82" styleClass="sec-header-icon"
+                             content="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+                </StackPane>
+                <VBox spacing="1" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblTitle" styleClass="sec-title" text="Сповіщення" />
+                    <Label fx:id="lblSubtitle" styleClass="sec-subtitle" text="Як LinkUp повідомляє про нове" />
+                </VBox>
+                <StackPane onMouseClicked="#onClose" styleClass="sec-close-btn">
+                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                             scaleX="0.62" scaleY="0.62" styleClass="sec-close-icon" />
+                </StackPane>
+            </HBox>
+
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="sec-scroll" VBox.vgrow="ALWAYS">
+                <VBox fx:id="pageList" spacing="8" styleClass="sec-page" />
+            </ScrollPane>
+        </VBox>
+
+        <Label fx:id="flashLabel" styleClass="sec-flash" visible="false" mouseTransparent="true" StackPane.alignment="BOTTOM_CENTER" translateY="-18" />
+    </StackPane>
+</StackPane>

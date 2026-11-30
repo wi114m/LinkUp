@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.geometry.Insets?>
+
+<StackPane fx:id="rootPane" style="-fx-background-color: transparent;"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.CreateChannelController">
+
+    <padding>
+        <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
+    </padding>
+
+    <VBox fx:id="modalContent" maxHeight="-Infinity" maxWidth="-Infinity"
+          prefWidth="450.0" spacing="20.0" styleClass="modal-glass-card"
+          stylesheets="@styles/create_channel.css">
+
+        <padding>
+            <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
+        </padding>
+
+        <VBox alignment="CENTER" spacing="5.0">
+            <Label fx:id="lblTitle" styleClass="settings-main-title" text="Створити канал" />
+            <Label fx:id="lblSubtitle" styleClass="settings-main-subtitle" text="Створіть свій простір для спілкування" />
+        </VBox>
+
+        <VBox alignment="CENTER" spacing="10.0">
+            <StackPane fx:id="avatarContainer" onMouseClicked="#onSelectAvatar" style="-fx-cursor: hand;">
+                <Circle fx:id="avatarCircle" fill="#2d3436" radius="45.0" stroke="#b2bec3" strokeType="INSIDE" strokeWidth="1.5" style="-fx-stroke: -fx-divider-color;" />
+                <Label fx:id="lblAvatarIcon" style="-fx-font-size: 28px;" text="📷" textFill="#b2bec3" />
+            </StackPane>
+            <Label fx:id="lblAvatarHint" styleClass="settings-item-desc" text="Натисніть, щоб обрати фото" />
+        </VBox>
+
+        <VBox spacing="8.0">
+            <Label fx:id="lblNameTitle" styleClass="settings-item-title" text="Назва каналу *" />
+            <TextField fx:id="txtChannelName" prefHeight="40.0" styleClass="modern-text-field" />
+            <Label fx:id="lblError" styleClass="error-label" text="Помилка" visible="false" />
+        </VBox>
+
+        <VBox spacing="8.0">
+            <Label fx:id="lblDescTitle" styleClass="settings-item-title" text="Опис (необов'язково)" />
+            <TextArea fx:id="txtChannelDesc" prefHeight="80.0" prefRowCount="3" styleClass="modern-text-area" wrapText="true" />
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS" />
+
+        <HBox alignment="CENTER_RIGHT" spacing="15.0">
+            <Button fx:id="btnCancel" mnemonicParsing="false" onAction="#onCancel" styleClass="modal-btn-secondary" text="Скасувати" />
+            <Button fx:id="btnCreate" mnemonicParsing="false" onAction="#onCreate" styleClass="modal-btn-primary" text="Створити" />
+        </HBox>
+    </VBox>
+</StackPane>

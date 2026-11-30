@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Типографіка й компоненти (аналоги .auth-title, .auth-capsule, .auth-primary-btn з десктопа) -->
+<resources>
+    <style name="LuText.Logo" parent="">
+        <item name="android:fontFamily">@font/onest_extrabold</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/lu_text_primary</item>
+    </style>
+
+    <style name="LuText.Title" parent="">
+        <item name="android:fontFamily">@font/onest_extrabold</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textColor">@color/lu_text_primary</item>
+    </style>
+
+    <style name="LuText.Subtitle" parent="">
+        <item name="android:fontFamily">@font/onest_regular</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+        <item name="android:textColor">@color/lu_text_secondary</item>
+    </style>
+
+    <!-- .search-section-title: Orbitron 10px, акцентний -->
+    <style name="LuText.Section" parent="">
+        <item name="android:fontFamily">@font/orbitron_bold</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">?attr/luAccentSection</item>
+    </style>
+
+    <style name="LuCapsuleInput" parent="">
+        <item name="android:layout_height">46dp</item>
+        <item name="android:background">@drawable/lu_capsule</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:textColor">@color/lu_text_primary</item>
+        <item name="android:textColorHint">@color/lu_text_hint</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="LuPrimaryButton" parent="">
+        <item name="android:background">@drawable/lu_btn_primary</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:elevation">6dp</item>
+        <item name="android:outlineSpotShadowColor">?attr/luAccent</item>
+        <item name="android:outlineAmbientShadowColor">?attr/luAccent</item>
+    </style>
+
+    <style name="LuGlassIconButton" parent="">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:background">@drawable/lu_btn_glass_square</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:tint">@color/lu_text_secondary</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <!-- Фільтр-пігулка на головному екрані -->
+    <style name="LuChip" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:background">@drawable/lu_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:textColor">@color/lu_chip_text</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- Поле вводу в налаштуваннях (фокус — акцентна рамка) -->
+    <style name="LuEditField" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">50dp</item>
+        <item name="android:background">@drawable/lu_input_field</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">@color/lu_text_primary</item>
+        <item name="android:textColorHint">@color/lu_text_hint</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Поле вводу, створене з коду (new EditText(ctx, null, 0, LuEditField.Code)): такі поля не отримують
+         системний editTextStyle, тож без цих атрибутів поле не бере фокус і в нього неможливо писати.
+         Окремий стиль — щоб не зробити редагованими TextView, що теж використовують LuEditField (дата народження). -->
+    <style name="LuEditField.Code">
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:longClickable">true</item>
+        <item name="android:cursorVisible">true</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:inputType">text</item>
+    </style>
+
+    <!-- Пункт контекстного меню (скляне меню, іконка зліва) -->
+    <style name="LuMenuItem" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:drawablePadding">14dp</item>
+        <item name="android:textColor">@color/lu_text_primary</item>
+        <item name="android:textSize">15.5sp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+</resources>

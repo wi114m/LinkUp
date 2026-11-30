@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Дизайн-токени LinkUp — «Пастельний бенто»: бузковий фон, білі картки, пастельні плитки -->
+<resources>
+    <!-- Акцент -->
+    <color name="lu_accent">#007AFF</color>
+    <color name="lu_accent_end">#3395FF</color>
+    <color name="lu_accent_soft">#1A007AFF</color>
+    <color name="lu_section">#007AFF</color>
+
+    <!-- Скло -->
+    <color name="lu_glass">#F7FFFFFF</color>
+    <color name="lu_glass_edge">#14000000</color>
+    <color name="lu_glass_item">#FFFFFFFF</color>
+    <color name="lu_bg_top">#FFFFFF</color>
+
+    <!-- Текст -->
+    <color name="lu_text_primary">#000000</color>
+    <color name="lu_text_secondary">#8E8E93</color>
+    <color name="lu_text_muted">#8E8E93</color>
+    <color name="lu_text_hint">#A2A2A7</color>
+    <color name="lu_divider">#E5E5EA</color>
+
+    <!-- Статуси -->
+    <color name="lu_online">#34C759</color>
+    <color name="lu_online_bg">#E3F7EA</color>
+    <color name="lu_online_text">#1E7B3A</color>
+    <color name="lu_error">#FF3B30</color>
+    <color name="lu_success">#34C759</color>
+
+    <!-- Поверхні, що змінюються в темній темі -->
+    <color name="lu_tile_ink">#FF1C1C1E</color>
+    <color name="lu_header_glass">#F2FFFFFF</color>
+    <!-- матове скло: тон поверх розмитого вмісту -->
+    <color name="lu_glass_bar">#CCF9F9F9</color>
+    <color name="lu_glass_field">#E6EFEFF4</color>
+    <color name="lu_bg_solid">#FFFFFFFF</color>
+    <color name="lu_brand_icon">#007AFF</color>
+    <color name="lu_card">#FFF2F2F7</color>
+    <color name="lu_card_edge">#00000000</color>
+    <color name="lu_tile_icon_bg">#99FFFFFF</color>
+    <color name="lu_tile_lilac">#EFEFFE</color>
+    <color name="lu_tile_lilac_ink">#3634A3</color>
+    <color name="lu_tile_lilac_sub">#5856D6</color>
+    <color name="lu_tile_mint">#E3F7EA</color>
+    <color name="lu_tile_mint_ink">#1E7B3A</color>
+    <color name="lu_tile_mint_sub">#248A3D</color>
+    <color name="lu_tile_peach">#FFEFE0</color>
+    <color name="lu_tile_peach_ink">#A34B00</color>
+    <color name="lu_tile_peach_sub">#C93400</color>
+    <color name="lu_tile_sky">#E6F1FF</color>
+    <color name="lu_tile_sky_ink">#0055B3</color>
+    <color name="lu_tile_sky_sub">#0071E3</color>
+    <color name="lu_bubble_in">#FFE9E9EB</color>
+    <color name="lu_bubble_in_text">#FF000000</color>
+    <color name="lu_switch_on">#FF34C759</color>
+</resources>

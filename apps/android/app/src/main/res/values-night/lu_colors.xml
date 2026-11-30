@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Темна тема (.theme-dark з десктопа) -->
+<resources>
+    <color name="lu_glass">#F21C1C1E</color>
+    <color name="lu_glass_edge">#1AFFFFFF</color>
+    <color name="lu_glass_item">#FF1C1C1E</color>
+    <color name="lu_bg_top">#000000</color>
+
+    <color name="lu_text_primary">#FFFFFF</color>
+    <color name="lu_text_secondary">#98989F</color>
+    <color name="lu_text_muted">#8D8D93</color>
+    <color name="lu_text_hint">#636366</color>
+    <color name="lu_divider">#38383A</color>
+
+    <color name="lu_online">#30D158</color>
+    <color name="lu_online_bg">#12301E</color>
+    <color name="lu_online_text">#8FE3A8</color>
+    <color name="lu_error">#FF453A</color>
+    <color name="lu_success">#30D158</color>
+
+    <color name="lu_tile_ink">#FF2C2C2E</color>
+    <color name="lu_header_glass">#E6161618</color>
+    <color name="lu_glass_bar">#B3161618</color>
+    <color name="lu_glass_field">#B32C2C2E</color>
+    <color name="lu_bg_solid">#FF000000</color>
+    <color name="lu_card">#FF1C1C1E</color>
+    <color name="lu_card_edge">#00000000</color>
+    <color name="lu_tile_icon_bg">#1FFFFFFF</color>
+    <color name="lu_tile_lilac">#1F1D3D</color>
+    <color name="lu_tile_lilac_ink">#BFBCFF</color>
+    <color name="lu_tile_lilac_sub">#9E9BFF</color>
+    <color name="lu_tile_mint">#12301E</color>
+    <color name="lu_tile_mint_ink">#8FE3A8</color>
+    <color name="lu_tile_mint_sub">#5FD07F</color>
+    <color name="lu_tile_peach">#3A2412</color>
+    <color name="lu_tile_peach_ink">#FFC08A</color>
+    <color name="lu_tile_peach_sub">#FF9F4D</color>
+    <color name="lu_tile_sky">#10263F</color>
+    <color name="lu_tile_sky_ink">#9CCBFF</color>
+    <color name="lu_tile_sky_sub">#64AFFF</color>
+    <color name="lu_bubble_in">#FF262628</color>
+    <color name="lu_bubble_in_text">#FFFFFFFF</color>
+    <color name="lu_switch_on">#FF30D158</color>
+</resources>

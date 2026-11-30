@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Картка профілю на головній сторінці налаштувань -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/heroCard"
+    android:clipChildren="false"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/lu_settings_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="18dp">
+
+    <!-- Банер (з Premium-ефектом) і аватар з рамкою -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:clipChildren="false">
+
+        <androidx.cardview.widget.CardView
+            android:id="@+id/heroBannerCard"
+            android:layout_width="match_parent"
+            android:layout_height="96dp"
+            app:cardBackgroundColor="@color/lu_g_33"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="0dp">
+
+            <ImageView
+                android:id="@+id/heroBanner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/lu_banner_placeholder" />
+
+            <com.linkup.linkupmobile.ui.custom.BannerEffectView
+                android:id="@+id/heroEffect"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </androidx.cardview.widget.CardView>
+
+        <FrameLayout
+            android:layout_width="112dp"
+            android:layout_height="112dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <View
+                android:id="@+id/heroAura"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/heroAvatar"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                android:scaleType="centerCrop"
+                android:src="@drawable/lu_avatar_placeholder"
+                android:transitionName="avatarTransition"
+                app:shapeAppearanceOverlay="@style/CircleImageView"
+                app:strokeColor="#FFFFFF"
+                app:strokeWidth="3dp" />
+
+            <TextView
+                android:id="@+id/heroLetter"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                android:fontFamily="@font/onest_bold"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="30sp"
+                android:visibility="gone" />
+
+            <com.linkup.linkupmobile.ui.custom.ProfileFrameView
+                android:id="@+id/heroFrame"
+                android:layout_width="112dp"
+                android:layout_height="112dp"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/heroName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="@font/onest_extrabold"
+        android:gravity="center"
+        android:textColor="@color/lu_text_primary"
+        android:textSize="22sp"
+        tools:text="Олег Петренко" />
+
+    <TextView
+        android:id="@+id/heroSub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:textColor="@color/lu_text_secondary"
+        android:textSize="13.5sp"
+        tools:text="~oleg · oleg@gmail.com" />
+
+    <TextView
+        android:id="@+id/heroAbout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:maxLines="3"
+        android:textColor="@color/lu_text_primary"
+        android:textSize="13.5sp"
+        android:visibility="gone"
+        tools:text="Люблю каву і Java" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/heroPremium"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/lu_chip_premium"
+            android:drawableStart="@drawable/lu_ic_crown_small"
+            android:drawablePadding="5dp"
+            android:fontFamily="@font/onest_bold"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Premium"
+            android:textColor="#FFFFFF"
+            android:textSize="12.5sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/heroEdit"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/lu_pill_soft"
+            android:fontFamily="@font/onest_bold"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="@string/lu_t_216"
+            android:textColor="?attr/luAccent"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+</LinearLayout>

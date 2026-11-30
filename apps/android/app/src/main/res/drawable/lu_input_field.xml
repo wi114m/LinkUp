@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Поле вводу на шторці. Активне (фокус) — біле з акцентною обводкою; помилка — червона обводка -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle"><solid android:color="@color/lu_g_ff" /><corners android:radius="18dp" /><stroke android:width="1.5dp" android:color="@color/lu_error" /></shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle"><solid android:color="@color/lu_g_ff" /><corners android:radius="18dp" /><stroke android:width="1.5dp" android:color="?attr/luAccent" /></shape>
+    </item>
+    <item android:state_activated="true">
+        <shape android:shape="rectangle"><solid android:color="@color/lu_g_ff" /><corners android:radius="18dp" /><stroke android:width="1.5dp" android:color="?attr/luAccent" /></shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle"><solid android:color="@color/lu_k_0a" /><corners android:radius="18dp" /><stroke android:width="1dp" android:color="@color/lu_k_0f" /></shape>
+    </item>
+</selector>

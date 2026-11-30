@@ -1,0 +1,128 @@
+/* notification_settings.css */
+
+/* Головний контейнер (картка) */
+.modal-glass-card {
+    /* Використовуємо важке скло з ThemeManager */
+    -fx-background-color: -fx-bg-glass-heavy;
+    -fx-background-radius: 20;
+
+    /* Колір бордюру тепер залежить від акценту (з невеликою прозорістю через glow) */
+    -fx-border-color: -fx-accent-glow;
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+
+    /* Колір тіні тепер береться з теми */
+    -fx-effect: dropshadow(three-pass-box, -fx-shadow-color, 20, 0, 0, 10);
+}
+
+/* Заголовки */
+.settings-main-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -fx-text-primary;
+    -fx-letter-spacing: 1.5px;
+}
+
+.settings-main-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.settings-item-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.settings-item-desc {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -fx-text-muted;
+    -fx-line-spacing: 1px;
+}
+
+/* Рядки налаштувань */
+.settings-row-item {
+    -fx-padding: 10;
+    /* Використовуємо колір розділювача для легкого підсвічування фону */
+    -fx-background-color: -fx-divider-color;
+    -fx-background-radius: 12;
+}
+
+.settings-row-item:hover {
+    /* Трохи посилюємо видимість при наведенні */
+    -fx-background-color: -fx-separator-color;
+}
+
+/* Кнопки перемикачі (Toggle) */
+.toggle-btn-on {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-pref-width: 55;
+    -fx-cursor: hand;
+}
+
+.toggle-btn-off {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-pref-width: 55;
+    -fx-cursor: hand;
+}
+
+/* Стилізація ComboBox (вибір звуку) */
+.sound-combo-box {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 10;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 10;
+    -fx-padding: 2 5;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.sound-combo-box .list-cell {
+    -fx-text-fill: -fx-text-primary;
+    -fx-background-color: -fx-bg-secondary;
+}
+
+.sound-combo-box .list-cell:hover {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+}
+
+/* Кнопка прослуховування */
+.icon-btn-small {
+    -fx-background-color: -fx-accent-glow;
+    -fx-text-fill: -fx-accent;
+    -fx-background-radius: 50;
+    -fx-min-width: 30;
+    -fx-min-height: 30;
+    -fx-cursor: hand;
+}
+
+.icon-btn-small:hover {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+}
+
+/* Кнопки дій (Save/Cancel) */
+.modal-btn-primary {
+    -fx-background-color: -fx-accent;
+    /* Текст на кнопці буде чорним у світлій темі та білим у темній (або навпаки), залежно від -fx-text-inverted */
+    -fx-text-fill: -fx-text-inverted;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 10 25;
+    -fx-cursor: hand;
+}
+
+.modal-btn-secondary {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-separator-color;
+    -fx-border-radius: 10;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 10 25;
+    -fx-cursor: hand;
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Емблема, шар 2: бульбашка з хвостиком і трьома крапками -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="140dp" android:height="140dp" android:viewportWidth="140" android:viewportHeight="140">
+    <path android:fillColor="?attr/luAccent" android:pathData="M48,88L42,108L66,92Z" />
+    <path android:fillColor="?attr/luAccent" android:pathData="M56,44L84,44A18,18 0 0,1 102,62L102,74A18,18 0 0,1 84,92L56,92A18,18 0 0,1 38,74L38,62A18,18 0 0,1 56,44Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M58,68m-4.2,0a4.2,4.2 0 1,1 8.4,0a4.2,4.2 0 1,1 -8.4,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M70,68m-4.2,0a4.2,4.2 0 1,1 8.4,0a4.2,4.2 0 1,1 -8.4,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M82,68m-4.2,0a4.2,4.2 0 1,1 8.4,0a4.2,4.2 0 1,1 -8.4,0" />
+</vector>

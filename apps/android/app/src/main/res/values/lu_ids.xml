@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ключі для View.setTag(int, Object): мають бути id застосунку, не android.R.id -->
+<resources>
+    <item name="lu_depth_radius" type="id" />
+    <!-- адреса, для якої зараз показано прев'ю посилання (LinkPreview) -->
+    <item name="lu_link_url" type="id" />
+    <item name="lu_fade_hiding" type="id" />
+    <item name="lu_safe_area" type="id" />
+    <item name="lu_decor_token" type="id" />
+    <item name="lu_reaction_icon" type="id" />
+    <item name="lu_reaction_count" type="id" />
+    <!-- PressFeedback: вимкнути пружинний натиск для view -->
+    <item name="lu_no_press" type="id" />
+    <!-- Springs: по одній пружині на властивість view -->
+    <item name="lu_spring_tx" type="id" />
+    <item name="lu_spring_ty" type="id" />
+    <item name="lu_spring_sx" type="id" />
+    <item name="lu_spring_sy" type="id" />
+    <item name="lu_spring_rot" type="id" />
+    <item name="lu_spring_alpha" type="id" />
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- .modern-search-capsule (світла тема): glass-item = чорний 4%, радіус 14 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lu_k_0a" />
+    <corners android:radius="14dp" />
+    <stroke android:width="1dp" android:color="@color/lu_k_0d" />
+</shape>

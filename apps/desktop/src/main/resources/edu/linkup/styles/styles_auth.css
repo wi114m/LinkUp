@@ -1,0 +1,359 @@
+/* =============================================================================
+   LinkUp — вікно входу. Стиль узгоджений з головним вікном (styles_main.css):
+   градієнтний фон з дудлами, острови з матовим склом (GlassPane), капсульні поля.
+   ============================================================================= */
+
+/* ── Значення за замовчуванням (до того, як ThemeManager поставить клас теми) ── */
+.root, .auth-root {
+    -fx-background-color: transparent;
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-glass-item-border: rgba(255, 255, 255, 0.08);
+    -fx-card-shadow: rgba(0, 0, 0, 0.35);
+}
+
+/* ── Змінні скла для тем (ThemeManager ставить .theme-dark / .theme-light на корінь) ── */
+.theme-light {
+    -fx-glass-tint: rgba(255, 255, 255, 0.55);
+    -fx-glass-sheen-start: rgba(255, 255, 255, 0.45);
+    -fx-glass-sheen-end: rgba(255, 255, 255, 0.06);
+    -fx-glass-edge: rgba(255, 255, 255, 0.85);
+    -fx-glass-item: rgba(255, 255, 255, 0.55);
+    -fx-glass-item-hover: rgba(255, 255, 255, 0.75);
+    -fx-glass-item-border: rgba(0, 0, 0, 0.06);
+    -fx-card-shadow: rgba(40, 50, 90, 0.18);
+}
+
+.theme-dark {
+    -fx-glass-tint: rgba(16, 20, 38, 0.55);
+    -fx-glass-sheen-start: rgba(255, 255, 255, 0.07);
+    -fx-glass-sheen-end: rgba(255, 255, 255, 0.01);
+    -fx-glass-edge: rgba(255, 255, 255, 0.10);
+    -fx-glass-item: rgba(255, 255, 255, 0.06);
+    -fx-glass-item-hover: rgba(255, 255, 255, 0.10);
+    -fx-glass-item-border: rgba(255, 255, 255, 0.08);
+    -fx-card-shadow: rgba(0, 0, 0, 0.45);
+}
+
+.auth-window {
+    -fx-background-color: transparent;
+}
+
+/* ── Шапка (як у мейні) ── */
+.auth-title-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 8 12 4 18;
+    -fx-cursor: default;
+}
+
+.title-logo { -fx-fill: -fx-accent; }
+.title-logo-shadow { -fx-fill: -fx-accent; -fx-opacity: 0.3; }
+
+.title-text {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+
+.window-control-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-min-width: 30px;
+    -fx-pref-width: 30px;
+    -fx-min-height: 26px;
+    -fx-pref-height: 26px;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.window-control-btn:hover { -fx-background-color: -fx-glass-item-hover; }
+.window-control-btn:hover .svg-path-secondary { -fx-fill: -fx-text-primary; }
+.window-close-btn:hover { -fx-background-color: #ff5f57; }
+.window-close-btn:hover .svg-path-secondary { -fx-fill: white; }
+.svg-path-secondary { -fx-fill: -fx-text-secondary; }
+
+/* ── Скляна картка ── */
+.glass-card {
+    -fx-background-color: transparent;
+    -fx-effect: dropshadow(gaussian, -fx-card-shadow, 34, 0.08, 0, 12);
+}
+
+.glass-card-content {
+    -fx-background-color: transparent;
+}
+
+.glass-tint {
+    -fx-background-color:
+            -fx-glass-tint,
+            linear-gradient(to bottom right, -fx-glass-sheen-start, -fx-glass-sheen-end);
+}
+
+.glass-border {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-glass-edge;
+    -fx-border-width: 1;
+}
+
+/* ── Типографіка ── */
+.auth-logo {
+    -fx-font-family: "Orbitron";
+    -fx-font-weight: 900;
+    -fx-font-size: 34px;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.auth-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -fx-text-primary;
+}
+
+.auth-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-secondary;
+}
+
+.auth-error {
+    -fx-font-size: 12px;
+    -fx-text-fill: #ff6b6b;
+    -fx-padding: 0 0 0 16;
+    -fx-max-width: Infinity;
+}
+
+/* ── Капсульне поле вводу ── */
+.auth-capsule {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 100;
+    -fx-border-color: -fx-glass-item-border;
+    -fx-border-radius: 100;
+    -fx-border-width: 1;
+    -fx-padding: 4 16 4 16;
+    -fx-min-height: 46px;
+    -fx-pref-height: 46px;
+}
+
+.auth-capsule:hover {
+    -fx-background-color: -fx-glass-item-hover;
+}
+
+/* Клас ставить контролер, коли поле в капсулі у фокусі */
+.auth-capsule.capsule-focused {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 12, 0, 0, 0);
+}
+
+.auth-capsule.capsule-error {
+    -fx-border-color: #ff6b6b;
+    -fx-effect: dropshadow(gaussian, rgba(255, 107, 107, 0.35), 12, 0, 0, 0);
+}
+
+.auth-capsule-locked {
+    -fx-opacity: 0.75;
+}
+
+.capsule-icon {
+    -fx-fill: -fx-text-secondary;
+}
+.auth-capsule.capsule-focused .capsule-icon {
+    -fx-fill: -fx-accent;
+}
+
+.auth-field,
+.auth-field:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-effect: null;
+    -fx-padding: 0 4;
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-muted;
+}
+
+/* ── Кнопки ── */
+.auth-primary-btn {
+    -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 25%));
+    -fx-background-radius: 100;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-min-height: 46px;
+    -fx-pref-height: 46px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 16, 0, 0, 4);
+}
+.auth-primary-btn:hover {
+    -fx-background-color: linear-gradient(to right, derive(-fx-accent, 8%), derive(-fx-accent, 32%));
+}
+.auth-primary-btn:pressed {
+    -fx-background-color: -fx-accent;
+    -fx-effect: none;
+}
+.auth-primary-btn:disabled {
+    -fx-opacity: 0.6;
+}
+
+.auth-ghost-btn {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 100;
+    -fx-border-color: -fx-glass-item-border;
+    -fx-border-radius: 100;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 18;
+    -fx-cursor: hand;
+}
+.auth-ghost-btn:hover {
+    -fx-background-color: -fx-glass-item-hover;
+    -fx-border-color: -fx-accent;
+    -fx-text-fill: -fx-accent;
+}
+
+/* ── Вхід через Google ── */
+.auth-google-btn {
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 100;
+    -fx-border-color: -fx-glass-item-border;
+    -fx-border-radius: 100;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-min-height: 46px;
+    -fx-pref-height: 46px;
+    -fx-cursor: hand;
+}
+.auth-google-btn:hover {
+    -fx-background-color: -fx-glass-item-hover;
+}
+.auth-google-btn:disabled {
+    -fx-opacity: 0.6;
+}
+.auth-or-line {
+    -fx-min-height: 1px;
+    -fx-max-height: 1px;
+    -fx-background-color: -fx-glass-item-border;
+}
+.auth-or-text {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+}
+
+.auth-link-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-padding: 4 10;
+}
+.auth-link-btn:hover {
+    -fx-text-fill: -fx-accent;
+}
+
+/* ── Чекбокс ── */
+.auth-checkbox {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+}
+.auth-checkbox .box {
+    -fx-background-color: -fx-glass-item;
+    -fx-border-color: -fx-glass-item-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-border-width: 1.5;
+    -fx-padding: 3;
+}
+.auth-checkbox:hover .box {
+    -fx-border-color: -fx-accent;
+}
+.auth-checkbox:selected .box {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+}
+.auth-checkbox .mark {
+    -fx-background-color: white;
+    -fx-shape: "M1 5.5 L3.5 8 L8 1.5";
+    -fx-scale-shape: true;
+    -fx-min-width: 10px;
+    -fx-min-height: 8px;
+    -fx-max-width: 10px;
+    -fx-max-height: 8px;
+}
+
+/* ── Аватар у реєстрації ── */
+.avatar-ring {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-accent;
+    -fx-stroke-width: 2.5;
+    -fx-stroke-type: inside;
+}
+.avatar-fill {
+    -fx-fill: -fx-glass-item;
+}
+
+/* ── Хмарний пароль (2FA) ── */
+.tf-chip {
+    -fx-background-color: linear-gradient(to bottom right, #8e7cf8, #6c5ce7);
+    -fx-background-radius: 22;
+    -fx-min-width: 64; -fx-min-height: 64; -fx-max-width: 64; -fx-max-height: 64;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 18, 0, 0, 6);
+}
+.tf-chip-icon { -fx-fill: white; }
+.tf-hint {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-accent;
+    -fx-background-color: -fx-glass-item;
+    -fx-background-radius: 100;
+    -fx-padding: 4 12;
+}
+.tf-info {
+    -fx-font-size: 12px;
+    -fx-text-fill: #00b894;
+    -fx-padding: 0 0 0 16;
+}
+
+/* ── QR ── */
+.qr-frame {
+    -fx-background-color: white;
+    -fx-background-radius: 18;
+    -fx-padding: 12;
+    -fx-max-width: 224;
+    -fx-max-height: 224;
+}
+
+/* ── Живий логотип (LinkUpEmblem) ── */
+.emblem-bubble {
+    -fx-fill: -fx-accent;
+}
+.emblem-dot {
+    -fx-fill: white;
+}
+.emblem-orbit {
+    -fx-fill: transparent;
+    -fx-stroke: derive(-fx-accent, 55%);
+}
+.emblem-satellite {
+    -fx-fill: -fx-accent;
+    -fx-stroke: derive(-fx-accent, 70%);
+    -fx-stroke-width: 1.5;
+    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0.3, 0, 0);
+}
+.emblem-trail {
+    -fx-fill: derive(-fx-accent, 40%);
+}
+.emblem-halo {
+    -fx-fill: radial-gradient(center 50% 50%, radius 50%, -fx-accent-glow 0%, transparent 100%);
+}
+.emblem-ring {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-accent;
+    -fx-stroke-width: 1.5;
+}
+.linkup-emblem {
+    -fx-cursor: hand;
+}

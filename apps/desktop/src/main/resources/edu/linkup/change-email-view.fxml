@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<StackPane fx:id="root" style="-fx-background-color: rgba(0,0,0,0.4);" stylesheets="@styles/theme.css, @styles/styles_global.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="edu.linkup.controller.ChangeEmailController">
+
+    <VBox fx:id="contentCard" alignment="CENTER" maxHeight="-Infinity" maxWidth="320" minHeight="-Infinity" spacing="10.0" styleClass="modal-glass-card">
+
+        <padding>
+            <Insets bottom="20.0" left="25.0" right="25.0" top="20.0" />
+        </padding>
+
+        <StackPane fx:id="iconContainer">
+            <Circle radius="24.0" strokeWidth="1.5" style="-fx-fill: -fx-bg-secondary; -fx-stroke: -fx-accent-light;">
+                <effect><DropShadow color="#a29bfe" radius="10" spread="0.1" /></effect>
+            </Circle>
+            <SVGPath content="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" scaleX="1.0" scaleY="1.0" style="-fx-fill: -fx-accent;" />
+        </StackPane>
+
+        <Label fx:id="lblHeader" styleClass="modal-header" text="Зміна email" />
+
+        <StackPane>
+
+            <VBox fx:id="step1Box" alignment="CENTER" spacing="8">
+                <Label fx:id="lblInstructions" styleClass="modal-text-secondary" text="Введіть нову адресу:" style="-fx-font-weight: bold;" />
+
+                <HBox alignment="CENTER" minHeight="38" maxHeight="38" styleClass="input-capsule">
+                    <TextField fx:id="newEmailField" promptText="new@email.com" styleClass="modal-field" HBox.hgrow="ALWAYS" />
+                </HBox>
+
+                <Button fx:id="sendBtn" maxWidth="Infinity" onAction="#onSendCode" styleClass="modal-btn-primary" text="Надіслати код" />
+            </VBox>
+
+            <VBox fx:id="step2Box" alignment="CENTER" opacity="0" spacing="8" translateX="80" visible="false">
+                <Label fx:id="lblCodeSent" style="-fx-text-fill: #00b894; -fx-font-weight: bold; -fx-font-size: 11px;" text="Код надіслано!" />
+
+                <HBox alignment="CENTER" minHeight="38" maxHeight="38" styleClass="input-capsule">
+                    <TextField fx:id="codeField" alignment="CENTER" promptText="000 000" styleClass="modal-field" style="-fx-font-family: 'Consolas'; -fx-font-weight: bold;" HBox.hgrow="ALWAYS" />
+                </HBox>
+
+                <Button fx:id="verifyBtn" maxWidth="Infinity" onAction="#onVerifyCode" styleClass="modal-btn-primary" text="Підтвердити" />
+            </VBox>
+
+        </StackPane>
+
+        <Button fx:id="btnCancel" onAction="#onCancel" styleClass="modal-btn-secondary" text="Скасувати" style="-fx-font-size: 10px; -fx-padding: 5 10; -fx-border-width: 0;" />
+    </VBox>
+</StackPane>

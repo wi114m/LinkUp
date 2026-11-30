@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Одна сторінка налаштувань: прокручуваний вміст на весь екран, зверху — вуаль і шапка з кнопкою "назад".
+     Вміст підʼїжджає під шапку й плавно тане (без рівного зрізу), статус-бар завжди чистий. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/pageScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/pageContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="32dp" />
+    </androidx.core.widget.NestedScrollView>
+
+    <View
+        android:id="@+id/pageScrim"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <LinearLayout
+        android:id="@+id/pageHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="40dp"
+        android:paddingBottom="8dp">
+
+        <ImageView
+            android:id="@+id/btnPageBack"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/lu_btn_round_icon"
+            android:contentDescription="@string/lu_t_429"
+            android:padding="10dp"
+            android:src="@drawable/lu_ic_back" />
+
+        <TextView
+            android:id="@+id/pageTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/onest_extrabold"
+            android:maxLines="1"
+            android:textColor="@color/lu_text_primary"
+            android:textSize="22sp"
+            tools:text="Налаштування" />
+
+        <ProgressBar
+            android:id="@+id/pageProgress"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginEnd="6dp"
+            android:indeterminateTint="?attr/luAccent"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

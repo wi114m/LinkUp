@@ -1,0 +1,683 @@
+/* =============================================================================
+   🍏 LinkUp · iOS 18 / iMessage look
+   Підключається ОСТАННІМ (після styles_main.css), тому перекриває старі правила.
+   Кольори — з ThemeManager (iOS system colors), тут лише форма, типографіка та стани.
+   Принципи: без неонових тіней і градієнтних рамок; плоскі заливки (fill) замість «скла з відблисками»;
+   акцент — один (systemBlue за замовчуванням); заокруглення 10 / 12 / 18; шрифт 13–15px.
+   ============================================================================= */
+
+.root {
+    -fx-font-family: 'Segoe UI';
+    -fx-ios-fill: rgba(118, 118, 128, 0.12);
+    -fx-ios-fill-hover: rgba(118, 118, 128, 0.20);
+    -fx-bubble-in: #e9e9eb;
+    -fx-bg-elevated: #ffffff;
+    -fx-ios-green: #34c759;
+    -fx-accent-soft: rgba(0, 122, 255, 0.14);
+}
+
+/* ── Матове скло панелей: рівна тонована поверхня, без діагонального відблиску ── */
+.theme-light {
+    -fx-glass-tint: rgba(255, 255, 255, 0.80);
+    -fx-glass-sheen-start: rgba(255, 255, 255, 0.0);
+    -fx-glass-sheen-end: rgba(255, 255, 255, 0.0);
+    -fx-glass-edge: rgba(0, 0, 0, 0.06);
+}
+.theme-dark {
+    -fx-glass-tint: rgba(28, 28, 30, 0.82);
+    -fx-glass-sheen-start: rgba(255, 255, 255, 0.0);
+    -fx-glass-sheen-end: rgba(255, 255, 255, 0.0);
+    -fx-glass-edge: rgba(255, 255, 255, 0.07);
+}
+
+.island-shadow,
+.theme-light .island-shadow {
+    -fx-background-color: -fx-bg-primary;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.07), 18, 0, 0, 4);
+}
+.theme-dark .island-shadow {
+    -fx-background-color: #0c0c0e;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 18, 0, 0, 4);
+}
+
+/* Острівці шапки й поля вводу: плоска заливка без тіней і рамок */
+.ui-island,
+.theme-light .ui-island {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-effect: null !important;
+}
+
+/* ═════════════════════════ Сайдбар ═════════════════════════ */
+
+.profile-title-text {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.profile-status-text,
+.theme-dark .profile-status-text {
+    -fx-text-fill: -fx-ios-green !important;
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+}
+.me-avatar-ring {
+    -fx-stroke: -fx-accent;
+    -fx-stroke-width: 1.5px;
+}
+.avatar-circle-glow { -fx-effect: null; }
+.status-dot-online { -fx-fill: -fx-ios-green; }
+
+/* Круглі сірі кнопки, як у навбарі iOS */
+.header-ghost-btn,
+.theme-light .header-ghost-btn {
+    -fx-background-color: -fx-ios-fill !important;
+    -fx-background-radius: 50em !important;
+    -fx-border-radius: 50em !important;
+    -fx-border-color: transparent !important;
+    -fx-min-width: 34px !important;
+    -fx-max-width: 34px !important;
+    -fx-min-height: 34px !important;
+    -fx-max-height: 34px !important;
+}
+.header-ghost-btn:hover { -fx-background-color: -fx-ios-fill-hover !important; }
+.header-ghost-btn .svg-path,
+.header-ghost-btn:hover .svg-path { -fx-fill: -fx-accent !important; }
+
+/* Пошук — UISearchBar */
+.modern-search-capsule,
+.theme-light .modern-search-capsule {
+    -fx-background-color: -fx-ios-fill !important;
+    -fx-background-radius: 10px !important;
+    -fx-border-color: transparent !important;
+    -fx-border-radius: 10px !important;
+    -fx-padding: 0 6 0 10 !important;
+    -fx-min-height: 36px;
+    -fx-pref-height: 36px;
+    -fx-max-height: 36px;
+    -fx-effect: null !important;
+}
+.modern-search-capsule:hover { -fx-background-color: -fx-ios-fill-hover !important; }
+.modern-search-capsule:focus-within,
+.theme-light .modern-search-capsule:focus-within {
+    -fx-background-color: -fx-ios-fill-hover !important;
+    -fx-border-color: transparent !important;
+    -fx-effect: null !important;
+}
+.search-icon-svg,
+.modern-search-capsule:focus-within .search-icon-svg { -fx-fill: -fx-text-secondary !important; }
+.modern-search-field {
+    -fx-font-size: 14px !important;
+    -fx-prompt-text-fill: -fx-text-secondary !important;
+}
+.search-kbd {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-opacity: 0.7;
+}
+.search-cancel-btn {
+    -fx-text-fill: -fx-accent !important;
+    -fx-font-size: 14px;
+}
+
+/* «+» — проста кругла кнопка акценту, без світіння */
+.modern-add-btn {
+    -fx-background-color: -fx-accent !important;
+    -fx-background-radius: 50em !important;
+    -fx-border-radius: 50em !important;
+    -fx-background-insets: 0 !important;
+    -fx-min-width: 36px !important;
+    -fx-max-width: 36px !important;
+    -fx-min-height: 36px !important;
+    -fx-max-height: 36px !important;
+    -fx-effect: null !important;
+}
+.modern-add-btn:hover {
+    -fx-effect: null !important;
+    -fx-opacity: 0.88;
+}
+
+/* Заголовки секцій списку («Мої чати», «Контакти») */
+.search-section-title {
+    -fx-text-fill: -fx-text-secondary !important;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 0 4 10;
+}
+
+/* ── Рядки чатів ── */
+.chat-item {
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-width: 0;
+    -fx-border-color: transparent;
+    -fx-padding: 9 10 9 10;
+}
+.chat-item:hover {
+    -fx-background-color: -fx-ios-fill;
+}
+/* Вибраний чат — як у Повідомленнях на Mac: суцільна заливка акценту, білий текст */
+.active-chat-item,
+.chat-item:pressed,
+.chat-item.active-chat-item:hover,
+.active-chat-item:hover {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-background-radius: 12;
+}
+.chat-item-name,
+.theme-light .chat-item-name {
+    -fx-text-fill: -fx-text-primary !important;
+    -fx-font-size: 14.5px;
+    -fx-font-weight: bold;
+}
+.chat-item-message,
+.theme-light .chat-item-message {
+    -fx-text-fill: -fx-text-secondary !important;
+    -fx-font-size: 13px;
+}
+.chat-item-time {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+}
+.active-chat-item .chat-item-name,
+.theme-light .active-chat-item .chat-item-name,
+.active-chat-item .chat-item-name-secret { -fx-text-fill: white !important; }
+.active-chat-item .chat-item-message,
+.theme-light .active-chat-item .chat-item-message { -fx-text-fill: rgba(255, 255, 255, 0.82) !important; }
+.active-chat-item .chat-item-time { -fx-text-fill: rgba(255, 255, 255, 0.82); }
+/* Піктограми «закріплено» / «без звуку» біля назви (класу раніше не було — заливка лишалась чорною) */
+.svg-path-muted { -fx-fill: -fx-text-secondary; }
+.svg-path-secondary { -fx-fill: -fx-text-secondary; }
+.chat-type-icon { -fx-fill: -fx-text-secondary; }
+
+.active-chat-item .svg-path-muted,
+.active-chat-item .chat-type-icon { -fx-fill: rgba(255, 255, 255, 0.9); }
+
+.chat-unread-badge {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 50em;
+    -fx-text-fill: white;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-effect: null;
+}
+.active-chat-item .chat-unread-badge {
+    -fx-background-color: white;
+    -fx-text-fill: -fx-accent;
+}
+.presence-dot {
+    -fx-fill: -fx-ios-green;
+    -fx-stroke: -fx-bg-primary;
+    -fx-stroke-width: 2;
+}
+
+/* ═════════════════════════ Шапка чату ═════════════════════════ */
+
+#chatHeaderPanel .ui-island,
+.theme-light #chatHeaderPanel .ui-island {
+    -fx-background-color: transparent !important;
+}
+#chatHeaderInfoIsland {
+    -fx-background-color: transparent !important;
+}
+.chat-header-name {
+    -fx-font-size: 15px !important;
+    -fx-font-weight: bold !important;
+    -fx-text-fill: -fx-text-primary !important;
+}
+.chat-header-status {
+    -fx-font-size: 12px !important;
+    -fx-text-fill: -fx-text-secondary !important;
+}
+/* Кнопки шапки: іконки акцентом, кругла підсвітка при наведенні */
+#chatHeaderPanel .icon-button,
+#chatHeaderPanel .chat-call-btn {
+    -fx-background-color: transparent !important;
+    -fx-background-radius: 50em !important;
+    -fx-min-width: 36px !important;
+    -fx-max-width: 36px !important;
+    -fx-min-height: 36px !important;
+    -fx-max-height: 36px !important;
+}
+#chatHeaderPanel .icon-button:hover,
+#chatHeaderPanel .chat-call-btn:hover { -fx-background-color: -fx-ios-fill !important; }
+#chatHeaderPanel .svg-path,
+#chatHeaderPanel .icon-button .svg-path,
+#chatHeaderPanel .icon-button:hover .svg-path { -fx-fill: -fx-accent !important; }
+
+/* ═════════════════════════ Бульбашки (iMessage) ═════════════════════════ */
+
+.messages-container { -fx-background-color: transparent; }
+
+.msg-bubble-received {
+    -fx-background-color: -fx-bubble-in;
+    -fx-background-radius: 18 18 18 5;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-border-radius: 18 18 18 5;
+    -fx-padding: 7 12 7 12 !important;
+    -fx-effect: null;
+}
+.msg-bubble-sent {
+    -fx-background-color: linear-gradient(to bottom, derive(-fx-accent, 12%), -fx-accent);
+    -fx-background-radius: 18 18 5 18;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-border-radius: 18 18 5 18;
+    -fx-padding: 7 12 7 12 !important;
+    -fx-effect: null;
+}
+
+.msg-bubble-received .message-text,
+.msg-bubble-received .message-text .text,
+.theme-light .msg-bubble-received .message-text,
+.theme-light .msg-bubble-received .message-text .text,
+.theme-dark .msg-bubble-received .message-text,
+.theme-dark .msg-bubble-received .message-text .text {
+    -fx-fill: -fx-text-primary !important;
+    -fx-text-fill: -fx-text-primary !important;
+    -fx-font-size: 14.5px;
+}
+.msg-bubble-sent .message-text,
+.msg-bubble-sent .message-text .text,
+.theme-light .msg-bubble-sent .message-text,
+.theme-light .msg-bubble-sent .message-text .text,
+.theme-dark .msg-bubble-sent .message-text,
+.theme-dark .msg-bubble-sent .message-text .text {
+    -fx-fill: #ffffff !important;
+    -fx-text-fill: #ffffff !important;
+    -fx-font-size: 14.5px;
+}
+
+/* Фото/відео з підписом: медіа майже впритул до країв бульбашки, як у iMessage */
+.msg-bubble-sent.media-caption-bubble,
+.msg-bubble-received.media-caption-bubble {
+    -fx-padding: 3 3 7 3 !important;
+}
+.media-caption-bubble .media-caption { -fx-font-size: 14.5px; }
+
+/* Медіа, що ще надсилається: затемнення + біле кільце (як у iMessage) */
+.upload-overlay {
+    -fx-background-color: rgba(0, 0, 0, 0.30);
+}
+.upload-overlay:failed {
+    -fx-background-color: rgba(0, 0, 0, 0.45);
+}
+.upload-ring .segment { -fx-background-color: white; }
+.upload-ring .indicator,
+.upload-ring .progress { -fx-background-color: transparent; }
+.upload-ring { -fx-progress-color: white; }
+.upload-status {
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 4, 0, 0, 1);
+}
+.upload-retry {
+    -fx-background-color: white;
+    -fx-background-radius: 50em;
+    -fx-text-fill: -fx-danger;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 14 5 14;
+    -fx-cursor: hand;
+}
+.upload-retry:hover { -fx-opacity: 0.9; }
+
+/* ═════════ Вікно надсилання фото/відео (MediaSender.showComposer) ═════════ */
+.media-composer-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.media-composer-close {
+    -fx-background-color: -fx-ios-fill;
+    -fx-background-radius: 50em;
+    -fx-min-width: 30; -fx-min-height: 30;
+    -fx-max-width: 30; -fx-max-height: 30;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.media-composer-close:hover { -fx-background-color: -fx-ios-fill-hover; }
+.media-composer-close .media-composer-icon { -fx-fill: -fx-text-secondary; }
+
+/* «HD» — пігулка-перемикач: увімкнено = оригінальна якість */
+.media-hd-toggle {
+    -fx-background-color: transparent;
+    -fx-border-color: -fx-text-secondary;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 7 2 7;
+    -fx-cursor: hand;
+}
+.media-hd-toggle:hover { -fx-background-color: -fx-ios-fill; }
+.media-hd-toggle:selected {
+    -fx-background-color: -fx-accent;
+    -fx-border-color: -fx-accent;
+    -fx-text-fill: white;
+}
+
+.media-composer-preview {
+    -fx-background-color: -fx-ios-fill;
+    -fx-background-radius: 14;
+}
+.media-composer-video,
+.media-composer-preview.media-composer-video {
+    -fx-background-color: #1c1c1e;
+}
+.media-composer-video .media-composer-icon { -fx-fill: rgba(255, 255, 255, 0.92); }
+.media-composer-video-name {
+    -fx-text-fill: rgba(255, 255, 255, 0.85);
+    -fx-font-size: 12px;
+}
+.media-composer-strip,
+.media-composer-strip > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.media-composer-strip .scroll-bar:horizontal { -fx-pref-height: 6; -fx-opacity: 0.6; }
+.media-composer-thumb {
+    -fx-background-color: -fx-ios-fill;
+    -fx-background-radius: 10;
+}
+.media-composer-quality {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 0 4 0 4;
+}
+.media-composer-caption,
+.media-composer-caption:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-padding: 6 0 6 0;
+    -fx-font-size: 14.5px;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -fx-text-secondary;
+}
+.input-capsule .send-button .media-composer-icon { -fx-fill: white; }
+
+/* Перемикач «Стиснути фото» у вікні надсилання */
+.media-compress-check {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 14px;
+}
+.media-compress-check .box {
+    -fx-background-color: -fx-ios-fill;
+    -fx-background-radius: 6;
+    -fx-border-color: transparent;
+}
+.media-compress-check:selected .box { -fx-background-color: -fx-accent; }
+.media-compress-check:selected .mark { -fx-background-color: white; }
+
+.message-time { -fx-font-size: 11px; }
+.msg-bubble-received .message-time { -fx-text-fill: -fx-text-secondary !important; }
+.msg-bubble-sent .message-time { -fx-text-fill: rgba(255, 255, 255, 0.75) !important; }
+
+.msg-bubble-received .file-card { -fx-background-color: -fx-bg-primary; -fx-background-radius: 12; }
+.msg-bubble-sent .file-card { -fx-background-color: rgba(255, 255, 255, 0.18); -fx-background-radius: 12; }
+
+.system-message-text {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 11.5px;
+    -fx-font-style: normal;
+    -fx-font-weight: bold;
+}
+
+/* ═════════════════════════ Порожній чат (controller.chat.EmptyChatView) ═════════════════════════ */
+/* Як у iMessage: без картки, великий аватар, ім'я, сірий підпис, одна дія */
+
+.empty-chat-avatar {
+    -fx-stroke: -fx-divider-color;
+    -fx-stroke-width: 0.5;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.10), 12, 0, 0, 3);
+}
+.empty-chat-badge {
+    -fx-background-color: linear-gradient(to bottom, derive(-fx-accent, 18%), -fx-accent);
+    -fx-background-radius: 50em;
+    -fx-min-width: 80; -fx-min-height: 80;
+    -fx-pref-width: 80; -fx-pref-height: 80;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.10), 12, 0, 0, 3);
+}
+.empty-chat-badge .empty-chat-icon-ghost,
+.empty-chat-badge .empty-chat-icon-notes { -fx-background-color: white; }
+.empty-chat-name {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.empty-chat-sub {
+    -fx-font-size: 13.5px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-line-spacing: 1;
+}
+.empty-chat-tip {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-opacity: 0.85;
+}
+.empty-chat-wave,
+.theme-light .empty-chat-wave {
+    -fx-background-color: -fx-ios-fill;
+    -fx-text-fill: -fx-accent;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 50em;
+    -fx-padding: 8 20 8 18;
+    -fx-cursor: hand;
+}
+.empty-chat-wave:hover,
+.theme-light .empty-chat-wave:hover {
+    -fx-background-color: -fx-ios-fill-hover;
+    -fx-text-fill: -fx-accent;
+}
+.empty-chat-primary { -fx-padding: 9 34 9 34; -fx-background-radius: 50em; }
+.empty-chat-sticker { -fx-background-radius: 18; -fx-padding: 6; -fx-cursor: hand; }
+.empty-chat-sticker:hover,
+.theme-light .empty-chat-sticker:hover { -fx-background-color: -fx-ios-fill; }
+
+/* Сповіщення «Новий вхід в акаунт» (controller.chat.SignInAlerts) */
+.signin-device {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* ═════════ Повноекранний перегляд фото й відео (controller.chat.MediaViewer) ═════════ */
+.media-viewer-btn {
+    -fx-background-color: rgba(255, 255, 255, 0.16);
+    -fx-background-radius: 50em;
+    -fx-min-width: 40; -fx-min-height: 40;
+    -fx-max-width: 40; -fx-max-height: 40;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.media-viewer-btn:hover { -fx-background-color: rgba(255, 255, 255, 0.26); }
+.media-viewer-bar {
+    -fx-background-color: rgba(28, 28, 30, 0.78);
+    -fx-background-radius: 18;
+    -fx-padding: 10 18 10 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 20, 0, 0, 6);
+}
+.media-viewer-bar .video-time-label {
+    -fx-text-fill: rgba(255, 255, 255, 0.85);
+    -fx-font-size: 12.5px;
+}
+.media-viewer-bar .slider .track {
+    -fx-background-color: rgba(255, 255, 255, 0.22);
+    -fx-background-radius: 3;
+    -fx-pref-height: 4;
+}
+.media-viewer-bar .slider .thumb {
+    -fx-background-color: white;
+    -fx-background-radius: 50em;
+    -fx-padding: 6;
+}
+
+/* Панель стікерів: порожня бібліотека / порожній каталог */
+.sticker-empty-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+
+/* ═════════════════════════ Поле вводу ═════════════════════════ */
+
+.input-capsule,
+.theme-light .input-capsule,
+.input-capsule:hover,
+.input-capsule:focus-within,
+.theme-light .input-capsule:focus-within {
+    -fx-background-color: -fx-bg-primary !important;
+    -fx-border-color: -fx-separator-color !important;
+    -fx-border-width: 1px !important;
+    -fx-background-radius: 20px !important;
+    -fx-border-radius: 20px !important;
+    -fx-effect: null !important;
+}
+.theme-dark .input-capsule,
+.theme-dark .input-capsule:hover,
+.theme-dark .input-capsule:focus-within {
+    -fx-background-color: rgba(28, 28, 30, 0.92) !important;
+}
+
+#inputField, .chat-message-field {
+    -fx-font-size: 14.5px !important;
+    -fx-text-fill: -fx-text-primary !important;
+    -fx-prompt-text-fill: -fx-text-secondary !important;
+}
+
+.input-capsule .icon-button .svg-path,
+.input-capsule .button .svg-path { -fx-fill: -fx-text-secondary !important; }
+.input-capsule .icon-button:hover .svg-path,
+.input-capsule .button:hover .svg-path { -fx-fill: -fx-accent !important; }
+.input-capsule .icon-button,
+.theme-light .input-capsule .icon-button,
+.theme-dark .input-capsule .icon-button {
+    -fx-background-color: transparent !important;
+    -fx-border-color: transparent !important;
+    -fx-border-width: 0 !important;
+    -fx-effect: null !important;
+    -fx-min-width: 34px !important;
+    -fx-max-width: 34px !important;
+    -fx-min-height: 34px !important;
+    -fx-max-height: 34px !important;
+}
+.input-capsule .icon-button:hover { -fx-background-color: -fx-ios-fill !important; }
+
+/* Кнопка «надіслати» — коло акценту зі стрілкою вгору */
+.send-button,
+.send-button:hover {
+    -fx-background-color: -fx-accent !important;
+    -fx-background-radius: 50em !important;
+    -fx-min-width: 32px !important;
+    -fx-max-width: 32px !important;
+    -fx-min-height: 32px !important;
+    -fx-max-height: 32px !important;
+    -fx-scale-x: 1;
+    -fx-scale-y: 1;
+    -fx-effect: null !important;
+}
+.send-button:hover { -fx-opacity: 0.9; }
+.send-button:pressed { -fx-opacity: 0.75; }
+.send-button .svg-path,
+.send-button SVGPath { -fx-fill: white !important; }
+.send-button.voice-send-armed { -fx-effect: null !important; -fx-background-color: -fx-danger !important; }
+
+/* ═════════════════════════ Меню, поповери, налаштування ═════════════════════════ */
+
+.context-menu {
+    -fx-background-color: -fx-bg-glass-heavy !important;
+    -fx-background-radius: 12 !important;
+    -fx-border-color: -fx-divider-color !important;
+    -fx-border-radius: 12 !important;
+    -fx-border-width: 0.5 !important;
+    -fx-padding: 5 !important;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 24, 0, 0, 8) !important;
+}
+.context-menu .menu-item {
+    -fx-background-radius: 8 !important;
+    -fx-padding: 7 12 7 10 !important;
+}
+.context-menu .menu-item:focused,
+.context-menu .menu-item:hover {
+    -fx-background-color: -fx-accent !important;
+}
+.context-menu .menu-item:focused .label,
+.context-menu .menu-item:hover .label { -fx-text-fill: white !important; }
+.context-menu .menu-item:focused .svg-path,
+.context-menu .menu-item:hover .svg-path,
+.context-menu .menu-item:focused .svg-path-secondary,
+.context-menu .menu-item:hover .svg-path-secondary { -fx-fill: white !important; }
+.context-menu .separator .line { -fx-border-color: -fx-divider-color transparent transparent transparent; }
+
+.settings-panel {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.20), 30, 0, 0, 10);
+}
+/* Поповери щільніші за панелі (як меню iOS): вміст під ними не має читатися */
+.theme-light .settings-panel .glass-tint { -fx-background-color: rgba(248, 248, 250, 0.93); }
+.theme-dark .settings-panel .glass-tint { -fx-background-color: rgba(38, 38, 40, 0.93); }
+.settings-section-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -fx-text-secondary;
+}
+.settings-menu-item {
+    -fx-background-radius: 10 !important;
+    -fx-border-width: 0 !important;
+    -fx-font-size: 14px;
+}
+.settings-menu-item:hover {
+    -fx-background-color: -fx-ios-fill !important;
+}
+.settings-menu-item .svg-path { -fx-fill: -fx-accent !important; }
+.logout-button {
+    -fx-text-fill: -fx-danger !important;
+    -fx-background-color: transparent !important;
+    -fx-background-radius: 10 !important;
+}
+.logout-button:hover { -fx-background-color: rgba(255, 59, 48, 0.10) !important; }
+.logout-button .svg-path { -fx-fill: -fx-danger !important; }
+.settings-separator {
+    -fx-background-color: -fx-divider-color;
+    -fx-min-height: 0.5;
+    -fx-pref-height: 0.5;
+    -fx-max-height: 0.5;
+}
+
+.create-menu-dropdown {
+    -fx-background-color: -fx-bg-glass-heavy !important;
+    -fx-background-radius: 12 !important;
+    -fx-border-color: -fx-divider-color !important;
+    -fx-border-radius: 12 !important;
+    -fx-border-width: 0.5 !important;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 24, 0, 0, 8) !important;
+}
+.create-menu-item {
+    -fx-background-radius: 8 !important;
+    -fx-font-size: 14px;
+}
+.create-menu-item:hover { -fx-background-color: -fx-ios-fill !important; }
+.create-menu-item .svg-path { -fx-fill: -fx-accent !important; }
+
+/* ═════════════════════════ Скролбари: тонкі, як на macOS ═════════════════════════ */
+
+.chat-scroll .scroll-bar:vertical { -fx-pref-width: 8; -fx-max-width: 8; }
+.chat-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: rgba(128, 128, 128, 0.35);
+    -fx-background-radius: 8;
+    -fx-background-insets: 1 2 1 2;
+}
+.chat-scroll .scroll-bar:vertical .thumb:hover { -fx-background-color: rgba(128, 128, 128, 0.55); }
+
+/* ═════════════════════════ Заголовок вікна ═════════════════════════ */
+
+.lu-titlebar-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-secondary;
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- .header-ghost-btn: 36×36, радіус 12, glass-item -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?attr/luAccentA66">
+    <item>
+        <shape android:shape="rectangle"><solid android:color="@color/lu_k_0a" /><corners android:radius="12dp" /><stroke android:width="1dp" android:color="@color/lu_k_0a" /></shape>
+    </item>
+</ripple>

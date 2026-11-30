@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Довге натискання на іконку: «Мої нотатки», «Підключити ПК» (+ останні чати — динамічно).
+     share-target — чати LinkUp прямо в системному меню «Поділитися». -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="notes"
+        android:enabled="true"
+        android:icon="@drawable/lu_sc_notes"
+        android:shortcutShortLabel="@string/sc_notes"
+        android:shortcutLongLabel="@string/sc_notes_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.linkup.linkupmobile"
+            android:targetClass="com.linkup.linkupmobile.ui.auth.WelcomeActivity">
+            <extra android:name="lu_action" android:value="notes" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="desktop"
+        android:enabled="true"
+        android:icon="@drawable/lu_sc_desktop"
+        android:shortcutShortLabel="@string/sc_desktop"
+        android:shortcutLongLabel="@string/sc_desktop_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.linkup.linkupmobile"
+            android:targetClass="com.linkup.linkupmobile.ui.auth.WelcomeActivity">
+            <extra android:name="lu_action" android:value="qr" />
+        </intent>
+    </shortcut>
+    <share-target android:targetClass="com.linkup.linkupmobile.ui.share.ShareActivity">
+        <data android:mimeType="text/plain" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="video/*" />
+        <data android:mimeType="audio/*" />
+        <data android:mimeType="application/*" />
+        <category android:name="com.linkup.linkupmobile.category.SHARE_TARGET" />
+    </share-target>
+</shortcuts>

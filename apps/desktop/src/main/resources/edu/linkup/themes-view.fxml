@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import edu.linkup.utils.GlassPane?>
+<?import edu.linkup.utils.GlassSlider?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!-- Оформлення: скляна картка, ліворуч налаштування (2 сторінки), праворуч живий перегляд -->
+<StackPane fx:id="rootPane" styleClass="sec-root"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css, @styles/settings_glass.css"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="edu.linkup.controller.ThemesController">
+
+    <StackPane fx:id="card" maxWidth="840" prefWidth="840" minHeight="590" prefHeight="590" maxHeight="590" styleClass="sec-card">
+        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+
+        <VBox fx:id="modalContent" styleClass="sec-content">
+
+            <!-- Шапка -->
+            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sec-header">
+                <StackPane fx:id="btnBack" onMouseClicked="#onBackToThemes" styleClass="sec-back-btn" visible="false" managed="false">
+                    <SVGPath content="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" scaleX="0.72" scaleY="0.72" styleClass="sec-back-icon" />
+                </StackPane>
+                <StackPane styleClass="sec-header-chip">
+                    <SVGPath fx:id="headerIcon" scaleX="0.82" scaleY="0.82" styleClass="sec-header-icon"
+                             content="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+                </StackPane>
+                <VBox spacing="1" HBox.hgrow="ALWAYS">
+                    <Label fx:id="lblTitle" styleClass="sec-title" text="Оформлення" />
+                    <Label fx:id="lblSubtitle" styleClass="sec-subtitle" text="Тема, кольори та фон чату" />
+                </VBox>
+                <StackPane fx:id="btnClose" onMouseClicked="#onClose" styleClass="sec-close-btn">
+                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                             scaleX="0.62" scaleY="0.62" styleClass="sec-close-icon" />
+                </StackPane>
+            </HBox>
+
+            <HBox VBox.vgrow="ALWAYS" spacing="6">
+
+                <!-- Ліва колонка: сторінки -->
+                <StackPane fx:id="pageHost" prefWidth="410" minWidth="410" maxWidth="410" styleClass="sec-page-host">
+
+                    <!-- Сторінка 1: тема і акцент -->
+                    <ScrollPane fx:id="panelMainSettings" fitToWidth="true" hbarPolicy="NEVER" styleClass="sec-scroll">
+                        <VBox fx:id="mainList" spacing="8" styleClass="sec-page">
+
+                            <Label fx:id="lblThemeMode" styleClass="sec-caption" text="Тема" />
+                            <HBox spacing="6" styleClass="sec-card-box">
+                                <Button fx:id="btnDark" onAction="#setDarkMode" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="gs-mode-card">
+                                    <graphic>
+                                        <VBox spacing="8" alignment="CENTER">
+                                            <VBox spacing="5" prefWidth="150" prefHeight="78" styleClass="gs-mode-thumb, gs-mode-thumb-dark">
+                                                <Region prefWidth="70" maxWidth="70" prefHeight="7" styleClass="gs-mode-bar-dark" />
+                                                <Region prefWidth="96" maxWidth="96" prefHeight="14" styleClass="gs-mode-bar-dark" />
+                                                <HBox alignment="CENTER_RIGHT"><Region prefWidth="64" prefHeight="14" styleClass="gs-mode-bubble" /></HBox>
+                                                <Region prefWidth="80" maxWidth="80" prefHeight="14" styleClass="gs-mode-bar-dark" />
+                                            </VBox>
+                                            <HBox spacing="6" alignment="CENTER">
+                                                <SVGPath content="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-5.5-5.5 5.389 5.389 0 0 1 2.26-4.4c-.44-.06-.9-.1-1.36-.1z" scaleX="0.62" scaleY="0.62" styleClass="sec-chevron" />
+                                                <Label fx:id="lblDarkBtnText" text="Темна" styleClass="gs-mode-label" />
+                                            </HBox>
+                                        </VBox>
+                                    </graphic>
+                                </Button>
+                                <Button fx:id="btnLight" onAction="#setLightMode" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="gs-mode-card">
+                                    <graphic>
+                                        <VBox spacing="8" alignment="CENTER">
+                                            <VBox spacing="5" prefWidth="150" prefHeight="78" styleClass="gs-mode-thumb, gs-mode-thumb-light">
+                                                <Region prefWidth="70" maxWidth="70" prefHeight="7" styleClass="gs-mode-bar-light" />
+                                                <Region prefWidth="96" maxWidth="96" prefHeight="14" styleClass="gs-mode-bar-light" />
+                                                <HBox alignment="CENTER_RIGHT"><Region prefWidth="64" prefHeight="14" styleClass="gs-mode-bubble" /></HBox>
+                                                <Region prefWidth="80" maxWidth="80" prefHeight="14" styleClass="gs-mode-bar-light" />
+                                            </VBox>
+                                            <HBox spacing="6" alignment="CENTER">
+                                                <SVGPath content="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1z" scaleX="0.62" scaleY="0.62" styleClass="sec-chevron" />
+                                                <Label fx:id="lblLightBtnText" text="Світла" styleClass="gs-mode-label" />
+                                            </HBox>
+                                        </VBox>
+                                    </graphic>
+                                </Button>
+                            </HBox>
+
+                            <Label fx:id="lblAccentColor" styleClass="sec-caption" text="Акцентний колір" style="-fx-padding: 8 0 0 6;" />
+                            <VBox styleClass="sec-card-box" style="-fx-padding: 12 10;">
+                                <FlowPane fx:id="colorGrid" hgap="8" vgap="8" alignment="CENTER" prefWrapLength="330" />
+                            </VBox>
+
+                            <Label fx:id="lblBgCaption" styleClass="sec-caption" text="Чат" style="-fx-padding: 8 0 0 6;" />
+                            <VBox styleClass="sec-card-box">
+                                <HBox fx:id="btnCustomBg" alignment="CENTER_LEFT" spacing="12" onMouseClicked="#onSelectCustomBackground" styleClass="sec-row, sec-row-nav">
+                                    <StackPane minWidth="36" minHeight="36" maxWidth="36" maxHeight="36" styleClass="sec-chip, sec-chip-blue">
+                                        <SVGPath content="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" scaleX="0.72" scaleY="0.72" styleClass="sec-chip-icon" />
+                                    </StackPane>
+                                    <VBox spacing="1" HBox.hgrow="ALWAYS">
+                                        <Label fx:id="lblCustomBgTitle" text="Фон чату" styleClass="sec-row-title" />
+                                        <Label fx:id="lblCustomBgSub" text="Шпалери, кольори та розмиття" styleClass="sec-row-sub" />
+                                    </VBox>
+                                    <SVGPath content="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" scaleX="0.8" scaleY="0.8" styleClass="sec-chevron" />
+                                </HBox>
+                            </VBox>
+                        </VBox>
+                    </ScrollPane>
+
+                    <!-- Сторінка 2: фон чату -->
+                    <ScrollPane fx:id="panelBackgroundSettings" fitToWidth="true" hbarPolicy="NEVER" styleClass="sec-scroll" visible="false" managed="false">
+                        <VBox fx:id="bgList" spacing="8" styleClass="sec-page">
+
+                            <Label fx:id="lblBgBlur" styleClass="sec-caption" text="Розмиття фону" />
+                            <VBox spacing="8" styleClass="sec-card-box" style="-fx-padding: 12 14;">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label fx:id="lblBgBlurHint" text="Сила розмиття" styleClass="sec-row-sub" />
+                                    <Pane HBox.hgrow="ALWAYS" />
+                                    <Label fx:id="lblBlurValue" text="0px" styleClass="gs-value" />
+                                </HBox>
+                                <GlassSlider fx:id="blurSlider" max="25" min="0" />
+                            </VBox>
+
+                            <Label fx:id="lblBgColors" styleClass="sec-caption" text="Кольори" style="-fx-padding: 8 0 0 6;" />
+                            <VBox styleClass="sec-card-box" style="-fx-padding: 12;">
+                                <FlowPane fx:id="colorBgsGrid" hgap="12" vgap="12" alignment="CENTER_LEFT" prefWrapLength="330" />
+                            </VBox>
+
+                            <Label fx:id="lblBgCustom" styleClass="sec-caption" text="Власні шпалери" style="-fx-padding: 8 0 0 6;" />
+                            <VBox styleClass="sec-card-box" style="-fx-padding: 12;">
+                                <FlowPane fx:id="imageBgsGrid" hgap="10" vgap="10" alignment="CENTER_LEFT" prefWrapLength="330" />
+                            </VBox>
+                        </VBox>
+                    </ScrollPane>
+                </StackPane>
+
+                <!-- Права колонка: живий перегляд -->
+                <VBox alignment="TOP_CENTER" spacing="8" HBox.hgrow="ALWAYS" styleClass="gs-preview-col">
+                    <HBox alignment="CENTER_LEFT"><Label fx:id="lblLivePreview" styleClass="sec-caption" text="Живий перегляд" /></HBox>
+
+                    <HBox fx:id="previewBox" styleClass="gs-preview" VBox.vgrow="ALWAYS" maxHeight="Infinity">
+                        <VBox prefWidth="54" minWidth="54" spacing="10" alignment="TOP_CENTER" styleClass="gs-preview-side" style="-fx-padding: 14 0;">
+                            <Circle radius="13" style="-fx-fill: -fx-accent;" />
+                            <Circle radius="11" style="-fx-fill: rgba(255,255,255,0.22);" />
+                            <Circle radius="11" style="-fx-fill: rgba(255,255,255,0.22);" />
+                            <Circle radius="11" style="-fx-fill: rgba(255,255,255,0.22);" />
+                        </VBox>
+
+                        <StackPane HBox.hgrow="ALWAYS">
+                            <Pane fx:id="previewPane" />
+
+                            <VBox>
+                                <HBox alignment="CENTER_LEFT" prefHeight="46" minHeight="46" spacing="10" styleClass="gs-preview-header">
+                                    <Circle radius="13" style="-fx-fill: linear-gradient(to bottom right, #ffb26b, #e17055);" />
+                                    <VBox alignment="CENTER_LEFT" spacing="1">
+                                        <Label text="LinkUp" styleClass="gs-preview-name" />
+                                        <Label fx:id="lblPreviewStatus" text="у мережі" styleClass="gs-preview-status" />
+                                    </VBox>
+                                </HBox>
+
+                                <VBox fx:id="previewChatArea" spacing="10" VBox.vgrow="ALWAYS" alignment="BOTTOM_LEFT" style="-fx-padding: 14;">
+                                    <HBox fx:id="msgIncoming" alignment="BOTTOM_LEFT" spacing="8" opacity="0">
+                                        <Circle radius="12" style="-fx-fill: linear-gradient(to bottom right, #ffb26b, #e17055);" />
+                                        <VBox maxWidth="190" styleClass="gs-preview-in">
+                                            <Label fx:id="lblIncoming" text="..." wrapText="true" maxWidth="170" styleClass="gs-preview-in-text" />
+                                        </VBox>
+                                    </HBox>
+
+                                    <HBox fx:id="typingDots" alignment="CENTER_LEFT" spacing="4" opacity="0" style="-fx-padding: 0 0 0 34;">
+                                        <Circle radius="3" styleClass="gs-dot" />
+                                        <Circle radius="3" styleClass="gs-dot" />
+                                        <Circle radius="3" styleClass="gs-dot" />
+                                    </HBox>
+
+                                    <HBox fx:id="msgOutgoing" alignment="CENTER_RIGHT" opacity="0">
+                                        <VBox fx:id="previewBubble" maxWidth="190" styleClass="gs-preview-out">
+                                            <Label fx:id="lblOutgoing" text="..." wrapText="true" maxWidth="170" styleClass="gs-preview-out-text" />
+                                        </VBox>
+                                    </HBox>
+                                </VBox>
+
+                                <HBox style="-fx-padding: 4 12 12 12;">
+                                    <HBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" prefHeight="32" styleClass="gs-preview-input">
+                                        <Label fx:id="lblPreviewInput" text="Повідомлення…" styleClass="gs-preview-input-text" />
+                                    </HBox>
+                                </HBox>
+                            </VBox>
+                        </StackPane>
+                    </HBox>
+                </VBox>
+            </HBox>
+        </VBox>
+    </StackPane>
+</StackPane>

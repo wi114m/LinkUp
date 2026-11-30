@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Вхід: жива емблема зверху + скляна шторка з полем email знизу (під великий палець). -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false">
+
+    <include layout="@layout/view_lu_background" />
+
+    <ImageView
+        android:id="@+id/glowTop"
+        android:layout_width="420dp"
+        android:layout_height="420dp"
+        android:src="@drawable/lu_blob_blue"
+        android:translationX="-150dp"
+        android:translationY="20dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/glowBottom"
+        android:layout_width="400dp"
+        android:layout_height="400dp"
+        android:src="@drawable/lu_blob_lilac"
+        android:translationX="140dp"
+        android:translationY="300dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Герой: емблема, назва, слоган -->
+    <LinearLayout
+        android:id="@+id/heroContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:clipChildren="false"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp"
+        app:layout_constraintBottom_toTopOf="@+id/loginSheet"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.linkup.linkupmobile.ui.custom.LinkUpEmblemView
+            android:id="@+id/loginEmblem"
+            android:layout_width="170dp"
+            android:layout_height="170dp" />
+
+        <TextView
+            android:id="@+id/textTitleLinkUp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/onest_extrabold"
+            android:letterSpacing="-0.01"
+            android:text="@string/app_name"
+            android:textColor="@color/lu_text_primary"
+            android:textSize="38sp" />
+
+        <!-- Цитати, що друкуються з акцентним курсором (як заглушка чату на десктопі) -->
+        <com.linkup.linkupmobile.ui.custom.TypewriterTextView
+            android:id="@+id/textTagline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="@font/onest_semibold"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:lines="3"
+            android:paddingHorizontal="6dp"
+            android:textColor="#4F5A61"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <!-- Шторка -->
+    <LinearLayout
+        android:id="@+id/loginSheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/lu_sheet_top"
+        android:elevation="16dp"
+        android:orientation="vertical"
+        android:outlineAmbientShadowColor="?attr/luAccent"
+        android:outlineSpotShadowColor="?attr/luAccent"
+        android:paddingHorizontal="26dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="22dp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <View
+            android:layout_width="38dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/lu_sheet_handle" />
+
+        <!-- Тіло шторки: крок email і крок коду в одному вікні -->
+        <FrameLayout
+            android:id="@+id/sheetBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/loginContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/textSheetTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:fontFamily="@font/onest_extrabold"
+                    android:text="@string/lu_t_442"
+                    android:textColor="@color/lu_text_primary"
+                    android:textSize="21sp" />
+
+                <TextView
+                    android:id="@+id/textSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/lu_t_443"
+                    android:textColor="@color/lu_text_secondary"
+                    android:textSize="13.5sp" />
+
+                <LinearLayout
+                    android:id="@+id/emailField"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/lu_input_field"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="8dp">
+
+                    <ImageView
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/lu_icon_chip"
+                        android:padding="7dp"
+                        android:src="@drawable/lu_ic_mail_accent" />
+
+                    <EditText
+                        android:id="@+id/loginEmail"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:autofillHints="emailAddress"
+                        android:background="@null"
+                        android:hint="@string/lu_t_444"
+                        android:imeOptions="actionGo"
+                        android:inputType="textEmailAddress"
+                        android:maxLines="1"
+                        android:textColor="@color/lu_text_primary"
+                        android:textColorHint="@color/lu_text_hint"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/textEmailError"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/lu_error"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+
+                <FrameLayout
+                    android:id="@+id/btnLoginContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="14dp">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnContinue"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/lu_btn_cta"
+                        android:drawableEnd="@drawable/lu_ic_arrow_forward"
+                        android:elevation="6dp"
+                        android:fontFamily="@font/onest_bold"
+                        android:outlineSpotShadowColor="?attr/luAccent"
+                        android:paddingStart="56dp"
+                        android:paddingEnd="22dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/lu_t_83"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15.5sp" />
+
+                    <ProgressBar
+                        android:id="@+id/loginProgressBar"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:elevation="8dp"
+                        android:indeterminateTint="#FFFFFF"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/googleBlock"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/lu_k_0f" />
+
+                        <TextView
+                            android:id="@+id/textOr"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="12dp"
+                            android:fontFamily="@font/onest_semibold"
+                            android:text="або"
+                            android:textColor="@color/lu_text_hint"
+                            android:textSize="12.5sp" />
+
+                        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/lu_k_0f" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="16dp">
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btnGoogle"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/lu_btn_google"
+                            android:drawableStart="@drawable/lu_ic_google"
+                            android:fontFamily="@font/onest_bold"
+                            android:paddingStart="22dp"
+                            android:paddingEnd="44dp"
+                            android:stateListAnimator="@null"
+                            android:text="Продовжити з Google"
+                            android:textAllCaps="false"
+                            android:textColor="@color/lu_text_primary"
+                            android:textSize="15.5sp" />
+
+                        <ProgressBar
+                            android:id="@+id/googleProgress"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:indeterminateTint="?attr/luAccent"
+                            android:visibility="gone" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/textTerms"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/lu_t_445"
+                    android:textColor="@color/lu_text_hint"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <include layout="@layout/view_otp_step" />
+        </FrameLayout>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

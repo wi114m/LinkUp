@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Мої нотатки" у заокругленому квадраті -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="?attr/luAccent" /></shape></item>
+    <item android:drawable="@drawable/lu_ic_bookmark" android:left="13dp" android:top="12dp" android:right="13dp" android:bottom="12dp" />
+</layer-list>

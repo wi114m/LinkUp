@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.control.Button?>
+
+<StackPane fx:id="rootPane" prefWidth="340.0" style="-fx-background-color: transparent;"
+           stylesheets="@styles/toast.css" xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1" fx:controller="edu.linkup.controller.ToastNotificationController">
+
+    <HBox fx:id="toastCard" alignment="CENTER_LEFT" spacing="15.0" styleClass="toast-glass-card" onMouseClicked="#onToastClicked">
+        <padding>
+            <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+        </padding>
+
+        <StackPane>
+            <Circle fx:id="avatarCircle" fill="#6c5ce7" radius="24.0" stroke="TRANSPARENT" />
+            <Label fx:id="lblLetter" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;" text="A" />
+        </StackPane>
+
+        <VBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" spacing="2.0">
+            <Label fx:id="lblTitle" styleClass="toast-title" text="Заголовок" />
+            <Label fx:id="lblMessage" styleClass="toast-message" text="Текст повідомлення" wrapText="false" />
+        </VBox>
+
+        <Button onAction="#closeToast" styleClass="toast-close-btn">
+            <graphic>
+                <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                         fill="#dcddde" scaleX="0.6" scaleY="0.6" />
+            </graphic>
+        </Button>
+    </HBox>
+</StackPane>

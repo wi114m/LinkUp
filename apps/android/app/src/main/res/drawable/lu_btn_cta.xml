@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Головна кнопка шторки: радіус 18, акцентний градієнт -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false"><shape android:shape="rectangle"><solid android:color="?attr/luAccentAB3" /><corners android:radius="18dp" /></shape></item>
+    <item android:state_pressed="true"><shape android:shape="rectangle"><solid android:color="#4C59E6" /><corners android:radius="18dp" /></shape></item>
+    <item><shape android:shape="rectangle"><solid android:color="?attr/luAccent" /><corners android:radius="18dp" /></shape></item>
+</selector>

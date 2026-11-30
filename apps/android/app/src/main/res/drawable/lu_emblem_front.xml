@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Емблема, шар 3: передня дуга орбіти (над бульбашкою) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="140dp" android:height="140dp" android:viewportWidth="140" android:viewportHeight="140">
+    <group android:pivotX="70" android:pivotY="70" android:rotation="-25">
+        <path android:fillColor="#00000000" android:strokeColor="?attr/luAccentLight" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M16,70A54,18 0 0,0 124,70" />
+    </group>
+</vector>
