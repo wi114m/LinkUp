@@ -7,7 +7,8 @@
 Messenger for Windows, Linux, Android and the web
 
 [![Google Play](https://img.shields.io/badge/Google_Play-Android-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.linkup.linkupmobile)
-[![Windows / Linux](https://img.shields.io/badge/Download-Windows_%2F_Linux-0078D4?logo=windows&logoColor=white)](https://github.com/wi114m/LinkUp/releases)
+[![Windows](https://img.shields.io/badge/Download-Windows-0078D4?logo=windows&logoColor=white)](https://github.com/wi114m/LinkUp/releases/latest)
+![Linux](https://img.shields.io/badge/Linux-soon-lightgrey?logo=linux&logoColor=white)
 ![Web](https://img.shields.io/badge/Web-in_development-lightgrey)
 
 <br>
