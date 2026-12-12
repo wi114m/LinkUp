@@ -14704,8 +14704,16 @@ public class MainController implements Initializable {
                 String text = null, err = null;
                 try { text = supabaseService.transcribeVoice(id); }
                 catch (edu.linkup.utils.EdgeFunctionClient.EdgeFunctionException ex) {
+                    if (ex.status == 502 && "AUDIO_UNAVAILABLE".equals(ex.getMessage())) {
+                        // Сервер не дістав аудіо: найімовірніше, воно в архіві — просимо повернути
+                        edu.linkup.utils.MediaRestore.recover(url, () -> { }, o -> { });
+                    }
                     err = ex.status == 503 ? tr("voice.stt_off", "Розпізнавання тексту ще не налаштовано")
                             : ex.status == 429 ? tr("voice.stt_busy", "Забагато запитів — спробуйте за хвилину")
+                            : ex.status == 502 && "AUDIO_UNAVAILABLE".equals(ex.getMessage())
+                                ? tr("voice.stt_audio", "Аудіо зараз недоступне (можливо, в архіві) — спробуйте за хвилину")
+                            : ex.status == 400 && "Bad voice url".equals(ex.getMessage())
+                                ? tr("voice.stt_old_server", "Розпізнавання на сервері ще не оновлено для нового сховища")
                             : tr("voice.stt_error", "Не вдалося розпізнати голосове");
                 } catch (Exception ex) {
                     err = tr("voice.stt_error", "Не вдалося розпізнати голосове");
