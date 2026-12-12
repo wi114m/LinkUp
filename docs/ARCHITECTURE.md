@@ -13,7 +13,7 @@ Postgres + Edge Functions (`supabase/functions`). Клієнт **не** ходи
 | Екрани (Controller) | `edu.linkup.controller` | FXML-контролери вікон. `MainController` — корінь головного екрана |
 | Модулі екрана чату | `edu.linkup.controller.chat` | Самодостатні частини головного екрана (див. нижче) |
 | Модель | `edu.linkup.model` | `ChatHead`, `Message`, `User`, `StickerPack` … — дані без логіки UI |
-| Сервіси й утиліти | `edu.linkup.utils` | Мережа (`SupabaseService`, `StickerService`, `CloudinaryService`), тема (`ThemeManager`), анімації (`Motion`), кеші |
+| Сервіси й утиліти | `edu.linkup.utils` | Мережа (`SupabaseService`, `StickerService`, `MediaUploader`, `MediaRestore`), тема (`ThemeManager`), анімації (`Motion`), кеші |
 | Дзвінки | `edu.linkup.call` | WebRTC |
 | Вигляд | `resources/edu/linkup` | FXML, CSS (`styles/ios.css` — стиль iOS 18 поверх старих стилів), мовні файли `bundles/` |
 
@@ -88,9 +88,20 @@ Postgres + Edge Functions (`supabase/functions`). Клієнт **не** ходи
 - **Сповіщення про входи**: `createSession` пише рядок у `security_events` (`login`/`register`/`qr`);
   клієнт читає `auth → security-events` раз на 90 с.
 - **E2E-медіа в секретних чатах** (`utils.SecureMedia`): файл шифрується на пристрої AES-256-GCM
-  власним ключем, у Cloudinary — лише `.bin`; формат `"LUE1" ‖ IV12 ‖ шифротекст+тег`, AAD = `"LUE1"`.
+  власним ключем, у сховище — лише `.bin`; формат `"LUE1" ‖ IV12 ‖ шифротекст+тег`, AAD = `"LUE1"`.
   Ключ — у фрагменті URL у вже зашифрованому повідомленні: `<url>#lk=<base64url>`. Завантаження —
-  лише з `https://res.cloudinary.com/`, до 100 МБ.
+  лише з нашого сховища (`…/storage/v1/object/public/media/linkup/`), до 20 МБ (ліміт сервера для
+  `application/octet-stream`). У запит `restore` фрагмент із ключем не потрапляє.
+- **Сховище медіа** (десктоп, як і Android): Supabase Storage, публічний бакет `media`,
+  `{SUPABASE_URL}/storage/v1/object/public/media/linkup/<папка>/<userId>/<ім'я>`.
+  `utils.MediaUploader`: `upload → presign` (`folder, mime, size[, posterFor]`) → PUT на одноразове
+  посилання з `Content-Type` із відповіді (+ `apikey`, якщо посилання на сам Supabase), у повідомлення —
+  `publicUrl`. Ліміти перевіряються до запиту (фото 10 МБ, GIF 5, відео 50, аудіо 10, pdf/zip 20, txt 5,
+  інше 20, обкладинка 3). Обкладинка відео (`utils.VideoPoster`) — JPEG до 720 px з `posterFor`;
+  прев'ю = та сама адреса з `.jpg`. Трансформацій Storage не вміє — масштабує клієнт.
+  `utils.MediaRestore`: файл не відкрився (404/400) → `upload → restore`; `queued` — перевірка кожні
+  15 с до 10 разів, `offline` — підказка, `missing` — більше не питаємо; не частіше ніж раз на 20 с.
+  Старі адреси `res.cloudinary.com` (файли видалено) — одразу заглушка `utils.MediaPlaceholder`.
 - **Вхід через Google** (`utils.GoogleSignIn`, `auth → google-config` / `google`): OAuth 2.0 + PKCE у
   системному браузері, відповідь приймає тимчасовий сервер на `127.0.0.1:<випадковий порт>` (RFC 8252).
   Code обмінює сервер (секрет клієнта «Desktop app» лише там), перевіряє `aud`/`iss`/`exp`/`email_verified`

@@ -2,7 +2,8 @@ package edu.linkup.controller.chat;
 
 import edu.linkup.model.Message;
 import edu.linkup.model.User;
-import edu.linkup.utils.CloudinaryService;
+import edu.linkup.utils.MediaUploader;
+import edu.linkup.utils.VideoPoster;
 import edu.linkup.utils.CompressionUtils;
 import edu.linkup.utils.I18n;
 import edu.linkup.utils.MediaContent;
@@ -50,7 +51,8 @@ import java.util.prefs.Preferences;
  *   <li>Вікно вибору: мініатюри, підпис, перемикач «Стиснути фото» (вибір запам'ятовується).</li>
  *   <li>Після «Надіслати» в стрічку одразу вилітає бульбашка з <b>локальним</b> прев'ю і кільцем прогресу;
  *       поле вводу не блокується.</li>
- *   <li>Файли вантажаться в Cloudinary по черзі, потім повідомлення надсилаються строго в тому ж порядку.</li>
+ *   <li>Файли вантажаться в сховище LinkUp ({@link MediaUploader}) по черзі (кільце показує відправлені байти),
+ *       потім повідомлення надсилаються строго в тому ж порядку.</li>
  *   <li>Плейсхолдер замінюється справжніми повідомленнями на тому ж місці без анімації. Щойно завантажені
  *       картинки показуються з локального файлу ({@link #displayUrl}), тож нічого не блимає.</li>
  *   <li>Помилка — бульбашка лишається з кнопкою «Повторити»; уже завантажене повторно не вантажиться.</li>
@@ -91,7 +93,7 @@ public final class MediaSender {
     private static final String PREF_COMPRESS = "media_compress";
     private static final int ALBUM_LIMIT = 10;
 
-    /** URL у Cloudinary → локальний файл того самого вмісту (лише для відправника, лише в цій сесії). */
+    /** URL у сховищі → локальний файл того самого вмісту (лише для відправника, лише в цій сесії). */
     private static final Map<String, String> LOCAL_COPIES = new ConcurrentHashMap<>();
 
     private final Host host;
@@ -307,6 +309,8 @@ public final class MediaSender {
         ProgressIndicator ring;
         Label status;
         Button retry;
+        /** Пояснення останньої помилки (показується під «Повторити»). */
+        volatile String error;
 
         Upload(String chatId, List<File> media, String caption, boolean compress, Runnable then, String replyToId) {
             this.chatId = chatId;
@@ -476,9 +480,14 @@ public final class MediaSender {
         setShown(up.ring, !failed);
         setShown(up.retry, failed);
         if (failed) {
-            up.status.setText(tr("file.upload_failed_short", "Не вдалося надіслати"));
+            up.status.setText(up.error != null ? up.error : tr("file.upload_failed_short", "Не вдалося надіслати"));
+            up.status.setWrapText(true);
+            up.status.setMaxWidth(200);
+            up.status.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
             setShown(up.status, true);
         } else {
+            up.error = null;
+            up.ring.setProgress(ProgressIndicator.INDETERMINATE_PROGRESS);
             setShown(up.status, up.media.size() > 1);
             setStatus(up, up.contents.size());
         }
@@ -509,10 +518,22 @@ public final class MediaSender {
             File f = up.media.get(i);
             boolean video = MediaContent.isVideoFile(f.getName());
             File file = video ? f : CompressionUtils.prepareForUpload(f, up.compress);
-            String url = CloudinaryService.getInstance().uploadFile(file, "chat-files");
-            if (url == null) return false;
+            int index = i, count = up.media.size();
+            String url;
+            try {
+                // Кільце: частка вже відправлених байтів усього надсилання (файл за файлом)
+                url = MediaUploader.getInstance().upload(file, "chat-files", (sent, total) -> {
+                    double p = (index + (total > 0 ? (double) sent / total : 0)) / count;
+                    Platform.runLater(() -> { if (up.ring != null) up.ring.setProgress(Math.min(0.99, p)); });
+                });
+            } catch (MediaUploader.UploadException e) {
+                System.err.println("[media] " + f.getName() + ": " + e.getMessage());
+                up.error = e.getMessage();
+                return false;
+            }
             if (video) {
                 VideoCacheManager.cacheFile(f, url);
+                VideoPoster.makeAndUploadAsync(f, url);   // обкладинка поруч (.jpg); помилки мовчки ігноруються
             } else if (file != f || CompressionUtils.exifOrientation(f) <= 1) {
                 // Стиснений файл уже повернутий правильно; оригінал з EXIF-поворотом локально показався б боком
                 LOCAL_COPIES.put(url, file.toURI().toString());

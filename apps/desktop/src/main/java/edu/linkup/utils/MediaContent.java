@@ -73,14 +73,12 @@ public record MediaContent(boolean video, String url, String name, String captio
         return n.endsWith(".mp4") || n.endsWith(".m4v");
     }
 
-    /** Кадр-прев'ю відео з Cloudinary (так само, як у бульбашці відео). */
+    /**
+     * Обкладинка відео: у сховищі LinkUp — той самий файл з {@code .jpg} замість розширення
+     * (сервер кладе її поруч). Для інших адрес (локальні, старий Cloudinary) — null: заглушка відео.
+     */
     public static String videoThumbnail(String videoUrl) {
-        String t = videoUrl;
-        int dot = t.lastIndexOf('.');
-        t = dot > t.lastIndexOf('/') ? t.substring(0, dot) + ".jpg" : t + ".jpg";
-        t = t.replace("f_mp4", "f_jpg");
-        if (t.contains("/upload/") && !t.contains("/upload/so_auto/")) t = t.replace("/upload/", "/upload/so_auto/");
-        return t;
+        return MediaUrls.videoPoster(videoUrl);
     }
 
     private static String decode(String s) {

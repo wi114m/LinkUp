@@ -49,13 +49,16 @@ public class VideoCacheManager {
     }
 
     /**
-     * 🔥 ДЛЯ ОТРИМУВАЧА: Швидкий HEAD запит до Cloudinary, щоб дізнатися розмір відео без його скачування
+     * 🔥 ДЛЯ ОТРИМУВАЧА: Швидкий HEAD запит до сховища, щоб дізнатися розмір відео без його скачування
      */
     public static long getRemoteFileSize(String videoUrl) {
         try {
             URL url = new URL(videoUrl);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("HEAD");
+            conn.setConnectTimeout(10_000);
+            conn.setReadTimeout(15_000);
+            if (conn.getResponseCode() / 100 != 2) { conn.disconnect(); return -1; }
             long length = conn.getContentLengthLong();
             conn.disconnect();
             return length;
@@ -66,16 +69,18 @@ public class VideoCacheManager {
     }
 
     /**
-     * Генерує унікальне ім'я файлу на основі назви ассету з Cloudinary лінку
+     * Ім'я файлу в кеші: хеш повної адреси + ім'я файлу з неї (у сховищі імена унікальні лише в межах
+     * папки користувача, тож саме ім'я могло б збігтися в різних людей).
      */
     private static String getCacheFileName(String url) {
+        String hash = Integer.toHexString(url.hashCode());
         if (url.contains("/")) {
             String name = url.substring(url.lastIndexOf("/") + 1);
-            if (name.contains("?")) {
-                name = name.substring(0, name.indexOf("?"));
-            }
-            return name;
+            if (name.contains("?")) name = name.substring(0, name.indexOf("?"));
+            if (name.contains("#")) name = name.substring(0, name.indexOf("#"));
+            name = name.replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!name.isEmpty()) return hash + "_" + name;
         }
-        return "video_" + Math.abs(url.hashCode()) + ".mp4";
+        return "video_" + hash + ".mp4";
     }
 }

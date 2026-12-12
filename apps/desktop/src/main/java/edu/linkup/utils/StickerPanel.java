@@ -554,7 +554,7 @@ public class StickerPanel extends VBox {
         del.setOnAction(e -> { close.run(); runAsync(() -> StickerService.deletePack(p.getId()), () -> refresh(null)); });
     }
 
-    /** Обрати картинки й додати їх у свій набір (по одній: підготовка → Cloudinary → набір). */
+    /** Обрати картинки й додати їх у свій набір (по одній: підготовка → сховище LinkUp → набір). */
     public void pickAndUpload(StickerPack p) {
         FileChooser fc = new FileChooser();
         fc.setTitle(tr("file.select_sticker", "Оберіть стікер"));
@@ -575,7 +575,7 @@ public class StickerPanel extends VBox {
                 try {
                     File ready = StickerService.prepare(todo.get(i));
                     if (ready == null) { bad++; continue; }
-                    String url = CloudinaryService.getInstance().uploadFile(ready, "stickers");
+                    String url = MediaUploader.getInstance().uploadFile(ready, "stickers");
                     if (url == null) { bad++; continue; }
                     StickerService.addSticker(p.getId(), url, null);
                     ok++;

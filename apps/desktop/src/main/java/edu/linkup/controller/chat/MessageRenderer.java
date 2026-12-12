@@ -10,6 +10,9 @@ import edu.linkup.utils.LanguageManager;
 import edu.linkup.utils.LuIcons;
 import edu.linkup.utils.MediaContent;
 import edu.linkup.utils.MediaLoad;
+import edu.linkup.utils.MediaPlaceholder;
+import edu.linkup.utils.MediaRestore;
+import edu.linkup.utils.MediaUrls;
 import edu.linkup.utils.Mentions;
 import edu.linkup.utils.Motion;
 import edu.linkup.utils.Reactions;
@@ -412,7 +415,16 @@ public final class MessageRenderer {
         iv.setPreserveRatio(true);
         if (info.startsWith("URL:")) {
             String raw = info.substring(4);
-            iv.setImage(new Image(StickerService.thumb(raw, 280), true));
+            if (MediaUrls.isLegacyCloudinary(raw)) return MediaPlaceholder.create(140, 140, null);
+            Image st = new Image(StickerService.thumb(raw, 280), true);
+            iv.setImage(st);
+            MediaLoad.whenReady(st, ok -> MediaRestore.forget(raw), () -> {
+                StackPane stub = MediaPlaceholder.create(140, 140, null);
+                if (iv.getParent() instanceof javafx.scene.layout.Pane parent) {
+                    int at = parent.getChildren().indexOf(iv);
+                    if (at >= 0) parent.getChildren().set(at, stub);
+                }
+            });
             String pack = StickerService.packOf(raw);
             if (pack != null) {
                 iv.setCursor(Cursor.HAND);
@@ -435,6 +447,8 @@ public final class MessageRenderer {
     private Node image(String content) {
         String raw = content.substring(6).split("\\|")[0];
         if (SecureMedia.isSealed(raw)) return sealedImage(raw);
+        // Старий Cloudinary: файлів там більше немає — одразу охайна заглушка, без запитів
+        if (MediaUrls.isLegacyCloudinary(raw)) return missing(null);
         String url = MediaSender.displayUrl(raw);
         // Локальне прев'ю (поки фото надсилається): поворот із EXIF, як показує телефон
         int exif = 1;
@@ -453,7 +467,8 @@ public final class MessageRenderer {
         StackPane box = mediaBox(spinner, iv);
         Rectangle clip = (Rectangle) box.getClip();
 
-        MediaLoad.whenReady(img, ready -> {
+        java.util.function.Consumer<Image> onReady = ready -> {
+            MediaRestore.forget(raw);
             spinner.setVisible(false);
             box.setStyle("-fx-background-color: transparent;");
             boolean sideways = orientation >= 5;
@@ -468,8 +483,15 @@ public final class MessageRenderer {
             }
             iv.setCursor(Cursor.HAND);
             // На весь екран — у повній якості (прев'ю лише 640 px)
-            iv.setOnMouseClicked(e -> host.openImage(preview != null ? new Image(url) : img, iv));
-        }, () -> showMediaError(box, clip, spinner));
+            iv.setOnMouseClicked(e -> host.openImage(preview != null ? new Image(url) : ready, iv));
+        };
+        Runnable[] retry = new Runnable[1];
+        retry[0] = () -> {
+            Image again = new Image(url, true);
+            iv.setImage(again);
+            MediaLoad.whenReady(again, onReady, () -> mediaFailed(raw, box, spinner, retry[0]));
+        };
+        MediaLoad.whenReady(img, onReady, () -> mediaFailed(raw, box, spinner, retry[0]));
         return box;
     }
 
@@ -483,6 +505,8 @@ public final class MessageRenderer {
         ProgressIndicator spinner = spinner(40);
         StackPane box = mediaBox(spinner, iv);
         Rectangle clip = (Rectangle) box.getClip();
+        Runnable[] load = new Runnable[1];
+        load[0] = () -> {
         Thread t = new Thread(() -> {
             try {
                 byte[] bytes = SecureMedia.open(urlWithKey);
@@ -495,6 +519,7 @@ public final class MessageRenderer {
                 java.util.Arrays.fill(bytes, (byte) 0);
                 Image ready = fx;
                 Platform.runLater(() -> {
+                    MediaRestore.forget(urlWithKey);
                     iv.setImage(ready);
                     spinner.setVisible(false);
                     box.setStyle("-fx-background-color: transparent;");
@@ -503,11 +528,13 @@ public final class MessageRenderer {
                     iv.setOnMouseClicked(e -> host.openImage(ready, iv));
                 });
             } catch (Exception e) {
-                Platform.runLater(() -> showMediaError(box, clip, spinner));
+                Platform.runLater(() -> mediaFailed(urlWithKey, box, spinner, load[0]));
             }
         }, "e2e-image");
         t.setDaemon(true);
         t.start();
+        };
+        load[0].run();
         return box;
     }
 
@@ -519,13 +546,18 @@ public final class MessageRenderer {
         ProgressIndicator spinner = spinner(40);
         StackPane box = mediaBox(spinner, iv);
         Rectangle clip = (Rectangle) box.getClip();
+        bubble.setStyle("-fx-padding: 0; -fx-background-color: transparent;");
+        if (MediaUrls.isLegacyCloudinary(url)) return missing(null);
 
+        Runnable[] load = new Runnable[1];
+        load[0] = () -> {
         Thread t = new Thread(() -> {
             try {
                 java.awt.image.BufferedImage decoded = javax.imageio.ImageIO.read(URI.create(url).toURL());
                 if (decoded == null) throw new IllegalStateException("unsupported image");
                 Image fx = javafx.embed.swing.SwingFXUtils.toFXImage(decoded, null);
                 Platform.runLater(() -> {
+                    MediaRestore.forget(url);
                     iv.setImage(fx);
                     spinner.setVisible(false);
                     box.setStyle("-fx-background-color: transparent;");
@@ -534,19 +566,23 @@ public final class MessageRenderer {
                     iv.setOnMouseClicked(e -> host.openImage(fx, iv));
                 });
             } catch (Exception e) {
-                Platform.runLater(() -> showMediaError(box, clip, spinner));
+                Platform.runLater(() -> mediaFailed(url, box, spinner, load[0]));
             }
         }, "webp-decode");
         t.setDaemon(true);
         t.start();
-
-        bubble.setStyle("-fx-padding: 0; -fx-background-color: transparent;");
+        };
+        load[0].run();
         return box;
     }
 
-    /** Відео: кадр-прев'ю з Cloudinary + кнопка відтворення; клік відкриває плеєр. */
+    /**
+     * Відео: обкладинка ({@code .jpg} поруч із відео в сховищі) + кнопка відтворення; клік відкриває плеєр.
+     * Обкладинки немає (локальний файл, ще не завантажилась, не вдалося) — темна плашка з «▶».
+     */
     private Node video(String url) {
         if (SecureMedia.isSealed(url)) return sealedVideo(url);
+        if (MediaUrls.isLegacyCloudinary(url)) return missing(null);
         String posterUrl = MediaContent.videoThumbnail(url);
         StackPane pane = new StackPane();
         pane.setPrefSize(MEDIA_MAX_W, 140);
@@ -556,7 +592,7 @@ public final class MessageRenderer {
         clip.setArcHeight(16);
         pane.setClip(clip);
 
-        Image poster = new Image(posterUrl, true);
+        Image poster = posterUrl != null ? new Image(posterUrl, true) : null;
         ImageView thumb = new ImageView(poster);
         thumb.setFitWidth(MEDIA_MAX_W);
         thumb.setFitHeight(140);
@@ -572,7 +608,7 @@ public final class MessageRenderer {
             // Прев'ю — у справжніх пропорціях (вертикальне відео не сплющується в 250×140)
             sizeMedia(pane, clip, thumb, ready.getWidth(), ready.getHeight());
         }, () -> {
-            System.err.println("[video] прев'ю не завантажилось: " + posterUrl);
+            // Без обкладинки — просто плашка відео (помилки обкладинки не показуємо)
             spinner.setVisible(false);
             play.setVisible(true);
         });
@@ -680,17 +716,53 @@ public final class MessageRenderer {
         clip.setHeight(s[1]);
     }
 
-    private static void showMediaError(StackPane box, Rectangle clip, Node spinner) {
-        spinner.setVisible(false);
-        box.setStyle("-fx-background-color: rgba(255,59,48,0.1); -fx-background-radius: 15;");
-        box.setMinSize(160, 50);
-        box.setPrefSize(160, 50);
-        box.setMaxSize(160, 50);
-        clip.setWidth(160);
-        clip.setHeight(50);
-        Label err = new Label(tr("file.unavailable", "Файл недоступний"));
-        err.setStyle("-fx-text-fill: -fx-danger; -fx-font-weight: bold;");
-        box.getChildren().setAll(err);
+    /** Заглушка зниклого медіа розміру бульбашки. */
+    private static StackPane missing(String hint) {
+        StackPane box = MediaPlaceholder.create(MEDIA_MAX_W, MEDIA_PLACEHOLDER_H, hint);
+        Rectangle clip = new Rectangle(MEDIA_MAX_W, MEDIA_PLACEHOLDER_H);
+        clip.setArcWidth(20);
+        clip.setArcHeight(20);
+        box.setClip(clip);
+        return box;
+    }
+
+    private static final double MEDIA_PLACEHOLDER_H = 150;
+
+    /**
+     * Медіа не завантажилось: для наших файлів — запит на повернення з архіву
+     * ({@link MediaRestore}); тим часом і назавжди (якщо файлу немає) — нейтральна заглушка.
+     * Коли файл повернувся — блок відновлюється і {@code retry} вантажить його знову.
+     */
+    private static void mediaFailed(String url, StackPane box, Node spinner, Runnable retry) {
+        mediaFailed(url, box, spinner, retry, MEDIA_MAX_W, MEDIA_PLACEHOLDER_H, true);
+    }
+
+    private static void mediaFailed(String url, StackPane box, Node spinner, Runnable retry, double w, double h, boolean hints) {
+        if (spinner != null) spinner.setVisible(false);
+        // Як було до заглушки — щоб повернути, коли файл знайдеться
+        List<Node> original = new ArrayList<>(box.getChildren());
+        String style = box.getStyle();
+        double[] size = {box.getMinWidth(), box.getMinHeight(), box.getPrefWidth(), box.getPrefHeight(), box.getMaxWidth(), box.getMaxHeight()};
+        Rectangle clip = box.getClip() instanceof Rectangle r ? r : null;
+        double[] clipSize = clip != null ? new double[]{clip.getWidth(), clip.getHeight()} : null;
+        javafx.event.EventHandler<? super MouseEvent> click = box.getOnMouseClicked();
+
+        MediaPlaceholder.fill(box, w, h, null);
+        MediaRestore.recover(url, () -> {
+            box.getStyleClass().remove("media-missing");
+            box.setStyle(style);
+            box.setMinSize(size[0], size[1]);
+            box.setPrefSize(size[2], size[3]);
+            box.setMaxSize(size[4], size[5]);
+            if (clip != null) { clip.setWidth(clipSize[0]); clip.setHeight(clipSize[1]); }
+            box.setOnMouseClicked(click);
+            box.getChildren().setAll(original);
+            if (spinner != null) spinner.setVisible(true);
+            if (retry != null) retry.run();
+        }, outcome -> {
+            if (box.getStyleClass().contains("media-missing"))
+                MediaPlaceholder.fill(box, w, h, hints ? MediaRestore.hint(outcome) : null);
+        });
     }
 
     /** Підпис під фото/відео в тій самій бульбашці; без підпису бульбашка прозора. */
@@ -1012,25 +1084,42 @@ public final class MessageRenderer {
         tile.setMaxSize(w, h);
         tile.setStyle("-fx-background-color: rgba(128,128,128,0.18); -fx-cursor: hand;");
 
+        if (MediaUrls.isLegacyCloudinary(mc.url())) {   // старий Cloudinary — одразу заглушка
+            MediaPlaceholder.fill(tile, w, h, null);
+            return tile;
+        }
         String src = mc.video() ? MediaContent.videoThumbnail(mc.url()) : MediaSender.displayUrl(mc.url());
-        Image preview = mc.video() ? null : MediaSender.previewImage(src);
-        Image img = preview != null ? preview : new Image(src, true);
+        Image preview = mc.video() || src == null ? null : MediaSender.previewImage(src);
+        Image img = preview != null ? preview : src != null ? new Image(src, true) : null;
         ImageView iv = new ImageView(img);
         iv.setFitWidth(w);
         iv.setFitHeight(h);
         iv.setPreserveRatio(false);
-        MediaLoad.whenReady(img, ready -> {
+        java.util.function.Consumer<Image> cover = ready -> {
+            if (!mc.video()) MediaRestore.forget(mc.url());
             double scale = Math.max(w / ready.getWidth(), h / ready.getHeight());
             double vw = w / scale, vh = h / scale;
             iv.setViewport(new Rectangle2D((ready.getWidth() - vw) / 2, (ready.getHeight() - vh) / 2, vw, vh));
-        }, null);
+        };
+        Runnable[] retry = new Runnable[1];
+        // Фото не завантажилось — повернення з архіву; обкладинки відео просто немає — плитка з «▶»
+        Runnable failed = mc.video() ? null : () -> mediaFailed(mc.url(), tile, null, retry[0], w, h, false);
+        retry[0] = () -> {
+            Image again = new Image(src, true);
+            iv.setImage(again);
+            MediaLoad.whenReady(again, cover, failed);
+        };
+        if (img != null) MediaLoad.whenReady(img, cover, failed);
         tile.getChildren().add(iv);
 
         if (mc.video()) {
             tile.getChildren().add(playBadge(36, 1.0));
             tile.setOnMouseClicked(e -> { if (e.getClickCount() == 1) host.openVideo(mc.url(), img, tile); });
         } else {
-            tile.setOnMouseClicked(e -> { if (e.getClickCount() == 1 && !img.isError()) host.openImage(preview != null ? new Image(src) : img, iv); });
+            tile.setOnMouseClicked(e -> {
+                Image shown = iv.getImage();
+                if (e.getClickCount() == 1 && shown != null && !shown.isError()) host.openImage(preview != null ? new Image(src) : shown, iv);
+            });
         }
         return tile;
     }

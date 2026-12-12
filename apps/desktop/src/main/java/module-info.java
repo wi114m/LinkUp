@@ -16,7 +16,6 @@ module edu.linkup {
     requires jbcrypt;
     requires javafx.media;
     requires io.github.cdimascio.dotenv.java;
-    requires cloudinary.core;
 
     requires com.fasterxml.jackson.databind;
     requires com.fasterxml.jackson.core;
