@@ -1,15 +1,26 @@
 // voice — розпізнавання голосових повідомлень у текст. Користувач — із сесії.
 //
 //   transcribe  { messageId }  → { text, cached }
+//   search      { chatId, query, limit? } → { results[], scanned }
+//               голосові чату, у розшифровці яких є query (від найновіших; до limit, макс. 50).
+//               result: { id, sender_id, sender_name, created_at, snippet, hits: [[start, end]], count, text }
 //
-// Голосове — повідомлення "VOICE:<url>|<тривалість мс>|<хвиля>", аудіо лежить на Cloudinary.
+// Голосове — повідомлення "VOICE:<url>|<тривалість мс>|<хвиля>", аудіо лежить у Supabase Storage
+// (бакет media; старі — на Cloudinary). Адресу й ім'я файлу для Whisper — _shared/voice_audio.ts.
 // Розпізнавання — Whisper через Groq (GROQ_API_KEY) або OpenAI (OPENAI_API_KEY), що задано в секретах.
 // Без ключа функція відповідає 503 STT_NOT_CONFIGURED — клієнт показує «ще не налаштовано».
 // Результат кешується (зашифровано) у voice_transcripts: кожне голосове розпізнається один раз.
+//
+// Пошук: шифротекст має випадковий IV, тож SQL по ньому не шукає — розшифровуємо транскрипти
+// лише цього чату (не більше SEARCH_SCAN найсвіжіших, _shared/voice_search.ts) і шукаємо в пам'яті. Видимість — як у
+// messages → list: учасник, без видалених, без «очищено для мене», без простроченого таймера й
+// закритих капсул. Секретні чати сервер не читає (там E2E), тож і не шукає в них.
 
 import {
-  db, decryptMessage, encryptMessage, HttpError, requireParticipant, requireUuid, serveActions,
+  db, decryptMessage, decryptUser, encryptMessage, HttpError, requireParticipant, requireUuid, serveActions,
 } from '../_shared/common.ts'
+import { searchVoice } from '../_shared/voice_search.ts'
+import { audioFile, audioSource } from '../_shared/voice_audio.ts'
 
 const MAX_AUDIO_BYTES = 24 * 1024 * 1024
 
@@ -21,16 +32,10 @@ function provider(): { url: string; key: string; model: string } | null {
   return null
 }
 
-/** Аудіо беремо лише з нашого Cloudinary — жодних довільних адрес (SSRF). */
+/** Аудіо — лише з нашого сховища (або старого Cloudinary), жодних довільних адрес (SSRF). */
 function audioUrl(content: string): string {
   const url = content.slice('VOICE:'.length).split('|')[0]
-  let u: URL
-  try { u = new URL(url) } catch { throw new HttpError(400, 'Bad voice url') }
-  const cloud = Deno.env.get('CLOUDINARY_CLOUD_NAME')
-  if (u.protocol !== 'https:' || u.hostname !== 'res.cloudinary.com' || (cloud && !u.pathname.startsWith(`/${cloud}/`))) {
-    throw new HttpError(400, 'Bad voice url')
-  }
-  return u.toString()
+  return audioSource(url, Deno.env.get('SUPABASE_URL'), Deno.env.get('CLOUDINARY_CLOUD_NAME'))
 }
 
 serveActions('voice', {
@@ -49,13 +54,16 @@ serveActions('voice', {
     const p = provider()
     if (!p) throw new HttpError(503, 'STT_NOT_CONFIGURED')
 
-    const audio = await fetch(audioUrl(content))
+    const src = audioUrl(content)
+    const audio = await fetch(src)
+    // 404/400 — файл, найімовірніше, переїхав в архів: клієнт просить upload → restore і пробує знову
     if (!audio.ok) throw new HttpError(502, 'AUDIO_UNAVAILABLE')
     const bytes = new Uint8Array(await audio.arrayBuffer())
     if (bytes.length > MAX_AUDIO_BYTES) throw new HttpError(413, 'Voice too long')
 
     const fd = new FormData()
-    fd.append('file', new Blob([bytes], { type: 'audio/wav' }), 'voice.wav')
+    const file = audioFile(src)
+    fd.append('file', new Blob([bytes], { type: file.type }), file.name)
     fd.append('model', p.model)
     fd.append('response_format', 'json')
     fd.append('temperature', '0')
@@ -68,5 +76,28 @@ serveActions('voice', {
 
     await db().from('voice_transcripts').upsert({ message_id: msg.id, text: await encryptMessage(text) })
     return { text, cached: false }
+  },
+
+  async search(body, ctx) {
+    requireUuid(body, 'chatId')
+    return await searchVoice(body.chatId, ctx.userId, body.query, body.limit, {
+      async participant(chatId, userId) {
+        const { data } = await db().from('chat_participants').select('cleared_at, chats!inner(type)')
+          .eq('chat_id', chatId).eq('user_id', userId).limit(1)
+        const me: any = data?.[0]
+        return me ? { cleared_at: me.cleared_at ?? null, type: me.chats?.type ?? null } : null
+      },
+      async transcripts(chatId, clearedAt, limit) {
+        let q = db().from('voice_transcripts')
+          .select('message_id, text, messages!inner(chat_id, sender_id, created_at, is_deleted, expires_at, unlock_at, users!sender_id(first_name, last_name))')
+          .eq('messages.chat_id', chatId).eq('messages.is_deleted', false)
+        if (clearedAt) q = q.gt('messages.created_at', clearedAt)
+        const { data, error } = await q.order('created_at', { ascending: false }).limit(limit)
+        if (error) throw new Error(error.message)
+        return (data ?? []) as any
+      },
+      decryptMessage,
+      decryptUser,
+    })
   },
 })

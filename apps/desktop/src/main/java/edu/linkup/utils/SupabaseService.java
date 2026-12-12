@@ -942,6 +942,28 @@ public class SupabaseService {
         return str(EdgeFunctionClient.action("voice", "transcribe", "messageId", messageId), "text");
     }
 
+    /**
+     * Голосові чату, у розшифровці яких є query (від найновіших). Шукає лише серед уже розшифрованих
+     * («в текст» хтось натискав). Блокуючий; кидає EdgeFunctionException при помилці сервера.
+     */
+    public List<edu.linkup.model.SearchHit> searchVoice(String chatId, String query) throws Exception {
+        List<edu.linkup.model.SearchHit> out = new ArrayList<>();
+        for (Map<String, Object> r : listOf(EdgeFunctionClient.action("voice", "search", "chatId", chatId, "query", query), "results")) {
+            List<int[]> hits = new ArrayList<>();
+            if (r.get("hits") instanceof List<?> hl) {
+                for (Object h : hl) {
+                    if (h instanceof List<?> p && p.size() == 2 && p.get(0) instanceof Number a && p.get(1) instanceof Number b) {
+                        hits.add(new int[]{a.intValue(), b.intValue()});
+                    }
+                }
+            }
+            out.add(new edu.linkup.model.SearchHit(str(r, "id"), edu.linkup.model.SearchHit.Kind.VOICE,
+                    str(r, "sender_id"), str(r, "sender_name"), parseTimestamp(r.get("created_at")),
+                    Objects.requireNonNullElse(str(r, "snippet"), ""), hits, intOf(r.get("count")), str(r, "text")));
+        }
+        return out;
+    }
+
     public boolean secretSetTtl(String chatId, int ttl) {
         return EdgeFunctionClient.actionOk(FN_CHAT, "secret-ttl", "chatId", chatId, "ttl", ttl);
     }
