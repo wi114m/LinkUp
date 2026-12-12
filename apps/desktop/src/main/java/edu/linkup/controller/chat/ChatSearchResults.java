@@ -80,6 +80,7 @@ public final class ChatSearchResults {
     private final List<SearchHit> hits = new ArrayList<>();
     private final List<Node> rows = new ArrayList<>();
     private int selected = -1;
+    private boolean picked;              // людина сама вибрала рядок (стрілками чи мишею)
     private long seq = 0;
     private String shownNeedle = null;   // запит, для якого зараз показано результати
     private boolean showing;
@@ -148,6 +149,7 @@ public final class ChatSearchResults {
     /** Перемістити виділення ↑/↓. */
     public void move(int delta) {
         if (hits.isEmpty()) return;
+        picked = true;
         select(Math.floorMod(selected + delta, hits.size()));
     }
 
@@ -163,6 +165,8 @@ public final class ChatSearchResults {
         debounce.stop();
         seq++;
         shownNeedle = null;
+        selected = -1;
+        picked = false;
         if (!showing) return;
         showing = false;
         if (anim != null) anim.stop();
@@ -182,6 +186,8 @@ public final class ChatSearchResults {
         String chatId = host.chatId();
         if (chatId == null) { hide(); return; }
 
+        // Новий запит — виділення з першого рядка; той самий (дійшли голосові) — лишаємо, де було
+        if (!needle.equals(shownNeedle)) { selected = -1; picked = false; }
         shownNeedle = needle;
         List<SearchHit> local = localHits(needle);
         boolean voice = !host.secretChat() && needle.length() >= VOICE_MIN;
@@ -240,7 +246,9 @@ public final class ChatSearchResults {
     private enum State { LOADING, DONE, VOICE_FAILED }
 
     private void render(List<SearchHit> found, State state) {
-        String keep = selected >= 0 && selected < hits.size() ? hits.get(selected).messageId() : null;
+        // Дійшли голосові для того самого запиту: вибраний людиною рядок лишається вибраним,
+        // інакше — верхній (найновіший), щоб Enter відкривав найсвіжіший збіг
+        String keep = picked && selected >= 0 && selected < hits.size() ? hits.get(selected).messageId() : null;
         hits.clear();
         hits.addAll(found);
         rows.clear();
@@ -313,7 +321,7 @@ public final class ChatSearchResults {
         row.setAlignment(Pos.TOP_LEFT);
         row.getStyleClass().add("chat-search-row");
         row.setOnMouseClicked(e -> { e.consume(); open(h); });
-        row.setOnMouseEntered(e -> select(rows.indexOf(row)));
+        row.setOnMouseEntered(e -> { picked = true; select(rows.indexOf(row)); });
         return row;
     }
 
