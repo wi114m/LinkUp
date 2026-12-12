@@ -16,11 +16,16 @@ public class CompressionUtils {
 
     /**
      * Файл для завантаження у чат.
-     * compress = true — стиснення до Full HD / 80% (як і раніше);
-     * compress = false — оригінал без змін (повна якість, як «без стиснення» в Telegram).
+     * compress = true — JPEG ~85 %, довгий бік до 2560;
+     * compress = false — оригінал (повна якість, як «без стиснення» в Telegram), але фото, яке не влазить
+     * у ліміт сервера (10 МБ), або BMP (сховище його не приймає як картинку) все одно стискається.
      */
     public static File prepareForUpload(File file, boolean compress) {
-        return compress ? compressImageIfNeeded(file) : file;
+        if (compress || file == null) return compressImageIfNeeded(file);
+        String n = file.getName().toLowerCase();
+        boolean bmp = n.endsWith(".bmp");
+        boolean tooBig = file.length() > MediaUploader.limitForFile(file.getName());
+        return bmp || tooBig ? compressImageIfNeeded(file) : file;
     }
 
     /**
@@ -95,8 +100,8 @@ public class CompressionUtils {
         return dst;
     }
 
-    private static final int MAX_IMAGE_DIMENSION = 1920; // Максимальна ширина/висота (Full HD стандарт)
-    private static final float COMPRESSION_QUALITY = 0.80f; // 80% якості (золотий баланс ваги та чіткості)
+    private static final int MAX_IMAGE_DIMENSION = 2560; // довгий бік (як у мобільному: чітко й на 4K-екрані)
+    private static final float COMPRESSION_QUALITY = 0.85f; // JPEG ~85 %
 
     /**
      * 🔥 СУПЕР-ОПТИМІЗАТОР ЗОБРАЖЕНЬ (З фіксом Bogus input colorspace)
@@ -190,7 +195,7 @@ public class CompressionUtils {
                 ImageWriteParam param = writer.getDefaultWriteParam();
                 if (param.canWriteCompressed()) {
                     param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-                    param.setCompressionQuality(COMPRESSION_QUALITY); // Встановлюємо 80% якості
+                    param.setCompressionQuality(COMPRESSION_QUALITY);
                 }
 
                 writer.write(null, new IIOImage(targetImage, null, null), param);
@@ -199,7 +204,8 @@ public class CompressionUtils {
 
             // Перевіряємо, чи отримали ми реальний профіт у вазі (якщо раптом оригінал важив менше — шлемо оригінал).
             // Повернуте за EXIF фото шлемо стиснене завжди: оригінал без повороту показався б боком.
-            if (orientation > 1 || tempCompressedFile.length() < originalFile.length()) {
+            boolean mustConvert = fileName.endsWith(".bmp");
+            if (mustConvert || orientation > 1 || tempCompressedFile.length() < originalFile.length()) {
                 long savedBytes = originalFile.length() - tempCompressedFile.length();
                 System.out.println("[COMPRESS] Успіх! Файл стиснуто. Заощаджено: " + (savedBytes / 1024) + " КБ трафіку.");
                 return tempCompressedFile;

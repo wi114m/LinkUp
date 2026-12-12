@@ -64,7 +64,7 @@ checks the session and permissions and returns only what the user is allowed to 
 and profile data are encrypted on the server with AES‑256‑GCM, and the apps hold nothing but
 the public project URL and anon key.
 
-Media lives in Cloudinary, push notifications go through Firebase Cloud Messaging, calls use
+Media lives in Supabase Storage (older files move to an archive server and come back on request), push notifications go through Firebase Cloud Messaging, calls use
 WebRTC with a Cloudflare TURN fallback.
 
 ## Building

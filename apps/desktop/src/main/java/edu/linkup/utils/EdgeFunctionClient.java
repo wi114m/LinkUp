@@ -24,6 +24,12 @@ public class EdgeFunctionClient {
     private static final String SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYW1yanRpbHF1bGtnbnllYXJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg0MDM2OTUsImV4cCI6MjA4Mzk3OTY5NX0.pfcSp-qwGyAfo-KQL0NqgGFB25phsOdOacg-w4PH7eA";
     private static final String FUNCTIONS_BASE = SUPABASE_URL + "/functions/v1/";
 
+    /** Адреса проєкту Supabase (без «/» у кінці). */
+    public static String supabaseUrl() { return SUPABASE_URL; }
+
+    /** Публічний anon-ключ (для шлюзу Supabase: Storage вимагає заголовок apikey). */
+    static String anonKey() { return SUPABASE_ANON_KEY; }
+
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();

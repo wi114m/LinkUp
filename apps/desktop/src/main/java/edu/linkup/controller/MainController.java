@@ -1655,10 +1655,12 @@ public class MainController implements Initializable {
         List<File> chosen = fileChooser.showOpenMultipleDialog(rootStack.getScene().getWindow());
         if (chosen == null || chosen.isEmpty()) return;
 
-        long maxSize = 100L * 1024L * 1024L;   // ліміт Cloudinary (CloudinaryService.MAX_FILE_BYTES)
+        boolean secretChat = currentChatHead != null && currentChatHead.isSecret();
         List<File> media = new ArrayList<>(), others = new ArrayList<>();
         for (File f : chosen) {
-            if (f.length() > maxSize) { showToast(tr("file.too_large", "Файл занадто великий! Максимум — 100 МБ.")); continue; }
+            // Ліміти сервера — до запиту. Фото понад ліміт стиснеться, а відео десктоп не перекодовує.
+            String tooBig = uploadSizeProblem(f, secretChat);
+            if (tooBig != null) { showToast(tooBig); continue; }
             if (edu.linkup.utils.MediaContent.isImageFile(f.getName()) || edu.linkup.utils.MediaContent.isVideoFile(f.getName())) media.add(f);
             else others.add(f);
         }
@@ -1725,12 +1727,31 @@ public class MainController implements Initializable {
         return mediaSender;
     }
 
-    /** Один файл — як раніше (стиснення, Cloudinary, повідомлення). */
+    /**
+     * Чому файл не можна надіслати (ліміти сервера) або null. Фото понад ліміт не відкидаємо —
+     * перед завантаженням воно стиснеться; відео більше за 50 МБ десктоп не перекодовує.
+     */
+    private String uploadSizeProblem(File f, boolean secret) {
+        String name = f.getName();
+        // У секретному чаті йде шифротекст .bin — для сервера це «інший файл» (20 МБ)
+        long limit = edu.linkup.utils.MediaUploader.limitForFile(secret ? "sealed.bin" : name);
+        if (f.length() <= limit) return null;
+        String n = name.toLowerCase();
+        boolean compressible = n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".bmp") || n.endsWith(".jfif");
+        if (compressible) return null;   // стиснення на 2560 px / 85 % майже завжди вкладається в ліміт
+        if (!secret && edu.linkup.utils.MediaContent.isVideoFile(name))
+            return tr("upload.video_too_large", "Відео більше за 50 МБ — стисніть або обріжте його перед надсиланням");
+        return edu.linkup.utils.MediaUploader.tooLargeText(limit);
+    }
+
+    private javafx.scene.control.ProgressIndicator attachSpinner;
+
+    /** Один файл — як раніше (стиснення, сховище LinkUp, повідомлення). */
     private void attachSingleFile(File file, Runnable onDone) {
         if (file != null) {
-            long maxVideoSize = 100L * 1024L * 1024L;
-            if (file.length() > maxVideoSize) {
-                showToast(tr("file.too_large", "Файл занадто великий! Максимум — 100 МБ."));
+            String tooBig = uploadSizeProblem(file, currentChatHead != null && currentChatHead.isSecret());
+            if (tooBig != null) {
+                showToast(tooBig);
                 if (onDone != null) onDone.run();
                 return;
             }
@@ -1748,13 +1769,18 @@ public class MainController implements Initializable {
                 // 1. Стиснення картинки (якщо користувач не вимкнув його у вікні надсилання фото)
                 File fileToUpload = edu.linkup.utils.CompressionUtils.prepareForUpload(file, edu.linkup.controller.chat.MediaSender.compressPreference());
 
-                // 2. Завантаження в Cloudinary (у секретному чаті — зашифрованого файлу, ключ іде в повідомленні)
+                // 2. Завантаження в сховище (у секретному чаті — зашифрованого файлу, ключ іде в повідомленні)
+                edu.linkup.utils.MediaUploader.Progress progress = (sent, total) -> Platform.runLater(() -> {
+                    if (attachSpinner != null && total > 0) attachSpinner.setProgress(Math.min(0.99, (double) sent / total));
+                });
                 String url;
+                String uploadError = null;
                 if (e2e) {
                     String sealedUrl = null;
                     try {
                         edu.linkup.utils.SecureMedia.Sealed sealed = edu.linkup.utils.SecureMedia.seal(fileToUpload);
-                        String uploaded = edu.linkup.utils.CloudinaryService.getInstance().uploadFile(sealed.file(), "chat-files");
+                        String uploaded = edu.linkup.utils.MediaUploader.getInstance().uploadFile(sealed.file(), "chat-files", progress);
+                        uploadError = edu.linkup.utils.MediaUploader.lastError();
                         if (uploaded != null) {
                             sealedUrl = edu.linkup.utils.SecureMedia.withKey(uploaded, sealed.key());
                             edu.linkup.utils.SecureMedia.rememberPlain(sealedUrl, fileToUpload);   // відправник бачить оригінал одразу
@@ -1765,8 +1791,12 @@ public class MainController implements Initializable {
                     }
                     url = sealedUrl;
                 } else {
-                    url = edu.linkup.utils.CloudinaryService.getInstance().uploadFile(fileToUpload, "chat-files");
+                    url = edu.linkup.utils.MediaUploader.getInstance().uploadFile(fileToUpload, "chat-files", progress);
+                    uploadError = edu.linkup.utils.MediaUploader.lastError();
+                    if (url != null && edu.linkup.utils.MediaContent.isVideoFile(file.getName()))
+                        edu.linkup.utils.VideoPoster.makeAndUploadAsync(file, url);   // обкладинка поруч (.jpg)
                 }
+                final String errorText = uploadError;
 
                 Platform.runLater(() -> {
                     attachBtn.setDisable(false);
@@ -1821,7 +1851,7 @@ public class MainController implements Initializable {
                         Alerts.showModal(
                                 rootStack,
                                 tr("file.upload_error_title", "Помилка завантаження"),
-                                tr("file.upload_error_text", "Не вдалося завантажити файл. Перевірте з'єднання або спробуйте пізніше."),
+                                errorText != null ? errorText : tr("file.upload_error_text", "Не вдалося завантажити файл. Перевірте з'єднання або спробуйте пізніше."),
                                 Alerts.AlertType.ERROR
                         );
                         if (onDone != null) onDone.run();
@@ -1864,6 +1894,7 @@ public class MainController implements Initializable {
         javafx.scene.control.ProgressIndicator spinner = new javafx.scene.control.ProgressIndicator();
         spinner.setMaxSize(40, 40);
         spinner.setStyle("-fx-progress-color: -fx-accent;");
+        attachSpinner = spinner;   // прогрес за відправленими байтами (attachSingleFile)
 
         StackPane innerStack = new StackPane(previewImage, spinner);
         innerStack.setAlignment(Pos.CENTER);
@@ -1903,7 +1934,7 @@ public class MainController implements Initializable {
             if (!previewing) return;
             usernameLabel.setText(me.getFirstName() != null ? me.getFirstName() : "LinkUp User");
             applyMyHeader(me);
-            if (me.getAvatarUrl() != null && !me.getAvatarUrl().isEmpty()) loadAvatarAsync(me.getAvatarUrl(), myAvatar);
+            if (me.getAvatarUrl() != null && !me.getAvatarUrl().isEmpty()) loadAvatarAsync(me.getAvatarUrl(), myAvatar, me.getFullName());
             else setDefaultAvatar();
 
             if (chats != null && !chats.isEmpty()) {
@@ -1983,7 +2014,7 @@ public class MainController implements Initializable {
                 applyMyHeader(user);
 
                 if (user.getAvatarUrl() != null && !user.getAvatarUrl().isEmpty()) {
-                    loadAvatarAsync(user.getAvatarUrl(), myAvatar);
+                    loadAvatarAsync(user.getAvatarUrl(), myAvatar, user.getFullName());
                 } else {
                     setDefaultAvatar();
                 }
@@ -6045,7 +6076,7 @@ public class MainController implements Initializable {
         if (inputField == null) return;
         mentionAc = new edu.linkup.utils.Mentions.Autocomplete(inputField,
                 () -> currentChatHead != null && !currentChatHead.isSecret() ? currentChatParticipants : List.of(),
-                (u, circle) -> loadAvatarAsync(u.getAvatarUrl(), circle));
+                (u, circle) -> loadAvatarAsync(u.getAvatarUrl(), circle, u.getFullName()));
         botCmdPopup = new edu.linkup.utils.BotCommands.Popup(inputField, this::currentBotCommands, cmd -> {
             inputField.setText(cmd);
             onSendMessage();
@@ -6492,9 +6523,24 @@ public class MainController implements Initializable {
             return;
         }
 
+        // Старий Cloudinary: відео там більше немає
+        if (edu.linkup.utils.MediaUrls.isLegacyCloudinary(videoUrl)) {
+            showToast(edu.linkup.utils.MediaRestore.hint(edu.linkup.utils.MediaRestore.Outcome.GONE));
+            return;
+        }
+
         showToast(tr("video.analyzing", "Аналіз відео…"));
 
         new Thread(() -> {
+            // Файл міг переїхати в архів (404/400) — просимо повернути, а не відкриваємо порожній плеєр
+            int status = edu.linkup.utils.MediaUrls.isOurs(videoUrl) ? edu.linkup.utils.MediaRestore.status(videoUrl) : 200;
+            if (status == 404 || status == 400) {
+                edu.linkup.utils.MediaRestore.recover(videoUrl,
+                        () -> openVideoPreview(videoUrl, poster, videoPane),
+                        outcome -> showToast(edu.linkup.utils.MediaRestore.hint(outcome)));
+                return;
+            }
+            edu.linkup.utils.MediaRestore.forget(videoUrl);
             long fileSize = edu.linkup.utils.VideoCacheManager.getRemoteFileSize(videoUrl);
             long triggerSize = 50L * 1024L * 1024L; // 50 МБ
 
@@ -7057,10 +7103,35 @@ public class MainController implements Initializable {
 
     // імг і аватар кечінг
 
+    /** Аватар з ім'ям: якщо фото не завантажиться — коло з першою літерою імені. */
+    private void loadAvatarAsync(String rawUrl, Circle targetCircle, String name) {
+        if (targetCircle == null) return;
+        if (name != null && !name.isBlank()) targetCircle.getProperties().put(AVATAR_NAME, name.trim());
+        loadAvatarAsync(rawUrl, targetCircle);
+    }
+
+    private static final String AVATAR_NAME = "linkup-avatar-name";
+    /** Адреси аватарів, що не завантажились у цьому сеансі: не смикаємо мережу щоразу при перемальовуванні списків. */
+    private final java.util.Set<String> avatarFailed = new java.util.HashSet<>();
+
+    /** Фото не завантажилось: коло з першою літерою імені (якщо ім'я відоме й іншої заглушки ще немає). */
+    private void avatarFallback(Circle c) {
+        if (c.getFill() instanceof ImagePattern && !c.getProperties().containsKey(AVATAR_NAME)) return;   // уже є ініціали/своя заглушка
+        Object n = c.getProperties().get(AVATAR_NAME);
+        if (!(n instanceof String name) || name.isBlank()) return;
+        String first = name.substring(0, name.offsetByCodePoints(0, 1));
+        c.setFill(initialsPattern(name, first));
+    }
+
     private void loadAvatarAsync(String rawUrl, Circle targetCircle) {
-        if (rawUrl == null || rawUrl.isEmpty()) return;
+        if (rawUrl == null || rawUrl.isEmpty() || targetCircle == null) return;
         // Маленькі кружечки — завжди перший кадр (ImagePattern GIF не анімує, а декодувати всі кадри дорого)
         String url = edu.linkup.utils.ProfileDecor.staticUrl(rawUrl);
+        // Старий Cloudinary (файли видалено) або вже відомо, що не вантажиться — одразу літера
+        if (edu.linkup.utils.MediaUrls.isLegacyCloudinary(url) || avatarFailed.contains(url)) {
+            avatarFallback(targetCircle);
+            return;
+        }
 
         Image cached = avatarCache.get(url);
         if (cached != null) {
@@ -7079,17 +7150,23 @@ public class MainController implements Initializable {
                     Platform.runLater(() -> {
                         avatarLoading.remove(url);
                         if (!img.isError()) avatarCache.put(url, img);
+                        else avatarFailed.add(url);
                     });
                 }
             });
+            img.errorProperty().addListener((obs, was, err) -> {
+                if (err) Platform.runLater(() -> { avatarLoading.remove(url); avatarFailed.add(url); });
+            });
         }
         final Image img = image;
-        if (img.getProgress() >= 1.0 && !img.isError()) { targetCircle.setFill(new ImagePattern(img)); return; }
+        if (img.isError()) { avatarFallback(targetCircle); return; }
+        if (img.getProgress() >= 1.0) { targetCircle.setFill(new ImagePattern(img)); return; }
         img.progressProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal.doubleValue() >= 1.0 && !img.isError()) {
                 Platform.runLater(() -> targetCircle.setFill(new ImagePattern(img)));
             }
         });
+        img.errorProperty().addListener((obs, was, err) -> { if (err) Platform.runLater(() -> avatarFallback(targetCircle)); });
     }
 
     //це треба прибрати
@@ -7565,7 +7642,7 @@ public class MainController implements Initializable {
         if (updatedUser.getAvatarUrl() != null) {
             avatarCache.remove(updatedUser.getAvatarUrl());
             avatarCache.remove(edu.linkup.utils.ProfileDecor.staticUrl(updatedUser.getAvatarUrl()));
-            loadAvatarAsync(updatedUser.getAvatarUrl(), myAvatar);
+            loadAvatarAsync(updatedUser.getAvatarUrl(), myAvatar, updatedUser.getFullName());
         }
     }
 
@@ -8516,7 +8593,7 @@ public class MainController implements Initializable {
         avatar.setStrokeWidth(1);
 
         if (user.getAvatarUrl() != null) {
-            loadAvatarAsync(user.getAvatarUrl(), avatar);
+            loadAvatarAsync(user.getAvatarUrl(), avatar, user.getFullName());
         }
         avatarContainer.getChildren().add(avatar);
 
@@ -9988,8 +10065,15 @@ public class MainController implements Initializable {
                 if (currentChatHead == null || !currentChatHead.getChatId().equals(chatId)) return;
 
                 if (serverMessages == null || serverMessages.isEmpty()) {
+                    if (serverMessages != null) {
+                        // Сервер каже «порожньо» — це правда, а не кеш: прибираємо намальоване з кешу і чистимо кеш
+                        messagesContainer.getChildren().removeIf(n -> n.getStyleClass().contains("msg-row"));
+                        loadedMessagesMap.clear();
+                        displayedMessageCount = 0;
+                        saveLocalMessagesCache(chatId, new ArrayList<>());
+                    }
                     revealMessages();
-                    showEmptyChatPlaceholder();
+                    if (serverMessages != null || loadedMessagesMap.isEmpty()) showEmptyChatPlaceholder();
                     startMessagePoller(); // Обов'язково запускаємо поллер!
                     return; // Зупиняємо метод, щоб він не намагався малювати пусті списки
                 }
@@ -10159,13 +10243,26 @@ public class MainController implements Initializable {
             edu.linkup.utils.LocalCache.remove("chat-" + chatId);
             return;
         }
-        int startIndex = Math.max(0, messages.size() - CHAT_CACHE_SIZE);
-        edu.linkup.utils.LocalCache.write("chat-" + chatId, new ArrayList<>(messages.subList(startIndex, messages.size())));
+        // Лише повідомлення цього чату (запобіжник: чуже в кеші показалося б у цьому чаті)
+        List<edu.linkup.model.Message> own = new ArrayList<>();
+        for (edu.linkup.model.Message m : messages) if (belongsTo(m, chatId)) own.add(m);
+        int startIndex = Math.max(0, own.size() - CHAT_CACHE_SIZE);
+        edu.linkup.utils.LocalCache.write("chat-" + chatId, new ArrayList<>(own.subList(startIndex, own.size())));
     }
 
     private List<edu.linkup.model.Message> loadLocalMessagesCache(String chatId) {
         if (chatId == null || edu.linkup.utils.SecretVault.isSecret(chatId)) return null;
-        return edu.linkup.utils.LocalCache.read("chat-" + chatId);
+        List<edu.linkup.model.Message> cached = edu.linkup.utils.LocalCache.read("chat-" + chatId);
+        if (cached == null) return null;
+        // Кеш, зіпсований старою версією (там могли бути повідомлення іншого чату), — відсіюємо
+        List<edu.linkup.model.Message> own = new ArrayList<>();
+        for (Object o : cached) if (o instanceof edu.linkup.model.Message m && belongsTo(m, chatId)) own.add(m);
+        return own;
+    }
+
+    /** Повідомлення з цього чату (без chat_id — довіряємо: старі кеші його могли не мати). */
+    private static boolean belongsTo(edu.linkup.model.Message m, String chatId) {
+        return m != null && (m.getChatId() == null || m.getChatId().isBlank() || m.getChatId().equals(chatId));
     }
 
     /** Поточний вміст відкритого чату — у кеш (щоб наступне відкриття одразу показало й нові повідомлення). */
@@ -10410,6 +10507,9 @@ public class MainController implements Initializable {
 
         if (voiceRec != null) cancelVoiceRecording();
         this.currentChatHead = chat;
+        // Повідомлення попереднього чату — геть (раніше лишались, якщо новий чат порожній, і при наступному
+        // перемиканні saveOpenChatToCache записував їх у кеш ЦЬОГО чату: чуже повідомлення в «Моїх нотатках»)
+        loadedMessagesMap.clear();
         leaveSecretMode(chat.isSecret());
         updateMicVisibility();
 
@@ -12188,7 +12288,7 @@ public class MainController implements Initializable {
         String avatar = p.length > 3 ? dec(p[3]) : "";
 
         Circle av = new Circle(22);
-        if (!avatar.isBlank()) loadAvatarAsync(avatar, av);
+        if (!avatar.isBlank()) loadAvatarAsync(avatar, av, name);
         else av.setFill(initialsPattern(userId, name.isBlank() ? "?" : name));
         Label n = new Label(name.isBlank() ? tr("common.user", "Користувач") : name);
         n.getStyleClass().add("contact-card-name");
@@ -14348,7 +14448,7 @@ public class MainController implements Initializable {
         restoreInputAfterVoice();
     }
 
-    /** Зупинити запис, завантажити на Cloudinary і надіслати «VOICE:url|мс|хвиля». */
+    /** Зупинити запис, завантажити в сховище LinkUp (chat-files) і надіслати «VOICE:url|мс|хвиля». */
     private void finishVoiceRecording() {
         if (voiceRec == null || voiceSending) return;
         edu.linkup.utils.VoiceRecorder r = voiceRec;
@@ -14359,12 +14459,14 @@ public class MainController implements Initializable {
         String chatId = currentChatHead != null ? currentChatHead.getChatId() : null;
         new Thread(() -> {
             String content = null;
+            String voiceError = null;
             boolean tooShort = false;
             try {
                 edu.linkup.utils.VoiceRecorder.Result res = r.stop();
                 if (res == null) tooShort = true;
                 else {
-                    String url = edu.linkup.utils.CloudinaryService.getInstance().uploadFile(res.file(), "chat-files");
+                    String url = edu.linkup.utils.MediaUploader.getInstance().uploadFile(res.file(), "chat-files");
+                    voiceError = edu.linkup.utils.MediaUploader.lastError();
                     try { java.nio.file.Files.deleteIfExists(res.file().toPath()); } catch (Exception ignored) {}
                     if (url != null) content = "VOICE:" + url + "|" + res.durationMs() + "|" + res.wave();
                 }
@@ -14372,12 +14474,13 @@ public class MainController implements Initializable {
                 System.err.println("[voice] " + ex.getMessage());
             }
             final String c = content;
+            final String vErr = voiceError;
             final boolean shortRec = tooShort;
             Platform.runLater(() -> {
                 voiceSending = false;
                 restoreInputAfterVoice();
                 if (shortRec) { showToast("🎤 " + tr("voice.too_short", "Запис закороткий")); return; }
-                if (c == null) { showToast(tr("voice.send_error", "Не вдалося надіслати голосове")); return; }
+                if (c == null) { showToast(vErr != null ? vErr : tr("voice.send_error", "Не вдалося надіслати голосове")); return; }
                 if (currentChatHead == null || !currentChatHead.getChatId().equals(chatId)) {
                     // Користувач уже в іншому чаті — надсилаємо у фоні в той, де записували
                     new Thread(() -> supabaseService.sendMessageToChat(chatId, currentUser.getId(), c, null), "voice-send-bg").start();
@@ -14386,6 +14489,11 @@ public class MainController implements Initializable {
                 sendFileMessage(c);
             });
         }, "voice-finish").start();
+    }
+
+    /** Два обробники onReady по черзі (перший може бути null). */
+    private static Runnable chainReady(Runnable first, Runnable second) {
+        return () -> { if (first != null) first.run(); second.run(); };
     }
 
     private static String formatVoiceTime(long ms) {
@@ -14405,7 +14513,10 @@ public class MainController implements Initializable {
         long durationMs = 0;
         try { durationMs = parts.length > 1 ? Long.parseLong(parts[1]) : 0; } catch (NumberFormatException ignored) {}
         double[] wave = edu.linkup.utils.VoiceRecorder.parseWave(parts.length > 2 ? parts[2] : null);
-        String playUrl = url.toLowerCase().endsWith(".wav") ? url.substring(0, url.length() - 4) + ".mp3" : url;
+        // Сховище LinkUp віддає файл як є (m4a з Android, wav з десктопа) — обидва JavaFX грає сам.
+        // Старі адреси Cloudinary мертві: плеєр навіть не створюємо.
+        String playUrl = url;
+        final boolean legacyVoice = edu.linkup.utils.MediaUrls.isLegacyCloudinary(url);
         final long totalMs = durationMs;
 
         SVGPath icon = new SVGPath();
@@ -14494,7 +14605,10 @@ public class MainController implements Initializable {
             time.setText(p != null && (playing || p.getStatus() == MediaPlayer.Status.PAUSED)
                     ? formatVoiceTime((long) p.getCurrentTime().toMillis()) : formatVoiceTime(totalMs));
         };
+        final boolean[] gone = {legacyVoice};
+        if (legacyVoice) root.setOpacity(0.55);
         java.util.function.Supplier<MediaPlayer> ensure = () -> {
+            if (gone[0]) { showToast(edu.linkup.utils.MediaRestore.hint(edu.linkup.utils.MediaRestore.Outcome.GONE)); return null; }
             if (mp[0] != null && mp[0].getStatus() != MediaPlayer.Status.DISPOSED) return mp[0];
             try {
                 MediaPlayer p = new MediaPlayer(new Media(playUrl));
@@ -14511,9 +14625,19 @@ public class MainController implements Initializable {
                     if (pendingSeek[0] >= 0) { p.seek(p.getTotalDuration().multiply(pendingSeek[0])); pendingSeek[0] = -1; }
                 });
                 p.setOnEndOfMedia(() -> { p.stop(); p.seek(Duration.ZERO); paint.run(); });
+                p.setOnReady(chainReady(p.getOnReady(), () -> edu.linkup.utils.MediaRestore.forget(playUrl)));
                 p.setOnError(() -> {
                     System.err.println("[voice] " + p.getError());
-                    showToast(tr("audio.error", "Помилка аудіо"));
+                    activePlayers.remove(p);
+                    p.dispose();
+                    if (mp[0] == p) mp[0] = null;
+                    // Можливо, файл переїхав в архів — просимо повернути (лише для наших адрес)
+                    edu.linkup.utils.MediaRestore.recover(playUrl,
+                            () -> showToast(tr("voice.restored", "Голосове повернулося з архіву — натисніть ▶")),
+                            outcome -> {
+                                if (outcome == edu.linkup.utils.MediaRestore.Outcome.GONE) { gone[0] = true; root.setOpacity(0.55); }
+                                showToast(edu.linkup.utils.MediaRestore.hint(outcome));
+                            });
                 });
                 mp[0] = p;
                 return p;
@@ -14580,8 +14704,16 @@ public class MainController implements Initializable {
                 String text = null, err = null;
                 try { text = supabaseService.transcribeVoice(id); }
                 catch (edu.linkup.utils.EdgeFunctionClient.EdgeFunctionException ex) {
+                    if (ex.status == 502 && "AUDIO_UNAVAILABLE".equals(ex.getMessage())) {
+                        // Сервер не дістав аудіо: найімовірніше, воно в архіві — просимо повернути
+                        edu.linkup.utils.MediaRestore.recover(url, () -> { }, o -> { });
+                    }
                     err = ex.status == 503 ? tr("voice.stt_off", "Розпізнавання тексту ще не налаштовано")
                             : ex.status == 429 ? tr("voice.stt_busy", "Забагато запитів — спробуйте за хвилину")
+                            : ex.status == 502 && "AUDIO_UNAVAILABLE".equals(ex.getMessage())
+                                ? tr("voice.stt_audio", "Аудіо зараз недоступне (можливо, в архіві) — спробуйте за хвилину")
+                            : ex.status == 400 && "Bad voice url".equals(ex.getMessage())
+                                ? tr("voice.stt_old_server", "Розпізнавання на сервері ще не оновлено для нового сховища")
                             : tr("voice.stt_error", "Не вдалося розпізнати голосове");
                 } catch (Exception ex) {
                     err = tr("voice.stt_error", "Не вдалося розпізнати голосове");
