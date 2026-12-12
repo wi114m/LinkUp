@@ -59,6 +59,19 @@ public class MainController implements Initializable {
     @FXML private StackPane rootStack;
     @FXML private HBox mainContent;
     @FXML private StackPane contentArea;
+
+    /** Затемнення фону під панелями й вікнами (замість ColorAdjust на всьому контенті). */
+    private edu.linkup.utils.DimLayer dimLayer;
+
+    private edu.linkup.utils.DimLayer dimLayer() {
+        if (dimLayer == null) {
+            dimLayer = new edu.linkup.utils.DimLayer(mainContent);
+            // одразу над контентом: під панелями налаштувань/новин/профілю та модальними вікнами
+            int idx = rootStack.getChildren().indexOf(contentArea);
+            rootStack.getChildren().add(idx >= 0 ? idx + 1 : rootStack.getChildren().size(), dimLayer);
+        }
+        return dimLayer;
+    }
     @FXML private Pane bgImage;
     @FXML private HBox customTitleBar;
     @FXML private SVGPath iconMaximize;
@@ -1378,9 +1391,7 @@ public class MainController implements Initializable {
             settingsPane.setTranslateX(-350);
             settingsPane.setCache(false);
         }
-        if (mainContent != null) {
-            mainContent.setEffect(null);
-        }
+        if (dimLayer != null) dimLayer.hideNow();
         isSettingsOpen = false;
         if (newsAnim != null) newsAnim.stop();
         if (newsOverlay != null) {
@@ -2181,10 +2192,6 @@ public class MainController implements Initializable {
             newsPane.getTransforms().add(newsScale);
         }
 
-        javafx.scene.effect.ColorAdjust dim = (mainContent.getEffect() instanceof javafx.scene.effect.ColorAdjust ca)
-                ? ca : new javafx.scene.effect.ColorAdjust();
-        mainContent.setEffect(dim);
-
         if (isNewsOpen) {
             playBellPress();
 
@@ -2227,13 +2234,12 @@ public class MainController implements Initializable {
                     new KeyFrame(Duration.millis(140),
                             new KeyValue(newsPane.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT),
                             new KeyValue(newsOverlay.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT)),
-                    new KeyFrame(edu.linkup.utils.Motion.ui(250),
-                            new KeyValue(dim.brightnessProperty(), -0.15, edu.linkup.utils.Motion.EASE_OUT)),
                     new KeyFrame(edu.linkup.utils.Motion.ui(360),
                             new KeyValue(newsScale.xProperty(), 1.0, SETTINGS_SPRING),
                             new KeyValue(newsScale.yProperty(), 1.0, SETTINGS_SPRING))
             );
             newsAnim = open;
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0.15, edu.linkup.utils.Motion.ui(250), edu.linkup.utils.Motion.EASE_OUT);
             open.play();
 
             loadNews();
@@ -2243,8 +2249,7 @@ public class MainController implements Initializable {
                             new KeyValue(newsScale.xProperty(), 0.95, edu.linkup.utils.Motion.EASE_IN),
                             new KeyValue(newsScale.yProperty(), 0.95, edu.linkup.utils.Motion.EASE_IN),
                             new KeyValue(newsPane.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN),
-                            new KeyValue(newsOverlay.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN),
-                            new KeyValue(dim.brightnessProperty(), 0, edu.linkup.utils.Motion.EASE_IN))
+                            new KeyValue(newsOverlay.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN))
             );
             close.setOnFinished(e -> {
                 newsOverlay.setVisible(false);
@@ -2252,9 +2257,9 @@ public class MainController implements Initializable {
                 newsPane.setOpacity(1);
                 newsScale.setX(1);
                 newsScale.setY(1);
-                mainContent.setEffect(null);
             });
             newsAnim = close;
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0, edu.linkup.utils.Motion.ui(180), edu.linkup.utils.Motion.EASE_IN);
             close.play();
         }
     }
@@ -2600,17 +2605,12 @@ public class MainController implements Initializable {
         if (island != null) island.setOpacity(0);
 
 
-        javafx.scene.effect.ColorAdjust dim = new javafx.scene.effect.ColorAdjust();
-        if (mainContent != null) mainContent.setEffect(dim);
-
         Interpolator ease = edu.linkup.utils.Motion.EMPHASIZED;
         Timeline open = new Timeline(
                 new KeyFrame(edu.linkup.utils.Motion.ui(260),
                         new KeyValue(profilePeekBox.opacityProperty(), 0.0)),
                 new KeyFrame(edu.linkup.utils.Motion.ui(420),
                         new KeyValue(profilePeekBox.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT)),
-                new KeyFrame(edu.linkup.utils.Motion.ui(260),
-                        new KeyValue(dim.brightnessProperty(), -0.15, edu.linkup.utils.Motion.EASE_OUT)),
                 new KeyFrame(edu.linkup.utils.Motion.ui(460),
                         new KeyValue(clip.xProperty(), 0, ease),
                         new KeyValue(clip.yProperty(), 0, ease),
@@ -2636,6 +2636,7 @@ public class MainController implements Initializable {
             } else removePeekGhost();
         });
         peekAnim = open;
+        dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0.15, edu.linkup.utils.Motion.ui(260), edu.linkup.utils.Motion.EASE_OUT);
         open.play();
         List<Node> rest = new ArrayList<>(profilePeekBox.getChildren());
         if (!rest.isEmpty()) rest.remove(0);
@@ -2686,8 +2687,6 @@ public class MainController implements Initializable {
         peekSession++;
         if (peekAnim != null) peekAnim.stop();
 
-        javafx.scene.effect.ColorAdjust dim = (mainContent != null && mainContent.getEffect() instanceof javafx.scene.effect.ColorAdjust ca)
-                ? ca : new javafx.scene.effect.ColorAdjust();
         Region island = headerAvatarIsland();
         Node morphLayer = profilePeekMorph != null ? profilePeekMorph : profilePeekPane;
 
@@ -2738,8 +2737,7 @@ public class MainController implements Initializable {
                         new KeyValue(clip.widthProperty(), target.getWidth(), easeIn),
                         new KeyValue(clip.heightProperty(), target.getHeight(), easeIn),
                         new KeyValue(clip.arcWidthProperty(), endArc, easeIn),
-                        new KeyValue(clip.arcHeightProperty(), endArc, easeIn),
-                        new KeyValue(dim.brightnessProperty(), 0, edu.linkup.utils.Motion.EASE_IN))
+                        new KeyValue(clip.arcHeightProperty(), endArc, easeIn))
         );
         if (ghost != null && peekGhostHome != null) {
             close.getKeyFrames().add(new KeyFrame(edu.linkup.utils.Motion.ui(340),
@@ -2757,9 +2755,9 @@ public class MainController implements Initializable {
             profilePeekOverlay.setOpacity(1);
             profilePeekPane.setOpacity(1);
             profilePeekBox.setOpacity(1);
-            if (mainContent != null) mainContent.setEffect(null);
         });
         peekAnim = close;
+        dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0, edu.linkup.utils.Motion.ui(340), edu.linkup.utils.Motion.EASE_IN);
         close.play();
     }
 
@@ -3413,11 +3411,7 @@ public class MainController implements Initializable {
             StackPane view = loader.load();
             CreateChatController controller = loader.getController();
 
-            javafx.scene.effect.ColorAdjust dim = new javafx.scene.effect.ColorAdjust();
-            if (mainContent != null) mainContent.setEffect(dim);
-            if (bgImage != null) bgImage.setEffect(dim);
-            new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(220),
-                    new KeyValue(dim.brightnessProperty(), -0.25, edu.linkup.utils.Motion.EASE_OUT))).play();
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0.25, edu.linkup.utils.Motion.ui(220), edu.linkup.utils.Motion.EASE_OUT);
 
             controller.setup(mode, currentUser, target, exclude, chatId -> {
                 if (mode == CreateChatController.Mode.ADD_MEMBERS) {
@@ -3431,14 +3425,11 @@ public class MainController implements Initializable {
                     openChatById(chatId);
                 }
             }, () -> {
-                Timeline off = new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(200),
-                        new KeyValue(dim.brightnessProperty(), 0, edu.linkup.utils.Motion.EASE_IN)));
+                Timeline off = dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0, edu.linkup.utils.Motion.ui(200), edu.linkup.utils.Motion.EASE_IN);
                 off.setOnFinished(e -> {
                     rootStack.getChildren().remove(view);
-                    if (mainContent != null) mainContent.setEffect(null);
-                    if (bgImage != null) bgImage.setEffect(null);
+                    dimLayer().hideNow();
                 });
-                off.play();
             });
 
             rootStack.getChildren().add(view);
@@ -7134,16 +7125,6 @@ public class MainController implements Initializable {
             }
         }
 
-        // Ефект легкого затемнення фону
-        javafx.scene.effect.ColorAdjust dimEffect;
-        if (mainContent.getEffect() instanceof javafx.scene.effect.ColorAdjust) {
-            dimEffect = (javafx.scene.effect.ColorAdjust) mainContent.getEffect();
-        } else {
-            dimEffect = new javafx.scene.effect.ColorAdjust();
-            dimEffect.setBrightness(0);
-        }
-        mainContent.setEffect(dimEffect);
-
         if (isSettingsOpen) {
             // ───────────────────────── ВІДКРИТТЯ (iOS Pop-out) ─────────────────────────
             settingsPane.setTranslateX(0);
@@ -7210,9 +7191,6 @@ public class MainController implements Initializable {
                             new KeyValue(settingsPane.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT),
                             new KeyValue(settingsOverlay.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT)
                     ),
-                    new KeyFrame(edu.linkup.utils.Motion.ui(250),
-                            new KeyValue(dimEffect.brightnessProperty(), -0.15, edu.linkup.utils.Motion.EASE_OUT)
-                    ),
                     new KeyFrame(edu.linkup.utils.Motion.ui(340),
                             new KeyValue(settingsScale.xProperty(), 1.0, springInterp),
                             new KeyValue(settingsScale.yProperty(), 1.0, springInterp)
@@ -7246,6 +7224,7 @@ public class MainController implements Initializable {
             }
 
             settingsAnim = all;
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0.15, edu.linkup.utils.Motion.ui(250), edu.linkup.utils.Motion.EASE_OUT);
             all.play();
 
         } else {
@@ -7255,8 +7234,7 @@ public class MainController implements Initializable {
                             new KeyValue(settingsScale.xProperty(), 0.95, edu.linkup.utils.Motion.EASE_IN),
                             new KeyValue(settingsScale.yProperty(), 0.95, edu.linkup.utils.Motion.EASE_IN),
                             new KeyValue(settingsPane.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN),
-                            new KeyValue(settingsOverlay.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN),
-                            new KeyValue(dimEffect.brightnessProperty(), 0, edu.linkup.utils.Motion.EASE_IN)
+                            new KeyValue(settingsOverlay.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN)
                     )
             );
 
@@ -7273,10 +7251,10 @@ public class MainController implements Initializable {
                 settingsPane.setOpacity(1);
                 settingsScale.setX(1);
                 settingsScale.setY(1);
-                mainContent.setEffect(null);
             });
 
             settingsAnim = close;
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0, edu.linkup.utils.Motion.ui(180), edu.linkup.utils.Motion.EASE_IN);
             close.play();
         }
     }
@@ -7524,34 +7502,19 @@ public class MainController implements Initializable {
         if (isNewsOpen) toggleNewsPanel();
         if (isCreateOpen) closeCreateMenu();
 
-        // Затемнення поверх наявних ефектів (напр. розмиття шпалер), щоб після закриття їх повернути
-        javafx.scene.effect.ColorAdjust dimMain = new javafx.scene.effect.ColorAdjust();
-        javafx.scene.effect.ColorAdjust dimBg = new javafx.scene.effect.ColorAdjust();
-        javafx.scene.effect.Effect prevMain = mainContent != null ? mainContent.getEffect() : null;
-        javafx.scene.effect.Effect prevBg = bgImage != null ? bgImage.getEffect() : null;
-        dimMain.setInput(prevMain);
-        dimBg.setInput(prevBg);
-        if (mainContent != null) mainContent.setEffect(dimMain);
-        if (bgImage != null) bgImage.setEffect(dimBg);
-        new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(220),
-                new KeyValue(dimMain.brightnessProperty(), -0.25, edu.linkup.utils.Motion.EASE_OUT),
-                new KeyValue(dimBg.brightnessProperty(), -0.25, edu.linkup.utils.Motion.EASE_OUT))).play();
+        // Затемнення — окремий чорний шар над контентом: ефекти фону (розмиття шпалер) не чіпаємо
+        dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0.25, edu.linkup.utils.Motion.ui(220), edu.linkup.utils.Motion.EASE_OUT);
 
         int idx = lockOverlay != null ? rootStack.getChildren().indexOf(lockOverlay) : -1;
         if (idx >= 0) rootStack.getChildren().add(idx, view);
         else rootStack.getChildren().add(view);
 
         return () -> {
-            Timeline off = new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(200),
-                    new KeyValue(dimMain.brightnessProperty(), 0, edu.linkup.utils.Motion.EASE_IN),
-                    new KeyValue(dimBg.brightnessProperty(), 0, edu.linkup.utils.Motion.EASE_IN)));
+            Timeline off = dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0, edu.linkup.utils.Motion.ui(200), edu.linkup.utils.Motion.EASE_IN);
             off.setOnFinished(e -> {
                 rootStack.getChildren().remove(view);
-                // Якщо поки вікно було відкрите ефект змінився (оформлення міняє фон) — не чіпаємо
-                if (mainContent != null && mainContent.getEffect() == dimMain) mainContent.setEffect(prevMain);
-                if (bgImage != null && bgImage.getEffect() == dimBg) bgImage.setEffect(prevBg);
+                dimLayer().hideNow();
             });
-            off.play();
         };
     }
 
@@ -7580,18 +7543,6 @@ public class MainController implements Initializable {
         this.activeMenuButton = btnEditProfile;
         setupSmoothMenuButtons();
 
-        // 🔥 ColorAdjust на обидва елементи
-        javafx.scene.effect.ColorAdjust dimEffect = new javafx.scene.effect.ColorAdjust();
-        dimEffect.setBrightness(0);
-        if (mainContent != null) mainContent.setEffect(dimEffect);
-        if (bgImage != null) bgImage.setEffect(dimEffect);
-
-        Timeline dimOn = new Timeline(
-                new KeyFrame(edu.linkup.utils.Motion.ui(200),
-                        new KeyValue(dimEffect.brightnessProperty(), -0.25, edu.linkup.utils.Motion.EASE_OUT)
-                )
-        );
-
         // 🔥 FXML у фоновому потоці
         CompletableFuture.supplyAsync(() -> {
             try {
@@ -7611,18 +7562,9 @@ public class MainController implements Initializable {
                 FadeTransition fadeOut = new FadeTransition(edu.linkup.utils.Motion.T_FAST, editView);
                 fadeOut.setToValue(0);
 
-                Timeline dimOff = new Timeline(
-                        new KeyFrame(edu.linkup.utils.Motion.ui(200),
-                                new KeyValue(dimEffect.brightnessProperty(), 0, edu.linkup.utils.Motion.EASE_IN)
-                        )
-                );
-                dimOff.setOnFinished(e -> {
-                    rootStack.getChildren().remove(editView);
-                    if (mainContent != null) mainContent.setEffect(null);
-                    if (bgImage != null) bgImage.setEffect(null);
-                });
-
-                new ParallelTransition(fadeOut, dimOff).play();
+                fadeOut.setOnFinished(e -> rootStack.getChildren().remove(editView));
+                fadeOut.play();
+                dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0, edu.linkup.utils.Motion.ui(200), edu.linkup.utils.Motion.EASE_IN);
             });
 
             editView.setOpacity(0);
@@ -7643,13 +7585,11 @@ public class MainController implements Initializable {
 
             ParallelTransition pt = new ParallelTransition(fadeIn, scaleIn);
 
-            dimOn.play();
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0.25, edu.linkup.utils.Motion.ui(200), edu.linkup.utils.Motion.EASE_OUT);
             pt.play();
 
         }, Platform::runLater).exceptionally(e -> {
             System.err.println("Помилка завантаження редагування профілю: " + e.getMessage());
-            if (mainContent != null) mainContent.setEffect(null);
-            if (bgImage != null) bgImage.setEffect(null);
             return null;
         });
     }
@@ -10192,7 +10132,7 @@ public class MainController implements Initializable {
                         break;
                     }
                     if (messagesContainer != null) {
-                        for (Node msgNode : messagesContainer.lookupAll(".message-text")) {
+                        for (Node msgNode : node.lookupAll(".message-text")) {
                             if (msgNode instanceof TextArea ta) {
                                 boolean isSent = false;
                                 Parent p = ta.getParent();
@@ -11072,11 +11012,14 @@ public class MainController implements Initializable {
 
         // Створюємо одноразовий слухач зміни висоти.
         // Він виконається ТОЧНО тоді, коли JavaFX прорахує геометрію всіх нових повідомлень!
-        messagesContainer.heightProperty().addListener(new javafx.beans.value.ChangeListener<Number>() {
+        // Попередній ще не спрацьований слухач (висота не змінилась) знімаємо, щоб вони не накопичувались.
+        if (pendingScrollListener != null) messagesContainer.heightProperty().removeListener(pendingScrollListener);
+        pendingScrollListener = new javafx.beans.value.ChangeListener<Number>() {
             @Override
             public void changed(javafx.beans.value.ObservableValue<? extends Number> obs, Number oldVal, Number newVal) {
                 // Одразу видаляємо слухач, щоб він не смикав чат при надсиланні нових реплік
                 messagesContainer.heightProperty().removeListener(this);
+                if (pendingScrollListener == this) pendingScrollListener = null;
 
                 javafx.application.Platform.runLater(() -> {
                     messagesScroll.layout(); // Оновлюємо внутрішні індекси скролбара
@@ -11111,8 +11054,11 @@ public class MainController implements Initializable {
                     messagesScroll.setVvalue(1.0);
                 });
             }
-        });
+        };
+        messagesContainer.heightProperty().addListener(pendingScrollListener);
     }
+
+    private javafx.beans.value.ChangeListener<Number> pendingScrollListener;
 
     /**
      * 🎬 ЖИВИЙ МОРФІНГ БЕЗ СІПАНЬ: Пошук виростає вліво, лупа крутиться, три крапки нерухомі!
