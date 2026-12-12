@@ -10065,8 +10065,15 @@ public class MainController implements Initializable {
                 if (currentChatHead == null || !currentChatHead.getChatId().equals(chatId)) return;
 
                 if (serverMessages == null || serverMessages.isEmpty()) {
+                    if (serverMessages != null) {
+                        // Сервер каже «порожньо» — це правда, а не кеш: прибираємо намальоване з кешу і чистимо кеш
+                        messagesContainer.getChildren().removeIf(n -> n.getStyleClass().contains("msg-row"));
+                        loadedMessagesMap.clear();
+                        displayedMessageCount = 0;
+                        saveLocalMessagesCache(chatId, new ArrayList<>());
+                    }
                     revealMessages();
-                    showEmptyChatPlaceholder();
+                    if (serverMessages != null || loadedMessagesMap.isEmpty()) showEmptyChatPlaceholder();
                     startMessagePoller(); // Обов'язково запускаємо поллер!
                     return; // Зупиняємо метод, щоб він не намагався малювати пусті списки
                 }
@@ -10236,13 +10243,26 @@ public class MainController implements Initializable {
             edu.linkup.utils.LocalCache.remove("chat-" + chatId);
             return;
         }
-        int startIndex = Math.max(0, messages.size() - CHAT_CACHE_SIZE);
-        edu.linkup.utils.LocalCache.write("chat-" + chatId, new ArrayList<>(messages.subList(startIndex, messages.size())));
+        // Лише повідомлення цього чату (запобіжник: чуже в кеші показалося б у цьому чаті)
+        List<edu.linkup.model.Message> own = new ArrayList<>();
+        for (edu.linkup.model.Message m : messages) if (belongsTo(m, chatId)) own.add(m);
+        int startIndex = Math.max(0, own.size() - CHAT_CACHE_SIZE);
+        edu.linkup.utils.LocalCache.write("chat-" + chatId, new ArrayList<>(own.subList(startIndex, own.size())));
     }
 
     private List<edu.linkup.model.Message> loadLocalMessagesCache(String chatId) {
         if (chatId == null || edu.linkup.utils.SecretVault.isSecret(chatId)) return null;
-        return edu.linkup.utils.LocalCache.read("chat-" + chatId);
+        List<edu.linkup.model.Message> cached = edu.linkup.utils.LocalCache.read("chat-" + chatId);
+        if (cached == null) return null;
+        // Кеш, зіпсований старою версією (там могли бути повідомлення іншого чату), — відсіюємо
+        List<edu.linkup.model.Message> own = new ArrayList<>();
+        for (Object o : cached) if (o instanceof edu.linkup.model.Message m && belongsTo(m, chatId)) own.add(m);
+        return own;
+    }
+
+    /** Повідомлення з цього чату (без chat_id — довіряємо: старі кеші його могли не мати). */
+    private static boolean belongsTo(edu.linkup.model.Message m, String chatId) {
+        return m != null && (m.getChatId() == null || m.getChatId().isBlank() || m.getChatId().equals(chatId));
     }
 
     /** Поточний вміст відкритого чату — у кеш (щоб наступне відкриття одразу показало й нові повідомлення). */
@@ -10487,6 +10507,9 @@ public class MainController implements Initializable {
 
         if (voiceRec != null) cancelVoiceRecording();
         this.currentChatHead = chat;
+        // Повідомлення попереднього чату — геть (раніше лишались, якщо новий чат порожній, і при наступному
+        // перемиканні saveOpenChatToCache записував їх у кеш ЦЬОГО чату: чуже повідомлення в «Моїх нотатках»)
+        loadedMessagesMap.clear();
         leaveSecretMode(chat.isSecret());
         updateMicVisibility();
 
