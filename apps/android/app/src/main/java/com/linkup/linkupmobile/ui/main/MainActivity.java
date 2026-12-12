@@ -806,9 +806,10 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         findViewById(R.id.tileSearch).setOnClickListener(v -> openSearch(L.t("Люди"), v));
         findViewById(R.id.btnNewChat).setOnClickListener(v -> createFlow().showMenu(v));
 
-        for (int id : new int[]{R.id.tileUnread, R.id.tileNotes, R.id.tileOnline, R.id.tileSearch}) {
+        for (int id : new int[]{R.id.tileUnread, R.id.tileNotes, R.id.tileOnline, R.id.tileSearch, R.id.waitingStrip}) {
             addPressScale(findViewById(id));
         }
+        setupWaiting();
 
         // Зелена крапка "дихає"
         View pulse = findViewById(R.id.tileOnlinePulse);
@@ -1107,6 +1108,67 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         });
     }
 
+    // ═════════════ «Чекають на тебе» ═════════════
+
+    private WaitingForYou waiting;
+    private View waitingStrip;
+    private TextView waitingSub, waitingCount;
+
+    private void setupWaiting() {
+        waiting = new WaitingForYou(this, chatRepository);
+        waitingStrip = findViewById(R.id.waitingStrip);
+        waitingSub = findViewById(R.id.waitingSub);
+        waitingCount = findViewById(R.id.waitingCount);
+        ((TextView) findViewById(R.id.waitingTitle)).setText(L.t("Чекають на тебе"));
+        waitingStrip.setOnClickListener(v -> panels().showWaiting(waiting.items(), new TilePanels.WaitingActions() {
+            @Override public Chat chat(String chatId) { return waiting.chat(chatId); }
+            @Override public void dismiss(com.linkup.linkupmobile.utils.Waiting.Item item) {
+                waiting.dismiss(item);
+                showWaiting(waiting.items());
+            }
+        }));
+    }
+
+    /** Перерахувати «Чекають на тебе» (не частіше, ніж раз на хвилину, якщо не force). */
+    private void refreshWaiting(boolean force) {
+        if (waiting == null || currentUser == null) return;
+        java.util.List<String> handles = new java.util.ArrayList<>();
+        String name = currentUser.getFirstName() != null ? currentUser.getFirstName() : currentUser.getName();
+        if (name != null && !name.trim().isEmpty()) handles.add(name.trim().split("\\s+")[0]);
+        if (currentUser.getLinkTag() != null) handles.add("@" + currentUser.getLinkTag());
+        waiting.refresh(new java.util.ArrayList<>(allChats), currentUser.getId(), handles, force, items -> {
+            if (!isFinishing() && !isDestroyed()) showWaiting(items);
+        });
+    }
+
+    /** Смужка на головному: з'являється, коли є що чекає, і плавно ховається, коли все з відповіддю. */
+    private void showWaiting(java.util.List<com.linkup.linkupmobile.utils.Waiting.Item> items) {
+        if (waitingStrip == null) return;
+        boolean show = items != null && !items.isEmpty();
+        if (show) {
+            com.linkup.linkupmobile.utils.Waiting.Item first = items.get(0);
+            Chat ch = waiting.chat(first.chatId);
+            String who = first.group ? (first.msg.senderName != null ? first.msg.senderName : "")
+                    : (ch != null && ch.getName() != null ? ch.getName() : "");
+            String text = first.msg.text != null ? first.msg.text.replace('\n', ' ') : "";
+            waitingSub.setText(who.isEmpty() ? text : who + ": " + text);
+            waitingCount.setText(String.valueOf(items.size()));
+        }
+        boolean visible = waitingStrip.getVisibility() == View.VISIBLE;
+        if (show == visible) return;
+        waitingStrip.animate().cancel();
+        if (show) {
+            waitingStrip.setVisibility(View.VISIBLE);
+            waitingStrip.setAlpha(0f);
+            waitingStrip.setTranslationY(-dp(10));
+            waitingStrip.animate().alpha(1f).translationY(0f).setDuration(380)
+                    .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+        } else {
+            waitingStrip.animate().alpha(0f).translationY(-dp(10)).setDuration(220)
+                    .withEndAction(() -> waitingStrip.setVisibility(View.GONE)).start();
+        }
+    }
+
     private void loadChats() {
         handler.postDelayed(this::loadPartnerDecor, decorLoadedAt == 0 && !decorFromNet ? 1500 : 0);
         chatRepository.getUserChats(currentUser.getId(), new ChatRepository.ChatsCallback() {
@@ -1119,6 +1181,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                 if (chats != null) allChats.addAll(chats);
                 updateTiles();
                 applyFilter();
+                refreshWaiting(false);
                 prefetchChats(true);
                 openPendingChat(true);
                 runPendingAction(true);
