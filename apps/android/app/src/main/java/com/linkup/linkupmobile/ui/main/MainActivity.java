@@ -1527,6 +1527,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             return;
         }
         com.linkup.linkupmobile.utils.AppPrefs.applyDoodles(findViewById(R.id.mainRootLayout));
+        com.linkup.linkupmobile.utils.Celebrations.onMainResumed(this);   // сніг на Новий рік, конфеті в день народження
         com.linkup.linkupmobile.utils.CrashLog.offer(this);
         com.linkup.linkupmobile.service.NotifCenter.syncIfChanged(this);
         com.linkup.linkupmobile.mesh.MeshKeys.prepare(this); // ключі «Поруч» — поки є інтернет
