@@ -146,4 +146,19 @@ public class WaitingTest {
         List<Item> s = Waiting.sort(Arrays.asList(a, null, b, c));
         assertEquals(Arrays.asList("b", "c", "a"), Arrays.asList(s.get(0).chatId, s.get(1).chatId, s.get(2).chatId));
     }
+
+    /** Android (ICU) не підтримує ці прапорці: Pattern.compile там кидає виняток і застосунок падає при запуску. */
+    @Test
+    public void patternsUseOnlyFlagsAndroidSupports() throws Exception {
+        int found = 0;
+        for (java.lang.reflect.Field f : Waiting.class.getDeclaredFields()) {
+            if (f.getType() != java.util.regex.Pattern.class) continue;
+            f.setAccessible(true);
+            java.util.regex.Pattern p = (java.util.regex.Pattern) f.get(null);
+            assertEquals(f.getName(), 0, p.flags() & (java.util.regex.Pattern.UNICODE_CHARACTER_CLASS | java.util.regex.Pattern.CANON_EQ));
+            assertFalse(f.getName() + ": \\b/\\w латинські на JVM", p.pattern().contains("\\b") || p.pattern().contains("\\w"));
+            found++;
+        }
+        assertTrue(found >= 4);
+    }
 }

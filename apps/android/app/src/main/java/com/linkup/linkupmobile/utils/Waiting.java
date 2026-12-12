@@ -67,36 +67,41 @@ public final class Waiting {
 
     // ───────────────────────── класифікація тексту ─────────────────────────
 
+    // Межі слова явно через класи літер: \b і \w у Java за замовчуванням лише латинські,
+    // а прапорець UNICODE_CHARACTER_CLASS на Android не підтримується (Pattern.compile кидає виняток)
+    private static final String W0 = "(?<![\\p{L}\\p{N}_])";
+    private static final String W1 = "(?![\\p{L}\\p{N}_])";
+    private static final String WORD = "[\\p{L}\\p{N}_']*";
+
     /** Питальні слова на початку речення (uk / ru / en). */
     private static final Pattern QUESTION_START = Pattern.compile(
             "(^|[.!\\n]\\s*)(чи|коли|де|куди|звідки|як|що|шо|чому|чого|навіщо|нащо|хто|кого|кому|скільки|який|яка|яке|які|котра|котрий"
             + "|ти\\s+(можеш|зможеш|будеш|прийдеш|знаєш|бачив|бачила)|ви\\s+(можете|зможете|будете|прийдете)"
             + "|ли|когда|где|куда|почему|зачем|кто|сколько|какой|какая|какое|какие|ты\\s+(можешь|сможешь|будешь|придешь)"
-            + "|when|where|what|why|how|who|which|can\\s+you|could\\s+you|will\\s+you|do\\s+you|did\\s+you|are\\s+you|is\\s+it)\\b",
-            Pattern.UNICODE_CASE | Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS);
+            + "|when|where|what|why|how|who|which|can\\s+you|could\\s+you|will\\s+you|do\\s+you|did\\s+you|are\\s+you|is\\s+it)" + W1,
+            Pattern.UNICODE_CASE | Pattern.CASE_INSENSITIVE);
 
     private static final Pattern REQUEST = Pattern.compile(
-            "\\b(будь\\s*ласка|будьласка|прошу|please|pls|plz|плз|пліз|пожалуйста|пожалуйста"
+            W0 + "(будь\\s*ласка|будьласка|прошу|please|pls|plz|плз|пліз|пожалуйста|пожалуйста"
             + "|можеш|можете|зможеш|зможете|можешь|можете|сможешь|сможете"
             + "|скинь|скиньте|скинеш|надішли|надішліть|надішлеш|відправ|відправте|відправиш"
             + "|подивись|подивіться|глянь|гляньте|глянеш|перевір|перевірте|перевіриш"
             + "|допоможи|допоможіть|допоможеш|напиши|напишіть|напишеш|передзвони|передзвоніть|набери|наберіть"
             + "|дай\\s+знати|дайте\\s+знати|нагадай|нагадайте|зроби|зробіть|зробиш|принеси|принесіть|підтверди|підтвердіть"
             + "|сделай|сделаешь|посмотри|посмотришь|отправь|пришли|скинешь|помоги|напиши|перезвони"
-            + "|can\\s+you|could\\s+you|would\\s+you|send\\s+me|let\\s+me\\s+know|check\\s+(this|it)|call\\s+me)\\b",
-            Pattern.UNICODE_CASE | Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS);
+            + "|can\\s+you|could\\s+you|would\\s+you|send\\s+me|let\\s+me\\s+know|check\\s+(this|it)|call\\s+me)" + W1,
+            Pattern.UNICODE_CASE | Pattern.CASE_INSENSITIVE);
 
-    private static final String DAYS = "понеділ\\w*|вівтор\\w*|серед\\w*|четвер\\w*|п'ятниц\\w*|суббот\\w*|субот\\w*|неділ\\w*"
-            + "|понедельник\\w*|вторник\\w*|сред\\w*|четверг\\w*|пятниц\\w*|воскресень\\w*"
+    private static final String DAYS = "(понеділ|вівтор|серед|четвер|п'ятниц|суббот|субот|неділ|понедельник|вторник|сред|четверг|пятниц|воскресень)[\\p{L}']*"
             + "|monday|tuesday|wednesday|thursday|friday|saturday|sunday";
 
     private static final Pattern DEADLINE = Pattern.compile(
-            "\\b(дедлайн\\w*|deadline\\w*|терміново|срочно|asap|urgent\\w*|горить|горит"
+            W0 + "(дедлайн" + WORD + "|deadline" + WORD + "|терміново|срочно|asap|urgent" + WORD + "|горить|горит"
             + "|до\\s+(завтра|вечора|ранку|обіду|кінця\\s+(дня|тижня)|вечера|утра|конца\\s+дня|" + DAYS + ")"
             + "|до\\s+\\d{1,2}([:.]\\d{2})?(\\s*(год|годин|часов|ч))?(?![\\d])"
-            + "|до\\s+\\d{1,2}\\s+(січ|лют|бер|квіт|трав|черв|лип|серп|верес|жовт|листоп|груд)\\w*"
-            + "|сьогодні\\s+до|сегодня\\s+до|завтра\\s+до|здати\\s+до|здача|by\\s+(tomorrow|tonight|today|eod|" + DAYS + "))",
-            Pattern.UNICODE_CASE | Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS);
+            + "|до\\s+\\d{1,2}\\s+(січ|лют|бер|квіт|трав|черв|лип|серп|верес|жовт|листоп|груд)" + WORD
+            + "|сьогодні\\s+до|сегодня\\s+до|завтра\\s+до|здати\\s+до|здача|by\\s+(tomorrow|tonight|today|eod|" + DAYS + "))" + W1,
+            Pattern.UNICODE_CASE | Pattern.CASE_INSENSITIVE);
 
     /** Службові повідомлення й медіа («IMAGE:…», «VOICE:…», «CALL:…») — не текст, правила до них не застосовуємо. */
     private static final Pattern MARKER = Pattern.compile("^[A-Z][A-Z_]{2,}:");
