@@ -99,7 +99,7 @@ public class EditProfileController {
     private Node frameNode, effectNode;
     private ProfileStyleEditor styleEditor;
     private Label hintPill;
-    private static final long MAX_GIF_BYTES = 10L * 1024 * 1024;   // ліміт Cloudinary на зображення
+    private static final long MAX_GIF_BYTES = edu.linkup.utils.MediaUploader.limitFor("image/gif", false);   // ліміт сервера на GIF (5 МБ)
 
     // Пауза для "живої" перевірки унікальності тегу
     private final PauseTransition tagCheckPause = new PauseTransition(Duration.millis(500));
@@ -375,9 +375,10 @@ public class EditProfileController {
         if (f == null) return;
 
         if (f.getName().toLowerCase().endsWith(".gif")) {
-            // Рухомі аватар/банер: обрізає Cloudinary (локально GIF не обрізати без втрати анімації).
+            // Рухомі аватар/банер: вантажимо як є (локально GIF не обрізати без втрати анімації),
+            // по центру його обрізає показ (ProfileDecor), як і раніше для кружечків.
             if (f.length() > MAX_GIF_BYTES) {
-                showHint(tr("edit_profile.gif_too_big", "GIF завеликий — до 10 МБ"));
+                showHint(tr("edit_profile.gif_too_big_5", "GIF завеликий — до 5 МБ"));
                 return;
             }
             onResult.accept(f);
@@ -620,13 +621,13 @@ public class EditProfileController {
         String avatarUrl = currentUser.getAvatarUrl();
         if (newAvatarFile != null) {
             avatarUrl = supabaseService.uploadFile(newAvatarFile, "avatars");
-            if (avatarUrl != null && isGif(newAvatarFile)) avatarUrl = edu.linkup.utils.ProfileDecor.cloudinaryFill(avatarUrl, 400, 400);
+            if (avatarUrl == null) { uploadFailed(); return; }   // не затираємо старий аватар порожнім
         }
 
         String bannerUrl = currentUser.getBannerUrl();
         if (newBannerFile != null) {
             bannerUrl = supabaseService.uploadFile(newBannerFile, "banners");
-            if (bannerUrl != null && isGif(newBannerFile)) bannerUrl = edu.linkup.utils.ProfileDecor.cloudinaryFill(bannerUrl, 1200, 300);
+            if (bannerUrl == null) { uploadFailed(); return; }
         }
 
         // Оновлюємо базові дані
@@ -648,6 +649,16 @@ public class EditProfileController {
                 applyTranslations();
             });
         }
+    }
+
+    /** Фото не завантажилось: пояснення, форма знову доступна, профіль не змінюється. */
+    private void uploadFailed() {
+        String why = supabaseService.lastUploadError();
+        Platform.runLater(() -> {
+            rootPane.setDisable(false);
+            applyTranslations();
+            showHint(why != null ? why : tr("file.upload_error_text", "Не вдалося завантажити файл. Перевірте з'єднання або спробуйте пізніше."));
+        });
     }
 
     private void updateLocalUser(String name, String surname, String avUrl, String bnUrl, String dob, String about, String tag, String color) {

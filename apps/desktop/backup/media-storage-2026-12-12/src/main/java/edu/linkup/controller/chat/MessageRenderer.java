@@ -1,0 +1,1048 @@
+package edu.linkup.controller.chat;
+
+import edu.linkup.controller.CreateChatController;
+import edu.linkup.model.ChatHead;
+import edu.linkup.model.Message;
+import edu.linkup.model.User;
+import edu.linkup.utils.CompressionUtils;
+import edu.linkup.utils.I18n;
+import edu.linkup.utils.LanguageManager;
+import edu.linkup.utils.LuIcons;
+import edu.linkup.utils.MediaContent;
+import edu.linkup.utils.MediaLoad;
+import edu.linkup.utils.Mentions;
+import edu.linkup.utils.Motion;
+import edu.linkup.utils.Reactions;
+import edu.linkup.utils.SecretVault;
+import edu.linkup.utils.SecureMedia;
+import edu.linkup.utils.StickerService;
+import edu.linkup.utils.ThemeManager;
+import javafx.animation.FadeTransition;
+import javafx.animation.ParallelTransition;
+import javafx.animation.ScaleTransition;
+import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
+import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.TextArea;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.text.TextFlow;
+
+import java.io.File;
+import java.net.URI;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Побудова рядка повідомлення в стрічці чату: аватар автора, бульбашка з вмістом за типом
+ * {@code content} (текст, фото, відео, стікер, файл, контакт, дзвінок, голосове…), час і статус,
+ * шар реакцій і анімація появи. Також — склеювання фото одного альбому в сітку.
+ *
+ * <h2>Формат вмісту</h2>
+ * Тип визначається префіксом: {@code IMAGE:}, {@code VIDEO:} (див. {@link MediaContent}),
+ * {@code WEBP:url|name}, {@code STICKER:URL:<url>#pack=…} або {@code STICKER:<вбудований файл>},
+ * {@code FILE:url|name}, {@code AUDIO:url|name}, {@code VOICE:…}, {@code CONTACT:…}, {@code CALL:…},
+ * {@code SECRET_TTL:…}; усе інше — текст (з ~тегами й посиланнями — через {@link Mentions}).
+ *
+ * <h2>Межі модуля</h2>
+ * Рендерер лише будує вузли. Усе, що має власний стан або діє на екран (реакції, плеєри,
+ * клавіатури ботів, контекстне меню, відкриття профілю чи фото), він бере в {@link Host}.
+ * Рядок у стрічку не додається — це робить викликач.
+ *
+ * <p>Відмінності від старої реалізації в MainController: прев'ю відео — через
+ * {@link MediaContent#videoThumbnail} (раніше дублювалось), колір тексту бульбашки задає CSS
+ * (а не inline-стиль, що перебивав тему), файл відкривається у фоновому потоці (раніше
+ * {@code Desktop.browse} на потоці JavaFX міг підвісити вікно).
+ */
+public final class MessageRenderer {
+
+    /** Що рендерер бере в екрана чату. Усі методи викликаються в потоці JavaFX. */
+    public interface Host {
+        ChatHead currentChat();
+        User currentUser();
+        /** Поточна максимальна ширина бульбашки (залежить від ширини вікна). */
+        double bubbleMaxWidth();
+        boolean isFromMe(Message m);
+        /** Повідомлення зі стрічки за id (для цитати у відповіді) або null. */
+        Message findShown(String messageId);
+
+        // ── аватари й підписи ──
+        void applyChatAvatar(Circle target, ChatHead chat);
+        void loadAvatar(String url, Circle target);
+        Paint initialsAvatar(String key, String name);
+        /** Колір у форматі #RRGGBB або fallback, якщо рядок не схожий на колір. */
+        String safeColor(String hex, String fallback);
+        boolean isBot(Message m);
+        Node botBadge();
+        String replySenderName(Message original);
+        String callPreview(String content, boolean mine);
+        String secretTtlNotice(String content);
+
+        // ── вміст, який будують інші модулі ──
+        Node contactCard(String content, boolean mine);
+        Node callCard(String content, boolean mine);
+        Node voicePlayer(String content, boolean mine);
+        Node audioPlayer(String url, String name, boolean mine);
+        TextFlow richText(String content, boolean mine);
+
+        // ── реакції ──
+        HBox reactionsBox(Message m, boolean mine);
+        void positionReactions(VBox bubble, HBox box, boolean mine);
+        void updateReactionsSpacing(HBox box);
+        void toggleReaction(Message m, String emoji, Point2D screenPoint);
+
+        // ── оздоблення рядка ──
+        void attachContextMenu(HBox row, Message m);
+        void decorateBotKeyboard(HBox row, Message m);
+        /** Викликається перед побудовою кожного рядка (наприклад, прибрати «порожній чат»). */
+        void beforeRender();
+
+        // ── дії ──
+        void openProfile(String email);
+        void openImage(Image image, ImageView source);
+        void openVideo(String url, Image poster, StackPane source);
+        void openStickerPack(String shortName);
+        void scrollToMessage(String messageId);
+    }
+
+    // ── статус повідомлення (галочки) — також використовуються при оновленні статусу ──
+    public static final double STATUS_ICON_SCALE = 0.8;
+    public static final Color TICK_PENDING = Color.web("rgba(255,255,255,0.5)");
+    public static final Color TICK_SENT = Color.web("rgba(255,255,255,0.65)");
+    public static final Color TICK_READ = Color.WHITE;
+    public static final String ICON_CLOCK = "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z";
+    public static final String ICON_SINGLE_TICK = "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+    public static final String ICON_DOUBLE_TICK = "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z";
+    public static final String ICON_EDIT = "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z";
+
+    /** id вузла з медіа в бульбашці (за ним працюють альбоми й шар прогресу надсилання). */
+    public static final String MEDIA_ID = "media-content";
+
+    private static final String ICON_PLAY = "M8 5v14l11-7z";
+    private static final String ICON_FILE = "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z";
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+
+    /** Одиночне фото/прев'ю відео: не ширше й не вище (високі кадри стають вужчими, як у iMessage). */
+    private static final double MEDIA_MAX_W = 250, MEDIA_MAX_H = 340;
+    private static final double ALBUM_W = 300, ALBUM_GAP = 3;
+    private static final String SENT = "msg-bubble-sent", RECEIVED = "msg-bubble-received";
+
+    private final Host host;
+
+    public MessageRenderer(Host host) {
+        this.host = host;
+    }
+
+    // ═══════════════════════════ рядок повідомлення ═══════════════════════════
+
+    /**
+     * Рядок повідомлення.
+     *
+     * @param content вміст (див. формат у документації класу)
+     * @param mine    моє повідомлення (праворуч, із галочками)
+     * @param isSent  сервер підтвердив надсилання (інакше — годинник)
+     * @param isRead  прочитано співрозмовником (дві галочки)
+     * @param animate зіграти появу (нове повідомлення, а не історія)
+     * @param msg     саме повідомлення; null — локальний плейсхолдер (без реакцій і меню)
+     */
+    public HBox build(String content, boolean mine, boolean isSent, boolean isRead, boolean animate, Message msg) {
+        return build(content, mine, isSent, isRead, animate, msg, msg != null ? msg.getReplyToMessageId() : null);
+    }
+
+    /**
+     * Моє текстове повідомлення, ще не підтверджене сервером (годинник замість галочок).
+     * Цитата відповіді малюється одразу, щоб після підтвердження бульбашка не «підстрибнула»;
+     * реакції й меню додає {@link #bindSent}, коли буде справжній id.
+     */
+    public HBox buildPending(String content, String replyToId) {
+        return build(content, true, false, false, false, null, replyToId);
+    }
+
+    /**
+     * Сервер підтвердив надсилання: прив'язати повідомлення до вже показаного рядка
+     * (дані, шар реакцій, контекстне меню) без перебудови — нічого не зсувається.
+     */
+    public void bindSent(HBox row, Message msg) {
+        row.setUserData(msg);
+        Node last = row.getChildren().isEmpty() ? null : row.getChildren().get(row.getChildren().size() - 1);
+        if (last instanceof VBox bubble && bubble.lookup("#reactions-box") == null) {
+            attachReactions(row, bubble, msg, true);   // шар реакцій не керується розміткою — висота не змінюється
+        }
+        host.attachContextMenu(row, msg);
+    }
+
+    private HBox build(String content, boolean mine, boolean isSent, boolean isRead, boolean animate, Message msg, String replyToId) {
+        host.beforeRender();
+
+        HBox row = new HBox(8);
+        row.setAlignment(mine ? Pos.CENTER_RIGHT : Pos.BOTTOM_LEFT);
+        row.getStyleClass().add("msg-row");
+        if (msg != null) row.setUserData(msg);   // за ним працюють відповіді, альбоми й поллер
+        if (!mine) row.getChildren().add(senderAvatar(msg));
+
+        VBox bubble = new VBox(5);
+        bubble.setMaxWidth(host.bubbleMaxWidth());
+        bubble.getProperties().put("adaptive-bubble", Boolean.TRUE);
+
+        Label who = senderLabel(msg, mine);
+        if (who != null) bubble.getChildren().add(who);
+        Node quote = replyHeader(replyToId, mine);
+        if (quote != null) bubble.getChildren().add(quote);
+
+        bubble.getChildren().addAll(content(content, mine, msg, bubble), metaRow(msg, mine, isSent, isRead));
+        if (msg != null) attachReactions(row, bubble, msg, mine);
+        row.getChildren().add(bubble);
+
+        if (msg != null) host.attachContextMenu(row, msg);
+        if (animate) playAppear(bubble, mine && !isSent); else bubble.setOpacity(1);
+        if (!mine && msg != null) host.decorateBotKeyboard(row, msg);
+        return row;
+    }
+
+    /** Аватар автора чужого повідомлення (у каналі — аватар каналу). Клік відкриває профіль. */
+    private Node senderAvatar(Message msg) {
+        Circle ava = new Circle(16);
+        ava.setFill(Color.valueOf("#b2bec3"));
+        ava.setStroke(Color.TRANSPARENT);
+
+        ChatHead chat = host.currentChat();
+        boolean channelPost = chat != null && chat.isChannel();
+        if (channelPost) {
+            host.applyChatAvatar(ava, chat);
+        } else if (msg != null && msg.getAvatarUrl() != null && !msg.getAvatarUrl().isEmpty()) {
+            host.loadAvatar(msg.getAvatarUrl(), ava);
+        } else if (msg != null && msg.getSenderId() != null) {
+            String name = msg.getSenderName() != null ? msg.getSenderName()
+                    : msg.getSenderEmail() != null ? msg.getSenderEmail() : "?";
+            ava.setFill(host.initialsAvatar(msg.getSenderId(), name));
+        }
+
+        if (msg != null && msg.getSenderEmail() != null && !channelPost) {
+            ava.setCursor(Cursor.HAND);
+            ava.setOnMouseClicked(e -> {
+                if (e.getButton() == MouseButton.PRIMARY) host.openProfile(msg.getSenderEmail());
+            });
+        }
+        StackPane pane = new StackPane(ava);
+        pane.setPadding(new Insets(0, 0, 2, 5));
+        return pane;
+    }
+
+    /** Ім'я автора над бульбашкою — лише в групах і каналах (у каналі — назва каналу). */
+    private Label senderLabel(Message msg, boolean mine) {
+        ChatHead chat = host.currentChat();
+        if (mine || msg == null || chat == null || !(chat.isGroup() || chat.isChannel())) return null;
+
+        boolean inChannel = chat.isChannel();
+        String who = inChannel ? chat.getName()
+                : msg.getSenderName() != null && !msg.getSenderName().isBlank() ? msg.getSenderName()
+                : msg.getSenderEmail() != null ? msg.getSenderEmail().split("@")[0] : "?";
+        Label label = new Label(who);
+        label.getStyleClass().add("msg-sender-name");
+        if (!inChannel && host.isBot(msg)) {
+            label.setGraphic(host.botBadge());
+            label.setContentDisplay(ContentDisplay.RIGHT);
+            label.setGraphicTextGap(5);
+        }
+
+        String color;
+        if (inChannel) {
+            color = accentHex();
+        } else {
+            // Колір імені — аура профілю, а якщо її немає — стабільний колір за id (як у Telegram)
+            color = host.safeColor(msg.getSenderAura(), null);
+            if (color == null) {
+                Color c = CreateChatController.colorFor(msg.getSenderId());
+                color = String.format("#%02X%02X%02X", (int) (c.getRed() * 255), (int) (c.getGreen() * 255), (int) (c.getBlue() * 255));
+            }
+        }
+        label.setStyle("-fx-text-fill: " + color + ";");
+        if (!inChannel && msg.getSenderEmail() != null) {
+            label.setCursor(Cursor.HAND);
+            label.setOnMouseClicked(e -> host.openProfile(msg.getSenderEmail()));
+        }
+        return label;
+    }
+
+    /** Цитата повідомлення, на яке відповідають (клік — прокрутити до нього). */
+    private Node replyHeader(String replyId, boolean mine) {
+        if (replyId == null) return null;
+        Message original = host.findShown(replyId);
+        if (original == null) return null;
+
+        String accent = accentHex();
+        HBox header = new HBox(6);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setStyle("-fx-background-color: rgba(0,0,0,0.12); -fx-padding: 4 8; -fx-background-radius: 8; -fx-cursor: hand;");
+
+        VBox line = new VBox();
+        line.setPrefWidth(2);
+        line.setStyle("-fx-background-color: " + (mine ? "#ffffff" : accent) + "; -fx-background-radius: 1;");
+
+        Label name = new Label(host.replySenderName(original));
+        name.setStyle("-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: " + (mine ? "#ffffff" : accent) + ";");
+        Label preview = new Label(replyPreview(original));
+        LuIcons.decorate(preview);
+        preview.setStyle("-fx-font-size: 10px; -fx-text-fill: rgba(255,255,255,0.7);");
+
+        header.getChildren().addAll(line, new VBox(1, name, preview));
+        header.setOnMouseClicked(e -> host.scrollToMessage(replyId));
+        return header;
+    }
+
+    /** Короткий текст цитованого повідомлення (до 35 символів, тип вмісту — словом). */
+    private String replyPreview(Message original) {
+        LanguageManager lang = LanguageManager.getInstance();
+        String c = original.getContent();
+        String text;
+        MediaContent media = MediaContent.parse(c);
+        if (c == null) text = "...";
+        else if (c.startsWith("CONTACT:")) text = "👤 " + tr("chatmenu.contact", "Контакт");
+        else if (c.startsWith("CALL:")) {
+            User me = host.currentUser();
+            text = host.callPreview(c, original.getSenderId() != null && me != null && original.getSenderId().equals(me.getId()));
+        }
+        else if (c.startsWith("STICKER:")) text = lang.getString("preview.sticker");
+        else if (media != null && media.hasCaption()) text = media.captionPreview();
+        else if (c.startsWith("IMAGE:") || c.startsWith("WEBP:")) text = lang.getString("preview.image");
+        else if (c.startsWith("VIDEO:")) text = lang.getString("preview.video");
+        else if (c.startsWith("AUDIO:")) text = lang.getString("preview.audio");
+        else if (c.startsWith("VOICE:")) text = "🎤 " + tr("voice.title", "Голосове повідомлення");
+        else if (c.startsWith("FILE:")) {
+            String[] parts = c.substring(5).split("\\|");
+            text = "📎 " + (parts.length > 1 ? parts[1] : lang.getString("preview.file"));
+        } else text = c;
+        text = text.replaceAll("\\s+", " ").trim();
+        return text.length() > 35 ? text.substring(0, 32) + "..." : text;
+    }
+
+    // ═══════════════════════════ вміст за типом ═══════════════════════════
+
+    /** Вузол вмісту; заодно задає бульбашці фон (кольорова «пігулка» або прозора для медіа). */
+    private Node content(String content, boolean mine, Message msg, VBox bubble) {
+        if (content.startsWith("CONTACT:")) return colored(bubble, mine, host.contactCard(content, mine));
+        if (content.startsWith("CALL:")) return colored(bubble, mine, host.callCard(content, mine));
+        if (content.startsWith("SECRET_TTL:")) {
+            Label l = new Label("⏱ " + host.secretTtlNotice(content));
+            LuIcons.decorate(l);
+            l.getStyleClass().add("secret-service-pill");
+            bubble.setStyle("-fx-padding: 2; -fx-background-color: transparent; -fx-effect: null;");
+            return l;
+        }
+        if (content.equals(SecretVault.LOCKED)) {
+            Label l = new Label("🔒 " + tr("secret.locked", "Недоступно на цьому пристрої"));
+            LuIcons.decorate(l);
+            l.getStyleClass().add("secret-locked-text");
+            return colored(bubble, mine, l);
+        }
+        if (content.startsWith("STICKER:")) return sticker(content.substring(8), bubble);
+        if (content.startsWith("IMAGE:")) return withCaption(image(content), MediaContent.parse(content), mine, bubble);
+        if (content.startsWith("WEBP:")) return webp(content.substring(5).split("\\|")[0], bubble);
+        if (content.startsWith("VIDEO:")) return withCaption(video(content.substring(6).split("\\|")[0]), MediaContent.parse(content), mine, bubble);
+        if (content.startsWith("VOICE:")) return colored(bubble, mine, host.voicePlayer(content, mine));
+        if (content.startsWith("AUDIO:")) {
+            String[] parts = content.substring(6).split("\\|");
+            Node player = host.audioPlayer(parts[0], parts.length > 1 ? parts[1] : "0:00", mine);
+            colored(bubble, mine, player);
+            bubble.setStyle("-fx-padding: 0; -fx-background-color: transparent;");   // у плеєра власна підкладка
+            return player;
+        }
+        if (content.startsWith("FILE:")) {
+            String[] parts = content.substring(5).split("\\|");
+            return colored(bubble, mine, fileCard(parts.length > 1 ? parts[1] : "File", parts[0], mine));
+        }
+        return text(content, mine, msg, bubble);
+    }
+
+    /** Звичайна кольорова бульбашка (моя — акцент, чужа — сіра). */
+    private static Node colored(VBox bubble, boolean mine, Node content) {
+        bubble.getStyleClass().add(mine ? SENT : RECEIVED);
+        return content;
+    }
+
+    /** Текст; ~теги й посилання — клікабельні. Колір і шрифт задає CSS теми. */
+    private Node text(String content, boolean mine, Message msg, VBox bubble) {
+        Region node;
+        if (Mentions.hasRich(content)) {
+            TextFlow rich = host.richText(content, mine);
+            rich.setMaxWidth(host.bubbleMaxWidth() - 50);
+            node = rich;
+        } else {
+            Label l = new Label(content);
+            l.setWrapText(true);
+            l.setMinHeight(Region.USE_PREF_SIZE);   // багаторядковий текст (боти, \n) — без «…»
+            l.setMaxWidth(host.bubbleMaxWidth() - 50);
+            l.getStyleClass().add("message-text");
+            node = l;
+        }
+        node.getProperties().put("adaptive-text", Boolean.TRUE);   // ширину перераховують при зміні розміру вікна
+        bubble.getStyleClass().add(mine ? SENT : RECEIVED);
+        if (msg != null && msg.isMentionsMe() && !mine) bubble.getStyleClass().add("msg-bubble-mentions-me");
+        return node;
+    }
+
+    /** Стікер: з набору (клік відкриває набір, як у Telegram) або вбудований у застосунок. */
+    private Node sticker(String info, VBox bubble) {
+        ImageView iv = new ImageView();
+        iv.setFitHeight(140);
+        iv.setFitWidth(140);
+        iv.setPreserveRatio(true);
+        if (info.startsWith("URL:")) {
+            String raw = info.substring(4);
+            iv.setImage(new Image(StickerService.thumb(raw, 280), true));
+            String pack = StickerService.packOf(raw);
+            if (pack != null) {
+                iv.setCursor(Cursor.HAND);
+                iv.setOnMouseClicked(e -> {
+                    if (e.getButton() == MouseButton.PRIMARY && e.isStillSincePress()) {
+                        e.consume();
+                        host.openStickerPack(pack);
+                    }
+                });
+            }
+        } else {
+            var res = MessageRenderer.class.getResourceAsStream("/edu/linkup/images/" + info);
+            if (res != null) iv.setImage(new Image(res));
+        }
+        bubble.setStyle("-fx-padding: 5; -fx-background-color: transparent; -fx-effect: null;");
+        return iv;
+    }
+
+    /** Фото: заглушка зі спінером, потім картинка в справжніх пропорціях. */
+    private Node image(String content) {
+        String raw = content.substring(6).split("\\|")[0];
+        if (SecureMedia.isSealed(raw)) return sealedImage(raw);
+        String url = MediaSender.displayUrl(raw);
+        // Локальне прев'ю (поки фото надсилається): поворот із EXIF, як показує телефон
+        int exif = 1;
+        if (url.startsWith("file:")) {
+            try { exif = CompressionUtils.exifOrientation(new File(URI.create(url))); } catch (Exception ignored) { }
+        }
+        final int orientation = exif;
+
+        // Щойно надіслане фото вже декодоване (MediaSender) — бульбашка одразу у фінальному розмірі
+        Image preview = MediaSender.previewImage(url);
+        Image img = preview != null ? preview : new Image(url, true);
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(MEDIA_MAX_W);
+        iv.setPreserveRatio(true);
+        ProgressIndicator spinner = spinner(40);
+        StackPane box = mediaBox(spinner, iv);
+        Rectangle clip = (Rectangle) box.getClip();
+
+        MediaLoad.whenReady(img, ready -> {
+            spinner.setVisible(false);
+            box.setStyle("-fx-background-color: transparent;");
+            boolean sideways = orientation >= 5;
+            sizeMedia(box, clip, iv, sideways ? ready.getHeight() : ready.getWidth(), sideways ? ready.getWidth() : ready.getHeight());
+            if (sideways) {
+                double fw = iv.getFitWidth();
+                iv.setFitWidth(iv.getFitHeight());
+                iv.setFitHeight(fw);
+                iv.setRotate(orientation == 8 || orientation == 7 ? -90 : 90);
+            } else if (orientation == 3 || orientation == 4) {
+                iv.setRotate(180);
+            }
+            iv.setCursor(Cursor.HAND);
+            // На весь екран — у повній якості (прев'ю лише 640 px)
+            iv.setOnMouseClicked(e -> host.openImage(preview != null ? new Image(url) : img, iv));
+        }, () -> showMediaError(box, clip, spinner));
+        return box;
+    }
+
+    /**
+     * Фото із секретного чату: шифротекст завантажується й розшифровується у фоні ({@link SecureMedia}),
+     * декодується з пам'яті (JavaFX, а WEBP — через ImageIO). На диск розшифроване фото не пишеться.
+     */
+    private Node sealedImage(String urlWithKey) {
+        ImageView iv = new ImageView();
+        iv.setPreserveRatio(true);
+        ProgressIndicator spinner = spinner(40);
+        StackPane box = mediaBox(spinner, iv);
+        Rectangle clip = (Rectangle) box.getClip();
+        Thread t = new Thread(() -> {
+            try {
+                byte[] bytes = SecureMedia.open(urlWithKey);
+                Image fx = new Image(new java.io.ByteArrayInputStream(bytes));
+                if (fx.isError() || fx.getWidth() <= 0) {
+                    java.awt.image.BufferedImage decoded = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+                    if (decoded == null) throw new IllegalStateException("unsupported image");
+                    fx = javafx.embed.swing.SwingFXUtils.toFXImage(decoded, null);
+                }
+                java.util.Arrays.fill(bytes, (byte) 0);
+                Image ready = fx;
+                Platform.runLater(() -> {
+                    iv.setImage(ready);
+                    spinner.setVisible(false);
+                    box.setStyle("-fx-background-color: transparent;");
+                    sizeMedia(box, clip, iv, ready.getWidth(), ready.getHeight());
+                    iv.setCursor(Cursor.HAND);
+                    iv.setOnMouseClicked(e -> host.openImage(ready, iv));
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showMediaError(box, clip, spinner));
+            }
+        }, "e2e-image");
+        t.setDaemon(true);
+        t.start();
+        return box;
+    }
+
+    /** WEBP: JavaFX сам не читає — декодуємо через ImageIO (webp-imageio) у фоні. */
+    private Node webp(String url, VBox bubble) {
+        ImageView iv = new ImageView();
+        iv.setFitWidth(MEDIA_MAX_W);
+        iv.setPreserveRatio(true);
+        ProgressIndicator spinner = spinner(40);
+        StackPane box = mediaBox(spinner, iv);
+        Rectangle clip = (Rectangle) box.getClip();
+
+        Thread t = new Thread(() -> {
+            try {
+                java.awt.image.BufferedImage decoded = javax.imageio.ImageIO.read(URI.create(url).toURL());
+                if (decoded == null) throw new IllegalStateException("unsupported image");
+                Image fx = javafx.embed.swing.SwingFXUtils.toFXImage(decoded, null);
+                Platform.runLater(() -> {
+                    iv.setImage(fx);
+                    spinner.setVisible(false);
+                    box.setStyle("-fx-background-color: transparent;");
+                    sizeMedia(box, clip, iv, fx.getWidth(), fx.getHeight());
+                    iv.setCursor(Cursor.HAND);
+                    iv.setOnMouseClicked(e -> host.openImage(fx, iv));
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showMediaError(box, clip, spinner));
+            }
+        }, "webp-decode");
+        t.setDaemon(true);
+        t.start();
+
+        bubble.setStyle("-fx-padding: 0; -fx-background-color: transparent;");
+        return box;
+    }
+
+    /** Відео: кадр-прев'ю з Cloudinary + кнопка відтворення; клік відкриває плеєр. */
+    private Node video(String url) {
+        if (SecureMedia.isSealed(url)) return sealedVideo(url);
+        String posterUrl = MediaContent.videoThumbnail(url);
+        StackPane pane = new StackPane();
+        pane.setPrefSize(MEDIA_MAX_W, 140);
+        pane.setStyle("-fx-background-color: rgba(0,0,0,0.8); -fx-background-radius: 16; -fx-cursor: hand;");
+        Rectangle clip = new Rectangle(MEDIA_MAX_W, 140);
+        clip.setArcWidth(16);
+        clip.setArcHeight(16);
+        pane.setClip(clip);
+
+        Image poster = new Image(posterUrl, true);
+        ImageView thumb = new ImageView(poster);
+        thumb.setFitWidth(MEDIA_MAX_W);
+        thumb.setFitHeight(140);
+        thumb.setPreserveRatio(false);
+
+        StackPane play = playBadge(44, 1.3);
+        play.setVisible(false);
+        ProgressIndicator spinner = spinner(30);
+
+        MediaLoad.whenReady(poster, ready -> {
+            spinner.setVisible(false);
+            play.setVisible(true);
+            // Прев'ю — у справжніх пропорціях (вертикальне відео не сплющується в 250×140)
+            sizeMedia(pane, clip, thumb, ready.getWidth(), ready.getHeight());
+        }, () -> {
+            System.err.println("[video] прев'ю не завантажилось: " + posterUrl);
+            spinner.setVisible(false);
+            play.setVisible(true);
+        });
+        pane.getChildren().addAll(thumb, spinner, play);
+
+        // Наведення: кнопка відтворення трохи більшає (одна анімація за раз — без смикання)
+        ScaleTransition up = new ScaleTransition(Motion.T_BASE, play);
+        up.setToX(1.15);
+        up.setToY(1.15);
+        up.setInterpolator(Motion.EASE_OUT);
+        ScaleTransition down = new ScaleTransition(Motion.T_BASE, play);
+        down.setToX(1.0);
+        down.setToY(1.0);
+        pane.setOnMouseEntered(e -> { down.stop(); Motion.playExclusive(up); });
+        pane.setOnMouseExited(e -> { up.stop(); Motion.playExclusive(down); });
+
+        pane.setOnMouseClicked(e -> host.openVideo(url, poster, pane));
+        return pane;
+    }
+
+    /**
+     * Відео із секретного чату: кадру-прев'ю немає (сервер бачить лише шифротекст і не може його зробити) —
+     * темна плашка з «▶» і замком. Клік: розшифрування в тимчасовий файл і плеєр.
+     */
+    private Node sealedVideo(String urlWithKey) {
+        StackPane pane = new StackPane();
+        pane.setPrefSize(MEDIA_MAX_W, 140);
+        pane.setMaxSize(MEDIA_MAX_W, 140);
+        pane.setStyle("-fx-background-color: #1c1c1e; -fx-background-radius: 16; -fx-cursor: hand;");
+        Rectangle clip = new Rectangle(MEDIA_MAX_W, 140);
+        clip.setArcWidth(16);
+        clip.setArcHeight(16);
+        pane.setClip(clip);
+        Label lock = new Label("🔒 " + tr("e2e.media_label", "Наскрізне шифрування"));
+        LuIcons.decorate(lock);
+        lock.setStyle("-fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 11px;");
+        StackPane.setAlignment(lock, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(lock, new Insets(0, 0, 8, 10));
+        pane.getChildren().addAll(playBadge(44, 1.3), lock);
+        pane.setOnMouseClicked(e -> host.openVideo(urlWithKey, null, pane));
+        return pane;
+    }
+
+    /** Картка файлу; клік відкриває його в браузері системи. */
+    private Node fileCard(String fileName, String url, boolean mine) {
+        HBox card = new HBox(10);
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.getStyleClass().add("file-card");
+        if (mine) card.setStyle("-fx-background-color: rgba(255,255,255,0.2);");
+
+        SVGPath icon = new SVGPath();
+        icon.setContent(ICON_FILE);
+        icon.getStyleClass().add("file-icon");
+        Label name = new Label(fileName);
+        name.getStyleClass().add("file-name");
+        Label hint = new Label(tr("preview.file_click_hint", "Натисніть, щоб відкрити"));
+        hint.getStyleClass().add("file-hint");
+        card.getChildren().addAll(icon, new VBox(2, name, hint));
+
+        card.setOnMouseClicked(e -> {
+            // Desktop.browse може думати секунду — не на потоці JavaFX, щоб вікно не підвисало
+            Thread t = new Thread(() -> {
+                try {
+                    if (SecureMedia.isSealed(url)) {
+                        // Файл із секретного чату: розшифрувати в тимчасовий файл і відкрити програмою системи
+                        String ext = fileName.contains(".") ? fileName.substring(fileName.lastIndexOf('.')) : ".bin";
+                        java.awt.Desktop.getDesktop().open(SecureMedia.openToFile(url, ext));
+                    } else {
+                        java.awt.Desktop.getDesktop().browse(URI.create(url));
+                    }
+                }
+                catch (Exception ex) { System.err.println("[file] не вдалося відкрити: " + ex.getMessage()); }
+            }, "open-file");
+            t.setDaemon(true);
+            t.start();
+        });
+        return card;
+    }
+
+    // ═══════════════════════════ медіа: розміри, підпис, помилка ═══════════════════════════
+
+    /** Контейнер медіа 250×250 зі спінером поки картинка вантажиться (кліп із заокругленням — у getClip()). */
+    private static StackPane mediaBox(ProgressIndicator spinner, ImageView iv) {
+        StackPane box = new StackPane(spinner, iv);
+        box.setAlignment(Pos.CENTER);
+        box.setPrefSize(MEDIA_MAX_W, MEDIA_MAX_W);
+        box.setStyle("-fx-background-color: rgba(200,200,200,0.2); -fx-background-radius: 20;");
+        Rectangle clip = new Rectangle(MEDIA_MAX_W, MEDIA_MAX_W);
+        clip.setArcWidth(20);
+        clip.setArcHeight(20);
+        box.setClip(clip);
+        return box;
+    }
+
+    /** Розміри контейнера, кліпа й ImageView за справжніми пропорціями картинки. */
+    private static void sizeMedia(Region box, Rectangle clip, ImageView iv, double imgW, double imgH) {
+        double[] s = MediaLoad.fit(imgW, imgH, MEDIA_MAX_W, MEDIA_MAX_H);
+        iv.setPreserveRatio(false);
+        iv.setFitWidth(s[0]);
+        iv.setFitHeight(s[1]);
+        box.setMinSize(s[0], s[1]);
+        box.setPrefSize(s[0], s[1]);
+        box.setMaxSize(s[0], s[1]);
+        clip.setWidth(s[0]);
+        clip.setHeight(s[1]);
+    }
+
+    private static void showMediaError(StackPane box, Rectangle clip, Node spinner) {
+        spinner.setVisible(false);
+        box.setStyle("-fx-background-color: rgba(255,59,48,0.1); -fx-background-radius: 15;");
+        box.setMinSize(160, 50);
+        box.setPrefSize(160, 50);
+        box.setMaxSize(160, 50);
+        clip.setWidth(160);
+        clip.setHeight(50);
+        Label err = new Label(tr("file.unavailable", "Файл недоступний"));
+        err.setStyle("-fx-text-fill: -fx-danger; -fx-font-weight: bold;");
+        box.getChildren().setAll(err);
+    }
+
+    /** Підпис під фото/відео в тій самій бульбашці; без підпису бульбашка прозора. */
+    private static Node withCaption(Node media, MediaContent mc, boolean mine, VBox bubble) {
+        media.setId(MEDIA_ID);
+        if (mc == null || !mc.hasCaption()) {
+            bubble.setStyle("-fx-padding: 0; -fx-background-color: transparent;");
+            return media;
+        }
+        VBox box = new VBox(6, media, captionLabel(mc.caption(), mine, MEDIA_MAX_W));
+        box.setId(MEDIA_ID);
+        media.setId(null);
+        markCaptionBubble(bubble, mine);
+        return box;
+    }
+
+    private static void markCaptionBubble(VBox bubble, boolean mine) {
+        if (!bubble.getStyleClass().contains(mine ? SENT : RECEIVED)) bubble.getStyleClass().add(mine ? SENT : RECEIVED);
+        if (!bubble.getStyleClass().contains("media-caption-bubble")) bubble.getStyleClass().add("media-caption-bubble");
+        bubble.setStyle("-fx-padding: 4 4 6 4;");
+    }
+
+    private static Label captionLabel(String caption, boolean mine, double width) {
+        Label cap = new Label(caption);
+        cap.getStyleClass().add("media-caption");
+        cap.setWrapText(true);
+        cap.setMaxWidth(width);
+        cap.setMinHeight(Region.USE_PREF_SIZE);
+        cap.setPadding(new Insets(0, 8, 0, 8));
+        cap.setStyle("-fx-font-size: 14px; -fx-text-fill: " + (mine ? "white" : "-fx-text-primary") + ";");
+        return cap;
+    }
+
+    private static ProgressIndicator spinner(double size) {
+        ProgressIndicator p = new ProgressIndicator();
+        p.setMaxSize(size, size);
+        p.setStyle("-fx-progress-color: -fx-accent;");
+        return p;
+    }
+
+    /** Кругла напівпрозора кнопка «▶» поверх відео. */
+    private static StackPane playBadge(double size, double iconScale) {
+        StackPane play = new StackPane();
+        play.setMaxSize(size, size);
+        play.setStyle("-fx-background-color: rgba(0,0,0,0.5); -fx-background-radius: " + size / 2 + ";");
+        SVGPath tri = new SVGPath();
+        tri.setContent(ICON_PLAY);
+        tri.setFill(Color.WHITE);
+        tri.setScaleX(iconScale);
+        tri.setScaleY(iconScale);
+        tri.setTranslateX(iconScale > 1 ? 2 : 1.5);
+        play.getChildren().add(tri);
+        play.setMouseTransparent(true);
+        return play;
+    }
+
+    // ═══════════════════════════ час, статус, реакції, поява ═══════════════════════════
+
+    /** Рядок під вмістом: олівець «змінено», ⏱ (секретний чат), час і (для моїх) галочки. */
+    private static HBox metaRow(Message msg, boolean mine, boolean isSent, boolean isRead) {
+        HBox meta = new HBox(5);
+        meta.setAlignment(Pos.BOTTOM_RIGHT);
+        meta.setPadding(new Insets(2, 4, 0, 0));
+        String timeColor = mine ? "rgba(255,255,255,0.7)" : "rgba(100,100,100,0.7)";
+
+        if (msg != null && msg.isEdited()) {
+            SVGPath pencil = new SVGPath();
+            pencil.setContent(ICON_EDIT);
+            pencil.setFill(mine ? Color.web("rgba(255,255,255,0.6)") : Color.web("#b2bec3"));
+            pencil.setScaleX(0.48);
+            pencil.setScaleY(0.48);
+            pencil.setTranslateY(3);
+            HBox.setMargin(pencil, new Insets(0, 0, 0, 2));
+            meta.getChildren().add(pencil);
+        }
+        if (msg != null && msg.getTtlSeconds() != null && msg.getTtlSeconds() > 0) {
+            Label ttl = new Label("⏱");
+            ttl.setId("secret-ttl");
+            ttl.getStyleClass().add("secret-ttl-badge");
+            ttl.setStyle("-fx-text-fill: " + timeColor + ";");
+            meta.getChildren().add(ttl);
+        }
+
+        LocalTime at = msg != null && msg.getTimestamp() != null ? msg.getTimestamp().toLocalTime() : LocalTime.now();
+        Label time = new Label(at.format(TIME));
+        time.getStyleClass().add("message-time");
+        time.setStyle("-fx-text-fill: " + timeColor + "; -fx-font-size: 11px;");
+        meta.getChildren().add(time);
+
+        if (mine) meta.getChildren().add(statusIcon(isSent, isRead));
+        return meta;
+    }
+
+    /** Годинник (надсилається) / одна галочка (надіслано) / дві (прочитано). id = status-icon. */
+    public static SVGPath statusIcon(boolean isSent, boolean isRead) {
+        SVGPath icon = new SVGPath();
+        icon.setId("status-icon");
+        icon.setScaleX(STATUS_ICON_SCALE);
+        icon.setScaleY(STATUS_ICON_SCALE);
+        if (!isSent) {
+            icon.setContent(ICON_CLOCK);
+            icon.setFill(TICK_PENDING);
+        } else if (isRead) {
+            icon.setContent(ICON_DOUBLE_TICK);
+            icon.setFill(TICK_READ);
+        } else {
+            icon.setContent(ICON_SINGLE_TICK);
+            icon.setFill(TICK_SENT);
+        }
+        icon.setTranslateY(1.5);
+        return icon;
+    }
+
+    /** Реакції «висять» на нижньому краї бульбашки (не впливають на її ширину); подвійний клік — швидка реакція. */
+    private void attachReactions(HBox row, VBox bubble, Message msg, boolean mine) {
+        HBox box = host.reactionsBox(msg, mine);
+        box.getProperties().put("row", row);
+        box.setManaged(false);
+        bubble.getChildren().add(box);
+
+        Runnable place = () -> host.positionReactions(bubble, box, mine);
+        bubble.layoutBoundsProperty().addListener((o, a, b) -> place.run());
+        box.layoutBoundsProperty().addListener((o, a, b) -> place.run());
+        // Змінився склад реакцій (перша реакція, нова емодзі) — перерахувати розмір і місце
+        box.getChildren().addListener((ListChangeListener<Node>) c -> {
+            place.run();
+            Platform.runLater(place);
+        });
+        host.updateReactionsSpacing(box);
+
+        bubble.addEventHandler(MouseEvent.MOUSE_CLICKED, e -> {
+            if (e.getButton() != MouseButton.PRIMARY || e.getClickCount() != 2 || e.isConsumed()) return;
+            // userData рядка може оновитись (редагування) — беремо актуальне повідомлення
+            Message target = row.getUserData() instanceof Message m ? m : msg;
+            // Подвійний клік по тексту виділяє слово — прибираємо виділення, це жест реакції
+            Node n = e.getPickResult() != null ? e.getPickResult().getIntersectedNode() : null;
+            while (n != null && !(n instanceof TextArea)) n = n.getParent();
+            if (n instanceof TextArea ta) ta.deselect();
+            host.toggleReaction(target, Reactions.QUICK, new Point2D(e.getScreenX(), e.getScreenY()));
+        });
+    }
+
+    /**
+     * Поява нового повідомлення: невеликий підйом + легке збільшення + проявлення.
+     * Без растрового кешу (текст не розмивається) і без власної прокрутки — за низ чату
+     * відповідає правило followBottom екрана.
+     */
+    private static void playAppear(VBox bubble, boolean outgoing) {
+        bubble.setTranslateY(outgoing ? 12 : 8);
+        bubble.setScaleX(outgoing ? 0.96 : 0.98);
+        bubble.setScaleY(outgoing ? 0.96 : 0.98);
+        bubble.setOpacity(0);
+
+        TranslateTransition fly = new TranslateTransition(Motion.T_BASE, bubble);
+        fly.setToY(0);
+        fly.setInterpolator(Motion.EASE_OUT);
+        ScaleTransition grow = new ScaleTransition(Motion.T_BASE, bubble);
+        grow.setToX(1);
+        grow.setToY(1);
+        grow.setInterpolator(Motion.EASE_OUT);
+        FadeTransition fade = new FadeTransition(Motion.T_FAST, bubble);
+        fade.setToValue(1);
+        fade.setInterpolator(Motion.EASE_OUT);
+
+        ParallelTransition pt = new ParallelTransition(fade, fly, grow);
+        pt.setOnFinished(e -> {
+            bubble.setTranslateY(0);
+            bubble.setScaleX(1);
+            bubble.setScaleY(1);
+            bubble.setOpacity(1);
+        });
+        pt.play();
+    }
+
+    // ═══════════════════════════ альбоми ═══════════════════════════
+    // Формат мобільного 1.6.1: кожне фото альбому — окреме повідомлення з однаковим album.
+    // На екрані — одна картка-сітка в рядку ОСТАННЬОГО повідомлення (його час і статус), решта рядків сховані.
+
+    /**
+     * Склеїти сусідні повідомлення одного автора з однаковим album у сітки.
+     * Змінюється лише те, що справді змінилось (сітка не перебудовується щоразу — без мерехтіння).
+     */
+    public void groupAlbums(List<Node> rowsInOrder) {
+        List<HBox> rows = new ArrayList<>();
+        List<MediaContent> media = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
+        for (Node n : rowsInOrder) {
+            if (!(n instanceof HBox row) || !(row.getUserData() instanceof Message m)) continue;
+            MediaContent mc = MediaContent.parse(m.getContent());
+            rows.add(row);
+            media.add(mc);
+            keys.add(mc != null && mc.hasAlbum() && m.getSenderId() != null ? m.getSenderId() + "|" + mc.album() : null);
+        }
+        int i = 0;
+        while (i < rows.size()) {
+            int j = i + 1;
+            if (keys.get(i) != null) while (j < rows.size() && keys.get(i).equals(keys.get(j))) j++;
+            if (j - i >= 2) {
+                StringBuilder sig = new StringBuilder();
+                for (int k = i; k < j; k++) sig.append(((Message) rows.get(k).getUserData()).getId()).append(',');
+                for (int k = i; k < j - 1; k++) setAlbumHidden(rows.get(k), true);
+                applyAlbumGrid(rows.get(j - 1), new ArrayList<>(media.subList(i, j)), sig.toString());
+            } else {
+                setAlbumHidden(rows.get(i), false);
+                restoreAlbumRow(rows.get(i));
+            }
+            i = j;
+        }
+    }
+
+    /**
+     * Перетворити медіа рядка на сітку альбому з цих елементів (використовується і для плейсхолдера надсилання).
+     *
+     * @param signature відбиток складу альбому: якщо не змінився — сітка не перебудовується
+     */
+    public void applyAlbumGrid(HBox row, List<MediaContent> items, String signature) {
+        setAlbumHidden(row, false);
+        if (signature.equals(row.getProperties().get("album-sig"))) return;
+        restoreAlbumRow(row);
+        Node media = row.lookup("#" + MEDIA_ID);
+        if (media == null || !(media.getParent() instanceof VBox bubble)) return;
+        boolean mine = row.getUserData() instanceof Message m ? host.isFromMe(m)
+                : row.getAlignment() == Pos.CENTER_RIGHT || row.getAlignment() == Pos.BOTTOM_RIGHT || row.getAlignment() == Pos.TOP_RIGHT;
+
+        // Підпис альбому — перший непорожній (зазвичай у першого повідомлення)
+        String caption = items.stream().filter(MediaContent::hasCaption).map(MediaContent::caption).findFirst().orElse(null);
+
+        row.getProperties().put("album-orig", media);
+        row.getProperties().put("album-bubble-style", bubble.getStyle());
+        row.getProperties().put("album-bubble-classes", new ArrayList<>(bubble.getStyleClass()));
+
+        Node grid = albumGrid(items);
+        Node replacement;
+        if (caption != null) {
+            replacement = new VBox(6, grid, captionLabel(caption, mine, ALBUM_W));
+            markCaptionBubble(bubble, mine);
+        } else {
+            replacement = grid;
+            bubble.getStyleClass().removeAll(SENT, RECEIVED);
+            bubble.setStyle("-fx-padding: 0; -fx-background-color: transparent;");
+        }
+        replacement.setId(MEDIA_ID);
+        bubble.getChildren().set(bubble.getChildren().indexOf(media), replacement);
+        row.getProperties().put("album-sig", signature);
+    }
+
+    private static void setAlbumHidden(HBox row, boolean hidden) {
+        if (hidden) restoreAlbumRow(row);
+        if (hidden == Boolean.TRUE.equals(row.getProperties().get("album-hidden"))) return;
+        row.getProperties().put("album-hidden", hidden);
+        row.setVisible(!hidden);
+        row.setManaged(!hidden);
+    }
+
+    /** Повернути рядку звичайний вигляд (якщо він був карткою альбому). */
+    @SuppressWarnings("unchecked")
+    private static void restoreAlbumRow(HBox row) {
+        if (!row.getProperties().containsKey("album-sig")) return;
+        Node orig = (Node) row.getProperties().remove("album-orig");
+        Object style = row.getProperties().remove("album-bubble-style");
+        Object classes = row.getProperties().remove("album-bubble-classes");
+        row.getProperties().remove("album-sig");
+        Node cur = row.lookup("#" + MEDIA_ID);
+        if (orig == null || cur == null || !(cur.getParent() instanceof VBox bubble)) return;
+        bubble.getChildren().set(bubble.getChildren().indexOf(cur), orig);
+        if (style instanceof String st) bubble.setStyle(st);
+        if (classes instanceof List<?> cl) bubble.getStyleClass().setAll((List<String>) cl);
+    }
+
+    /** Розкладка за рядками: 2→[2], 3→[1,2], 4→[2,2], 5→[2,3], 6→[3,3], 7→[2,2,3], 8→[2,3,3], 9→[3,3,3], 10→[2,2,3,3]. */
+    static int[] albumRows(int n) {
+        return switch (n) {
+            case 1 -> new int[]{1};
+            case 2 -> new int[]{2};
+            case 3 -> new int[]{1, 2};
+            case 4 -> new int[]{2, 2};
+            case 5 -> new int[]{2, 3};
+            case 6 -> new int[]{3, 3};
+            case 7 -> new int[]{2, 2, 3};
+            case 8 -> new int[]{2, 3, 3};
+            case 9 -> new int[]{3, 3, 3};
+            case 10 -> new int[]{2, 2, 3, 3};
+            default -> {
+                int rows = (n + 2) / 3;
+                int[] r = new int[rows];
+                Arrays.fill(r, 3);
+                r[rows - 1] = n - 3 * (rows - 1);
+                yield r;
+            }
+        };
+    }
+
+    /** Сітка альбому; клік по плитці відкриває саме її. */
+    private Node albumGrid(List<MediaContent> items) {
+        VBox grid = new VBox(ALBUM_GAP);
+        int k = 0;
+        for (int perRow : albumRows(items.size())) {
+            double h = perRow == 1 ? 200 : perRow == 2 ? 150 : 100;
+            double w = Math.floor((ALBUM_W - ALBUM_GAP * (perRow - 1)) / perRow);
+            HBox line = new HBox(ALBUM_GAP);
+            for (int j = 0; j < perRow && k < items.size(); j++, k++) line.getChildren().add(albumTile(items.get(k), w, h));
+            grid.getChildren().add(line);
+        }
+        Rectangle clip = new Rectangle();
+        clip.setArcWidth(18);
+        clip.setArcHeight(18);
+        clip.widthProperty().bind(grid.widthProperty());
+        clip.heightProperty().bind(grid.heightProperty());
+        grid.setClip(clip);
+        grid.setMaxWidth(ALBUM_W);
+        return grid;
+    }
+
+    /** Плитка альбому: картинка, обрізана по центру («cover»), для відео — кнопка «▶». */
+    private Node albumTile(MediaContent mc, double w, double h) {
+        StackPane tile = new StackPane();
+        tile.setMinSize(w, h);
+        tile.setPrefSize(w, h);
+        tile.setMaxSize(w, h);
+        tile.setStyle("-fx-background-color: rgba(128,128,128,0.18); -fx-cursor: hand;");
+
+        String src = mc.video() ? MediaContent.videoThumbnail(mc.url()) : MediaSender.displayUrl(mc.url());
+        Image preview = mc.video() ? null : MediaSender.previewImage(src);
+        Image img = preview != null ? preview : new Image(src, true);
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(w);
+        iv.setFitHeight(h);
+        iv.setPreserveRatio(false);
+        MediaLoad.whenReady(img, ready -> {
+            double scale = Math.max(w / ready.getWidth(), h / ready.getHeight());
+            double vw = w / scale, vh = h / scale;
+            iv.setViewport(new Rectangle2D((ready.getWidth() - vw) / 2, (ready.getHeight() - vh) / 2, vw, vh));
+        }, null);
+        tile.getChildren().add(iv);
+
+        if (mc.video()) {
+            tile.getChildren().add(playBadge(36, 1.0));
+            tile.setOnMouseClicked(e -> { if (e.getClickCount() == 1) host.openVideo(mc.url(), img, tile); });
+        } else {
+            tile.setOnMouseClicked(e -> { if (e.getClickCount() == 1 && !img.isError()) host.openImage(preview != null ? new Image(src) : img, iv); });
+        }
+        return tile;
+    }
+
+    // ═══════════════════════════ дрібниці ═══════════════════════════
+
+    private static String accentHex() {
+        String a = ThemeManager.getInstance().getCurrentAccent();
+        return a != null ? a : ThemeManager.DEFAULT_ACCENT;
+    }
+
+    private static String tr(String key, String fallback) {
+        return I18n.tr(key, fallback);
+    }
+}

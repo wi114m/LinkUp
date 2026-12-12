@@ -511,8 +511,8 @@ public class SupabaseService {
     }
 
     /**
-     * Завантаження зображень (аватари, банери, аватари чатів) — через підписаний аплоад у Cloudinary.
-     * Прямий запис у Supabase Storage з анонімним ключем закритий політиками безпеки.
+     * Завантаження зображень (аватари, банери, аватари чатів) — через presign у сховищі LinkUp
+     * ({@link MediaUploader}). Прямий запис у Supabase Storage з анонімним ключем закритий політиками безпеки.
      */
     public String uploadFile(File file, String bucketName) {
         if (file == null) return null;
@@ -521,57 +521,17 @@ public class SupabaseService {
             case "channels", "chats" -> "channels";
             default -> "avatars";
         };
-        try {
-            String url = CloudinaryService.getInstance().uploadFile(file, folder);
-            if (url != null) return url;
-        } catch (Exception e) {
-            System.err.println("[upload] Cloudinary: " + e.getMessage());
-        }
-        return uploadToStorageLegacy(file, bucketName);
+        // Як є (прозорість PNG зберігається); стискається лише те, що не влазить у ліміт 10 МБ, і BMP. GIF — до 5 МБ.
+        File ready = CompressionUtils.prepareForUpload(file, false);
+        String url = MediaUploader.getInstance().uploadFile(ready, folder);
+        lastUploadError = url == null ? MediaUploader.lastError() : null;
+        return url;
     }
 
-    private String uploadToStorageLegacy(File file, String bucketName) {
-        if (file == null) return null;
-        if (file.length() > 50L * 1024 * 1024) {
-            System.out.println("Файл завеликий! Максимум 50 МБ.");
-            return null;
-        }
-        try {
-            String originalName = file.getName();
-            int dot = originalName.lastIndexOf('.');
-            String extension = dot > 0 ? originalName.substring(dot) : "";
-            String fileName = UUID.randomUUID() + extension;
+    /** Пояснення останньої невдалої {@link #uploadFile} (для повідомлення користувачу) або null. */
+    private volatile String lastUploadError;
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(SUPABASE_URL + "/storage/v1/object/" + bucketName + "/" + fileName))
-                    .header("Authorization", "Bearer " + SUPABASE_KEY)
-                    .header("Content-Type", determineContentType(file))
-                    .POST(HttpRequest.BodyPublishers.ofFile(file.toPath()))
-                    .build();
-
-            HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() == 200 || response.statusCode() == 201) {
-                return SUPABASE_URL + "/storage/v1/object/public/" + bucketName + "/" + fileName;
-            }
-            System.out.println("Помилка завантаження: " + response.body());
-            return null;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    private String determineContentType(File file) {
-        String name = file.getName().toLowerCase();
-        if (name.endsWith(".png")) return "image/png";
-        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
-        if (name.endsWith(".gif")) return "image/gif";
-        if (name.endsWith(".webp")) return "image/webp";
-        if (name.endsWith(".pdf")) return "application/pdf";
-        if (name.endsWith(".txt")) return "text/plain";
-        if (name.endsWith(".zip")) return "application/zip";
-        return "application/octet-stream";
-    }
+    public String lastUploadError() { return lastUploadError; }
 
     // ══════════════════════════════════════════════════════════
     // Чати

@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <ul>
  *   <li>Кожен файл шифрується на пристрої відправника власним випадковим ключем AES-256-GCM.
- *       У Cloudinary потрапляє лише шифротекст ({@code .bin}, тип raw) — ні сервер LinkUp, ні Cloudinary
+ *       У сховище потрапляє лише шифротекст ({@code .bin}, application/octet-stream) — ні сервер LinkUp, ні сховище
  *       не можуть переглянути вміст.</li>
  *   <li>Ключ файлу передається в самому повідомленні: {@code IMAGE:<url>#lk=<ключ>|…}. Повідомлення
  *       секретного чату й так зашифроване наскрізно ({@link SecretVault}), тож ключ бачать лише учасники.</li>
@@ -108,7 +108,8 @@ public final class SecureMedia {
         String url = urlWithKey.substring(0, i);
         byte[] key = Base64.getUrlDecoder().decode(urlWithKey.substring(i + KEY_PARAM.length()));
         if (key.length != 32) throw new IllegalArgumentException("bad media key");
-        if (!url.startsWith("https://res.cloudinary.com/")) throw new SecurityException("unexpected media host");
+        // Лише наше сховище (Supabase Storage, бакет media) — ключ не має шанс піти на чужий хост
+        if (!MediaUrls.isOurs(url)) throw new SecurityException("unexpected media host");
 
         HttpResponse<byte[]> r = Http.CLIENT.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(5)).GET().build(),
                 HttpResponse.BodyHandlers.ofByteArray());

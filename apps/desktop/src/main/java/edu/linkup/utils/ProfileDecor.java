@@ -39,8 +39,6 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Оформлення профілю: градієнт і шрифт імені, рамки аватара, ефекти банера, емодзі-статус,
@@ -56,31 +54,18 @@ public final class ProfileDecor {
 
     // ───────────────────────── медіа ─────────────────────────
 
-    private static final Pattern CLD = Pattern.compile(
-            "^(https://res\\.cloudinary\\.com/[^/]+/image/upload/)(.+)\\.(gif|webp)(\\?.*)?$", Pattern.CASE_INSENSITIVE);
-
     /** GIF / WebP — рухома картинка. */
     public static boolean isAnimated(String url) {
         return url != null && url.toLowerCase().matches(".*\\.(gif|webp)(\\?.*)?$");
     }
 
-    /** Перший кадр рухомої картинки з Cloudinary (для маленьких аватарів у списках). */
-    public static String staticUrl(String url) {
-        if (url == null) return null;
-        Matcher m = CLD.matcher(url);
-        return m.matches() ? m.group(1) + "pg_1/" + m.group(2) + ".png" : url;
-    }
-
     /**
-     * Обрізати рухому картинку «по центру» на боці Cloudinary (локально GIF не обрізати без втрати анімації).
-     * https://res.cloudinary.com/x/image/upload/v1/a.gif → .../upload/c_fill,g_auto,w_400,h_400/v1/a.gif
+     * Адреса для маленьких аватарів у списках. Раніше тут був перший кадр, який вирізав Cloudinary;
+     * сховище LinkUp трансформацій не вміє, тож беремо файл як є (ImagePattern і так показує один кадр),
+     * а зменшує його сам клієнт під час декодування.
      */
-    public static String cloudinaryFill(String url, int w, int h) {
-        if (url == null) return null;
-        int i = url.indexOf("/image/upload/");
-        if (i < 0 || !url.startsWith("https://res.cloudinary.com/")) return url;
-        int at = i + "/image/upload/".length();
-        return url.substring(0, at) + "c_fill,g_auto,w_" + w + ",h_" + h + "/" + url.substring(at);
+    public static String staticUrl(String url) {
+        return url;
     }
 
     /** Рухомий аватар: ImageView у колі (ImagePattern GIF не анімує). */
