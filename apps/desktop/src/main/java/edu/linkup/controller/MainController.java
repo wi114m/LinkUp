@@ -579,15 +579,29 @@ public class MainController implements Initializable {
         }
 
         if (chatSearchField != null) {
-            chatSearchField.setOnKeyPressed(event -> {
-                if (event.getCode() == javafx.scene.input.KeyCode.ENTER) {
-                    executeHeaderSearch();
+            // ↑/↓ — по результатах, Enter — перейти, Esc — закрити. Фільтр, бо TextField сам ковтає стрілки.
+            chatSearchField.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+                switch (event.getCode()) {
+                    case ENTER -> { executeHeaderSearch(); event.consume(); }
+                    case DOWN, UP -> {
+                        if (chatSearchResults != null && chatSearchResults.isShowing()) {
+                            chatSearchResults.move(event.getCode() == javafx.scene.input.KeyCode.DOWN ? 1 : -1);
+                            event.consume();
+                        }
+                    }
+                    case ESCAPE -> { closeHeaderSearch(); event.consume(); }
+                    default -> { }
                 }
+            });
+            // Результати з'являються під час набору (із затримкою), не лише по Enter
+            chatSearchField.textProperty().addListener((obs, oldVal, text) -> {
+                if (isHeaderSearchOpen) chatSearchResults().query(text);
             });
 
             // 🌟 Якщо користувач клікає кудись і поле втрачає фокус — згортаємо пошук!
+            // Виняток — клік по самому списку результатів: він сам закриє пошук після переходу.
             chatSearchField.focusedProperty().addListener((obs, oldVal, isFocused) -> {
-                if (!isFocused && isHeaderSearchOpen) {
+                if (!isFocused && isHeaderSearchOpen && !(chatSearchResults != null && chatSearchResults.isPointerInside())) {
                     closeHeaderSearch();
                 }
             });
@@ -11173,6 +11187,7 @@ public class MainController implements Initializable {
     private void closeHeaderSearch() {
         if (!isHeaderSearchOpen) return;
         isHeaderSearchOpen = false;
+        if (chatSearchResults != null) chatSearchResults.hide();
 
         Interpolator liveCurve = Interpolator.SPLINE(0.1, 0.85, 0.15, 1.0);
 
@@ -11211,39 +11226,92 @@ public class MainController implements Initializable {
     }
 
     /**
-     * 🎯 ЛОГІКА ПОШУКУ: Шукає текст і скролить, або викидає помилку
+     * 🎯 ЛОГІКА ПОШУКУ: Enter — перейти до виділеного результату (тексту чи голосового).
+     * Якщо список ще не з'явився або показує попередній запит (Enter швидше за затримку набору) — спершу шукаємо.
      */
     private void executeHeaderSearch() {
-        String query = chatSearchField.getText().trim().toLowerCase();
-        if (query.isEmpty()) return;
+        String query = chatSearchField.getText();
+        if (query == null || query.isBlank()) return;
+        edu.linkup.controller.chat.ChatSearchResults results = chatSearchResults();
+        if (!results.isCurrent(query)) results.flush(query);
+        else results.openSelected();
+    }
 
-        String foundMessageId = null;
+    private edu.linkup.controller.chat.ChatSearchResults chatSearchResults;
 
-        // Скануємо всі завантажені повідомлення
-        for (Node node : messagesContainer.getChildren()) {
-            if (node.getStyleClass().contains("msg-row") && node.getUserData() instanceof Message) {
-                Message m = (Message) node.getUserData();
-                if (m.getContent() != null && m.getContent().toLowerCase().contains(query)) {
-                    foundMessageId = m.getId();
-                    break; // Зупиняємося на першому знайденому
+    /**
+     * Список результатів пошуку в чаті (текст — локально, голосові — за розшифровками на сервері).
+     * Створюється при першому пошуку: панель кладеться в той самий шар шапки, що й плашка «Нічого не знайдено».
+     */
+    private edu.linkup.controller.chat.ChatSearchResults chatSearchResults() {
+        if (chatSearchResults == null) {
+            StackPane layer = (StackPane) chatSearchErrorLabel.getParent();
+            chatSearchResults = new edu.linkup.controller.chat.ChatSearchResults(layer, chatSearchField,
+                    new edu.linkup.controller.chat.ChatSearchResults.Host() {
+                @Override public String chatId() { return currentChatHead != null ? currentChatHead.getChatId() : null; }
+                @Override public boolean secretChat() { return currentChatHead != null && currentChatHead.isSecret(); }
+                @Override public List<Message> loadedMessages() {
+                    List<Message> out = new ArrayList<>();
+                    for (Node node : messagesContainer.getChildren()) {
+                        if (node.getStyleClass().contains("msg-row") && node.getUserData() instanceof Message m) out.add(m);
+                    }
+                    return out;
                 }
+                @Override public String senderLabel(String senderId, String serverName) {
+                    if (senderId != null && currentUser != null && senderId.equals(currentUser.getId())) return tr("search.you", "Ви");
+                    if (serverName != null && !serverName.isBlank()) return serverName;
+                    if (senderId != null) {
+                        for (Node node : messagesContainer.getChildren()) {
+                            if (node.getUserData() instanceof Message m && senderId.equals(m.getSenderId())
+                                    && m.getSenderName() != null && !m.getSenderName().isBlank()) return m.getSenderName();
+                        }
+                    }
+                    return currentChatHead != null && currentChatHead.getName() != null ? currentChatHead.getName() : "";
+                }
+                @Override public List<edu.linkup.model.SearchHit> searchVoice(String chatId, String query) throws Exception {
+                    return supabaseService.searchVoice(chatId, query);
+                }
+                @Override public void open(edu.linkup.model.SearchHit hit) { openSearchHit(hit); }
+            });
+        }
+        return chatSearchResults;
+    }
+
+    /**
+     * Перейти до знайденого повідомлення. Для голосового ще й розгортаємо розшифровку в бульбашці —
+     * текст уже прийшов із пошуком, тож повторного запиту до сервера не буде.
+     */
+    private void openSearchHit(edu.linkup.model.SearchHit hit) {
+        Node row = null;
+        for (Node node : messagesContainer.getChildren()) {
+            if (node.getUserData() instanceof Message m && hit.messageId().equals(m.getId())) { row = node; break; }
+        }
+        closeHeaderSearch();
+        if (row == null) {
+            // Повідомлення є на сервері, але не в стрічці (старіше за завантажену історію)
+            showSearchErrorPopup(tr("search.not_loaded", "Це повідомлення поза завантаженою історією"));
+            return;
+        }
+        if (hit.isVoice()) {
+            if (hit.fullText() != null) voiceTranscripts.put(hit.messageId(), hit.fullText());
+            Node transcript = row.lookup(".voice-transcript");
+            Node toggle = row.lookup(".voice-transcribe");
+            if (toggle != null && transcript != null && !transcript.isVisible() && toggle.getOnMouseClicked() != null) {
+                toggle.getOnMouseClicked().handle(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_CLICKED,
+                        0, 0, 0, 0, javafx.scene.input.MouseButton.PRIMARY, 1,
+                        false, false, false, false, false, false, false, true, false, true, null));
             }
         }
-
-        if (foundMessageId != null) {
-            // Успіх: Прокручуємо чат і кліпаємо неоном
-            scrollToAndHighlightMessage(foundMessageId);
-        } else {
-            // Збій: Показуємо плашку помилки
-            showSearchErrorPopup();
-        }
+        // Розшифровка щойно змінила висоту рядка — рахуємо прокрутку після перекомпонування
+        Platform.runLater(() -> scrollToAndHighlightMessage(hit.messageId()));
     }
 
     /**
      * 🚨 ПЛАШКА ПОМИЛКИ: Вилітає вниз і зникає через 5 сек
      */
-    private void showSearchErrorPopup() {
+    private void showSearchErrorPopup(String text) {
         if (chatSearchErrorLabel == null) return;
+        chatSearchErrorLabel.setText(text);
 
         if (searchErrorTimeline != null) searchErrorTimeline.stop();
 
