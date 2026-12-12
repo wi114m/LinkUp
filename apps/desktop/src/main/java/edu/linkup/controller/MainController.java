@@ -11282,10 +11282,7 @@ public class MainController implements Initializable {
      * текст уже прийшов із пошуком, тож повторного запиту до сервера не буде.
      */
     private void openSearchHit(edu.linkup.model.SearchHit hit) {
-        Node row = null;
-        for (Node node : messagesContainer.getChildren()) {
-            if (node.getUserData() instanceof Message m && hit.messageId().equals(m.getId())) { row = node; break; }
-        }
+        Node row = edu.linkup.controller.chat.SearchJump.findRow(messagesContainer.getChildren(), hit.messageId());
         closeHeaderSearch();
         if (row == null) {
             // Повідомлення є на сервері, але не в стрічці (старіше за завантажену історію)
@@ -11294,13 +11291,7 @@ public class MainController implements Initializable {
         }
         if (hit.isVoice()) {
             if (hit.fullText() != null) voiceTranscripts.put(hit.messageId(), hit.fullText());
-            Node transcript = row.lookup(".voice-transcript");
-            Node toggle = row.lookup(".voice-transcribe");
-            if (toggle != null && transcript != null && !transcript.isVisible() && toggle.getOnMouseClicked() != null) {
-                toggle.getOnMouseClicked().handle(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_CLICKED,
-                        0, 0, 0, 0, javafx.scene.input.MouseButton.PRIMARY, 1,
-                        false, false, false, false, false, false, false, true, false, true, null));
-            }
+            edu.linkup.controller.chat.SearchJump.expandTranscript(row);
         }
         // Розшифровка щойно змінила висоту рядка — рахуємо прокрутку після перекомпонування
         Platform.runLater(() -> scrollToAndHighlightMessage(hit.messageId()));
