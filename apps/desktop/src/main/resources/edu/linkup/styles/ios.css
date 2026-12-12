@@ -681,3 +681,62 @@
     -fx-font-weight: bold;
     -fx-text-fill: -fx-text-secondary;
 }
+
+/* ── Пошук у чаті: список результатів під шапкою (controller.chat.ChatSearchResults) ── */
+.chat-search-panel {
+    -fx-background-color: -fx-glass-tint;
+    -fx-background-radius: 14;
+    -fx-border-color: -fx-glass-edge;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 6;
+    -fx-spacing: 2;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.16), 22, 0, 0, 6);
+}
+.chat-search-status {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+    -fx-padding: 4 8 4 8;
+}
+.chat-search-scroll,
+.chat-search-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+.chat-search-list { -fx-spacing: 2; }
+.chat-search-row {
+    -fx-background-radius: 10;
+    -fx-padding: 7 8 7 8;
+    -fx-cursor: hand;
+}
+.chat-search-row-selected { -fx-background-color: -fx-ios-fill; }
+.chat-search-row-badge {
+    -fx-background-radius: 15;
+    -fx-background-color: -fx-ios-fill;
+}
+.chat-search-row-badge-voice { -fx-background-color: -fx-accent-soft; }
+.chat-search-row-icon { -fx-fill: -fx-text-secondary; }
+.chat-search-row-badge-voice .chat-search-row-icon { -fx-fill: -fx-accent; }
+.chat-search-row-name {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.chat-search-row-kind {
+    -fx-text-fill: -fx-accent;
+    -fx-font-size: 11px;
+}
+.chat-search-row-time {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 11px;
+}
+.chat-search-text {
+    -fx-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+}
+.chat-search-mark {
+    -fx-fill: -fx-accent;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
