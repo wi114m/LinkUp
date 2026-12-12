@@ -311,4 +311,41 @@ class ChatSearchResultsTest {
             assertEquals("море", bad.getChildren().stream().map(n -> ((Text) n).getText()).collect(Collectors.joining()));
         });
     }
+
+    @Test
+    void panelDoesNotStretchHeader() throws Exception {
+        // Справжня шапка: поле в острові (HBox), острів у StackPane шапки, висота шапки — за вмістом
+        StackPane[] header = new StackPane[1];
+        javafx.scene.layout.HBox[] island = new javafx.scene.layout.HBox[1];
+        ChatSearchResults[] r = new ChatSearchResults[1];
+        Fx.run(() -> {
+            TextField field = new TextField();
+            island[0] = new javafx.scene.layout.HBox(field);
+            island[0].setMinHeight(48);
+            island[0].setMaxHeight(48);
+            header[0] = new StackPane(island[0]);
+            javafx.scene.layout.VBox page = new javafx.scene.layout.VBox(header[0], new StackPane());
+            new Scene(page, 520, 600);
+            page.applyCss();
+            page.layout();
+            r[0] = new ChatSearchResults(header[0], field, host);
+        });
+        double before = Fx.call(() -> header[0].getHeight());
+        host.voice.add(voice("v1", "Оля", NOW, "привіт, як справи"));
+        host.voice.add(voice("v2", "Оля", NOW.minusMinutes(1), "привіт ще раз"));
+        Fx.run(() -> r[0].flush("при"));
+        Fx.waitUntil("2 рядки", () -> header[0].lookupAll(".chat-search-row").size() == 2);
+        Thread.sleep(400);   // анімація висоти
+        Fx.run(() -> { header[0].getParent().applyCss(); header[0].getParent().layout(); });
+
+        assertEquals(before, Fx.call(() -> header[0].getHeight()), 0.5, "шапка не має рости через панель");
+        Node panel = Fx.call(() -> header[0].lookup(".chat-search-panel"));
+        double islandBottom = Fx.call(() -> island[0].getBoundsInParent().getMaxY());
+        assertTrue(Fx.call(() -> panel.getLayoutY()) >= islandBottom, "панель — під островом пошуку");
+        assertEquals(Fx.call(() -> panel.prefHeight(panel.getLayoutBounds().getWidth())),
+                Fx.call(() -> panel.getLayoutBounds().getHeight()), 1.0, "висота панелі — за вмістом");
+        javafx.scene.control.ScrollPane sp = Fx.call(() -> (javafx.scene.control.ScrollPane) header[0].lookup(".chat-search-scroll"));
+        assertEquals(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER, Fx.call(sp::getVbarPolicy),
+                "два рядки вміщаються — смуги прокрутки немає");
+    }
 }

@@ -4,12 +4,19 @@ import edu.linkup.model.Message;
 import edu.linkup.model.SearchHit;
 import edu.linkup.utils.I18n;
 import edu.linkup.utils.SearchText;
+import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
 import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -30,6 +37,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -64,6 +73,7 @@ public final class ChatSearchResults {
     /** Голосові сервер шукає від двох символів (менше — забагато збігів і зайве розшифрування). */
     private static final int VOICE_MIN = 2;
     private static final int MAX_ROWS = 60;
+    private static final double MAX_LIST = 380;
     private static final String IC_MIC = "M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z";
     private static final String IC_TEXT = "M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z";
 
@@ -85,6 +95,11 @@ public final class ChatSearchResults {
     private String shownNeedle = null;   // запит, для якого зараз показано результати
     private boolean showing;
     private ParallelTransition anim;
+    /** Висота панелі: вона поза розкладкою шапки (інакше шапка росте й з'їжджає), тож розмір ставимо самі. */
+    private final DoubleProperty panelH = new SimpleDoubleProperty(0);
+    private Timeline heightAnim;
+    private Timeline pulse;
+    private final Set<String> shownIds = new HashSet<>();
 
     /**
      * @param layer StackPane шапки чату — панель кладеться в нього поверх стрічки
@@ -101,17 +116,20 @@ public final class ChatSearchResults {
         scroll.getStyleClass().add("chat-search-scroll");
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setMaxHeight(380);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setFocusTraversable(false);
         panel.getChildren().addAll(status, scroll);
         panel.getStyleClass().add("chat-search-panel");
         panel.setMaxWidth(400);
         panel.setPrefWidth(400);
-        panel.setMaxHeight(Region.USE_PREF_SIZE);
         panel.setVisible(false);
+        // Панель не бере участі в розкладці шапки: якщо б брала, StackPane шапки виростав би
+        // на висоту списку і вся шапка (центрована по вертикалі) з'їжджала вниз під панель.
         panel.setManaged(false);
-        StackPane.setAlignment(panel, Pos.TOP_RIGHT);
-        StackPane.setMargin(panel, new Insets(58, 12, 0, 0));
+        panelH.addListener((o, a, h) -> panel.resize(panel.getWidth(), h.doubleValue()));
+        // Шапка малюється поверх стрічки, щоб панель, що звисає нижче шапки, не ховалась під повідомленнями
+        layer.setViewOrder(-1);
+        layer.widthProperty().addListener((o, a, b) -> { if (showing) place(false); });
         // Клік по панелі (зокрема по смузі прокрутки) забирає фокус у поля — повертаємо,
         // щоб ↑/↓/Enter і далі працювали, а поле не закрилося через втрату фокусу.
         panel.addEventFilter(MouseEvent.MOUSE_RELEASED, e -> Platform.runLater(field::requestFocus));
@@ -175,7 +193,9 @@ public final class ChatSearchResults {
         TranslateTransition t = new TranslateTransition(edu.linkup.utils.Motion.T_FAST, panel);
         t.setToY(-6);
         anim = new ParallelTransition(f, t);
-        anim.setOnFinished(e -> { panel.setVisible(false); panel.setManaged(false); });
+        anim.setOnFinished(e -> panel.setVisible(false));
+        setPulse(false);
+        shownIds.clear();
         anim.play();
     }
 
@@ -267,7 +287,81 @@ public final class ChatSearchResults {
         if (keep != null) for (int i = 0; i < hits.size(); i++) if (hits.get(i).messageId().equals(keep)) { idx = i; break; }
         selected = -1;
         if (!empty) select(idx);
+        setPulse(state == State.LOADING);
+        boolean wasShowing = showing;
+        place(wasShowing);
         show();
+        animateNewRows(wasShowing);
+    }
+
+    /**
+     * Розмір і місце панелі: під островом пошуку, правим краєм — до краю шапки.
+     * Висота — за вмістом (до 380 px списку); animate — плавно дорости/зменшитись.
+     */
+    private void place(boolean animate) {
+        double lw = layer.getWidth();
+        if (lw <= 0) return;
+        double w = Math.min(400, lw - 24);
+        panel.applyCss();
+        double listH = list.prefHeight(w - 12);
+        boolean overflow = listH > MAX_LIST;
+        scroll.setVbarPolicy(overflow ? ScrollPane.ScrollBarPolicy.AS_NEEDED : ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setPrefViewportHeight(overflow ? MAX_LIST : listH);
+        double h = panel.prefHeight(w);
+
+        Node anchor = field.getParent() != null ? field.getParent() : field;
+        Bounds a = layer.sceneToLocal(anchor.localToScene(anchor.getBoundsInLocal()));
+        double y = a != null ? a.getMaxY() + 8 : 58;
+        panel.relocate(lw - 12 - w, y);
+
+        if (heightAnim != null) heightAnim.stop();
+        if (!animate || panel.getHeight() <= 0 || edu.linkup.utils.Motion.reduced()) {
+            panel.resize(w, h);
+            panelH.set(h);
+            return;
+        }
+        panel.resize(w, panel.getHeight());
+        panelH.set(panel.getHeight());
+        heightAnim = new Timeline(new KeyFrame(edu.linkup.utils.Motion.T_MEDIUM,
+                new KeyValue(panelH, h, edu.linkup.utils.Motion.EMPHASIZED)));
+        heightAnim.play();
+    }
+
+    /** Нові рядки (яких щойно не було) з'являються по черзі: проявляються й підіймаються на 6 px. */
+    private void animateNewRows(boolean wasShowing) {
+        Set<String> before = new HashSet<>(shownIds);
+        shownIds.clear();
+        for (SearchHit h : hits) shownIds.add(h.messageId());
+        if (edu.linkup.utils.Motion.reduced()) return;
+        int n = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            if (wasShowing && before.contains(hits.get(i).messageId())) continue;
+            Node row = rows.get(i);
+            row.setOpacity(0);
+            row.setTranslateY(6);
+            Duration delay = Duration.millis(Math.min(n++, 8) * 28);
+            FadeTransition f = new FadeTransition(edu.linkup.utils.Motion.T_BASE, row);
+            f.setToValue(1);
+            TranslateTransition t = new TranslateTransition(edu.linkup.utils.Motion.T_MEDIUM, row);
+            t.setToY(0);
+            t.setInterpolator(edu.linkup.utils.Motion.EASE_OUT);
+            ParallelTransition p = new ParallelTransition(f, t);
+            p.setDelay(delay);
+            p.play();
+        }
+    }
+
+    /** Поки сервер шукає в голосових — підпис ледь «дихає». */
+    private void setPulse(boolean on) {
+        if (pulse != null) { pulse.stop(); pulse = null; }
+        status.setOpacity(1);
+        if (!on || edu.linkup.utils.Motion.reduced()) return;
+        pulse = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(status.opacityProperty(), 1.0)),
+                new KeyFrame(Duration.millis(650), new KeyValue(status.opacityProperty(), 0.45, Interpolator.EASE_BOTH)));
+        pulse.setAutoReverse(true);
+        pulse.setCycleCount(Animation.INDEFINITE);
+        pulse.play();
     }
 
     private String statusText(State state) {
@@ -382,7 +476,6 @@ public final class ChatSearchResults {
         showing = true;
         if (anim != null) anim.stop();
         panel.setVisible(true);
-        panel.setManaged(true);
         panel.toFront();
         panel.setOpacity(0);
         panel.setTranslateY(-6);

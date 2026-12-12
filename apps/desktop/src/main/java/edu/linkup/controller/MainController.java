@@ -11339,8 +11339,14 @@ public class MainController implements Initializable {
             if (hit.fullText() != null) voiceTranscripts.put(hit.messageId(), hit.fullText());
             edu.linkup.controller.chat.SearchJump.expandTranscript(row);
         }
-        // Розшифровка щойно змінила висоту рядка — рахуємо прокрутку після перекомпонування
-        Platform.runLater(() -> scrollToAndHighlightMessage(hit.messageId()));
+        // Розшифровка розгортається з анімацією — прокручуємо, коли бульбашка вже доросла
+        if (hit.isVoice()) {
+            PauseTransition wait = new PauseTransition(edu.linkup.controller.chat.TranscriptReveal.DURATION.add(Duration.millis(30)));
+            wait.setOnFinished(e -> scrollToAndHighlightMessage(hit.messageId()));
+            wait.play();
+        } else {
+            Platform.runLater(() -> scrollToAndHighlightMessage(hit.messageId()));
+        }
     }
 
     /**
@@ -11352,8 +11358,17 @@ public class MainController implements Initializable {
 
         if (searchErrorTimeline != null) searchErrorTimeline.stop();
 
-        chatSearchErrorLabel.setManaged(true);
+        // Плашка поза розкладкою шапки (інакше шапка виростає й з'їжджає вниз) — ставимо її під островом пошуку
+        chatSearchErrorLabel.setManaged(false);
         chatSearchErrorLabel.setVisible(true);
+        if (chatSearchErrorLabel.getParent() instanceof StackPane layer) {
+            layer.setViewOrder(-1);
+            chatSearchErrorLabel.applyCss();
+            chatSearchErrorLabel.autosize();
+            javafx.geometry.Bounds a = layer.sceneToLocal(chatSearchIsland.localToScene(chatSearchIsland.getBoundsInLocal()));
+            double y = a != null ? a.getMaxY() + 8 : 58;
+            chatSearchErrorLabel.relocate(Math.max(0, (a != null ? a.getMaxX() : layer.getWidth() - 72) - chatSearchErrorLabel.getWidth()), y);
+        }
         chatSearchErrorLabel.setOpacity(0.0);
         chatSearchErrorLabel.setTranslateY(-10);
 
@@ -14577,8 +14592,10 @@ public class MainController implements Initializable {
         transcript.setMaxWidth(270);
         transcript.setVisible(false);
         transcript.setManaged(false);
+        // Розшифровка та її «скелет» (поки сервер розпізнає) живуть в обгортці, висоту якої анімуємо
+        edu.linkup.controller.chat.TranscriptReveal reveal = new edu.linkup.controller.chat.TranscriptReveal(transcript);
 
-        VBox root = new VBox(6, top, transcript);
+        VBox root = new VBox(0, top, reveal.node());
         root.getStyleClass().addAll("voice-player", isMine ? "voice-mine" : "voice-theirs");
         root.setPadding(new Insets(4, 4, 0, 2));
 
@@ -14680,8 +14697,7 @@ public class MainController implements Initializable {
         transcribe.setOnMouseClicked(e -> {
             e.consume();
             if (transcript.isVisible()) {
-                transcript.setVisible(false);
-                transcript.setManaged(false);
+                reveal.collapse();
                 transcribe.getStyleClass().remove("voice-transcribe-on");
                 return;
             }
@@ -14689,13 +14705,7 @@ public class MainController implements Initializable {
             String id = owner != null ? owner.getId() : null;
             if (id == null) { showToast(tr("voice.wait_sent", "Зачекайте, повідомлення ще надсилається")); return; }
             Runnable show = () -> {
-                transcript.setText(voiceTranscripts.get(id).isBlank() ? tr("voice.no_speech", "(мовлення не розпізнано)") : voiceTranscripts.get(id));
-                transcript.setVisible(true);
-                transcript.setManaged(true);
-                transcript.setOpacity(0);
-                FadeTransition f = new FadeTransition(edu.linkup.utils.Motion.T_BASE, transcript);
-                f.setToValue(1);
-                f.play();
+                reveal.show(voiceTranscripts.get(id).isBlank() ? tr("voice.no_speech", "(мовлення не розпізнано)") : voiceTranscripts.get(id));
                 if (!transcribe.getStyleClass().contains("voice-transcribe-on")) transcribe.getStyleClass().add("voice-transcribe-on");
             };
             if (voiceTranscripts.containsKey(id)) { show.run(); return; }
@@ -14705,6 +14715,7 @@ public class MainController implements Initializable {
             spin.setByAngle(360);
             spin.setCycleCount(Animation.INDEFINITE);
             spin.play();
+            reveal.loading();
             new Thread(() -> {
                 String text = null, err = null;
                 try { text = supabaseService.transcribeVoice(id); }
@@ -14728,7 +14739,7 @@ public class MainController implements Initializable {
                     spin.stop();
                     tIcon.setRotate(0);
                     transcribe.getStyleClass().remove("voice-transcribe-busy");
-                    if (er != null) { showToast(er); return; }
+                    if (er != null) { reveal.collapse(); showToast(er); return; }
                     voiceTranscripts.put(id, t == null ? "" : t);
                     show.run();
                 });

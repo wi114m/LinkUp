@@ -3085,3 +3085,8 @@
 .empty-chat-wave:hover { -fx-background-color: -fx-accent; }
 .theme-light .empty-chat-wave { -fx-text-fill: -fx-accent; -fx-background-color: rgba(0, 0, 0, 0.05); }
 .theme-light .empty-chat-wave:hover { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+
+/* ═════ Розшифровка голосового: скелет, поки сервер розпізнає (controller.chat.TranscriptReveal) ═════ */
+.voice-skeleton-bar { -fx-background-radius: 5; }
+.voice-mine .voice-skeleton-bar { -fx-background-color: rgba(255, 255, 255, 0.45); }
+.voice-theirs .voice-skeleton-bar { -fx-background-color: -fx-glass-item-hover; }
