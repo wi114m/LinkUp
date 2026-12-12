@@ -124,7 +124,7 @@
             <!-- Default configuration for running with: mvn clean javafx:run -->
             <id>default-cli</id>
             <configuration>
-              <mainClass>edu.linkup/edu.linkup.App</mainClass>
+              <mainClass>edu.linkup/edu.linkup.Launcher</mainClass>
               <!-- ScreenGuard (захист від скріншотів) викликає WinAPI через java.lang.foreign -->
               <options>
                 <option>--enable-native-access=edu.linkup</option>
