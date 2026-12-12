@@ -1,15 +1,24 @@
 // voice — розпізнавання голосових повідомлень у текст. Користувач — із сесії.
 //
 //   transcribe  { messageId }  → { text, cached }
+//   search      { chatId, query, limit? } → { results[], scanned }
+//               голосові чату, у розшифровці яких є query (від найновіших; до limit, макс. 50).
+//               result: { id, sender_id, sender_name, created_at, snippet, hits: [[start, end]], count, text }
 //
 // Голосове — повідомлення "VOICE:<url>|<тривалість мс>|<хвиля>", аудіо лежить на Cloudinary.
 // Розпізнавання — Whisper через Groq (GROQ_API_KEY) або OpenAI (OPENAI_API_KEY), що задано в секретах.
 // Без ключа функція відповідає 503 STT_NOT_CONFIGURED — клієнт показує «ще не налаштовано».
 // Результат кешується (зашифровано) у voice_transcripts: кожне голосове розпізнається один раз.
+//
+// Пошук: шифротекст має випадковий IV, тож SQL по ньому не шукає — розшифровуємо транскрипти
+// лише цього чату (не більше SEARCH_SCAN найсвіжіших, _shared/voice_search.ts) і шукаємо в пам'яті. Видимість — як у
+// messages → list: учасник, без видалених, без «очищено для мене», без простроченого таймера й
+// закритих капсул. Секретні чати сервер не читає (там E2E), тож і не шукає в них.
 
 import {
-  db, decryptMessage, encryptMessage, HttpError, requireParticipant, requireUuid, serveActions,
+  db, decryptMessage, decryptUser, encryptMessage, HttpError, requireParticipant, requireUuid, serveActions,
 } from '../_shared/common.ts'
+import { searchVoice } from '../_shared/voice_search.ts'
 
 const MAX_AUDIO_BYTES = 24 * 1024 * 1024
 
@@ -68,5 +77,28 @@ serveActions('voice', {
 
     await db().from('voice_transcripts').upsert({ message_id: msg.id, text: await encryptMessage(text) })
     return { text, cached: false }
+  },
+
+  async search(body, ctx) {
+    requireUuid(body, 'chatId')
+    return await searchVoice(body.chatId, ctx.userId, body.query, body.limit, {
+      async participant(chatId, userId) {
+        const { data } = await db().from('chat_participants').select('cleared_at, chats!inner(type)')
+          .eq('chat_id', chatId).eq('user_id', userId).limit(1)
+        const me: any = data?.[0]
+        return me ? { cleared_at: me.cleared_at ?? null, type: me.chats?.type ?? null } : null
+      },
+      async transcripts(chatId, clearedAt, limit) {
+        let q = db().from('voice_transcripts')
+          .select('message_id, text, messages!inner(chat_id, sender_id, created_at, is_deleted, expires_at, unlock_at, users!sender_id(first_name, last_name))')
+          .eq('messages.chat_id', chatId).eq('messages.is_deleted', false)
+        if (clearedAt) q = q.gt('messages.created_at', clearedAt)
+        const { data, error } = await q.order('created_at', { ascending: false }).limit(limit)
+        if (error) throw new Error(error.message)
+        return (data ?? []) as any
+      },
+      decryptMessage,
+      decryptUser,
+    })
   },
 })

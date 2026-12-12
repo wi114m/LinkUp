@@ -44,6 +44,8 @@ Postgres + Edge Functions (`supabase/functions`). Клієнт **не** ходи
 | `MessageRenderer` | Рядок повідомлення: бульбашка за типом вмісту (текст, фото, відео, WEBP, стікер, файл…), автор, цитата, час і галочки, поява; склеювання альбомів |
 | `MediaViewer` | Повноекранний перегляд фото й відео: «hero»-анімація з місця в чаті, Esc / клік по фону / свайп вниз |
 | `SignInAlerts` | Сповіщення «Новий вхід в акаунт» (як Apple ID) з кнопкою «Це не я — завершити сеанс» |
+| `SearchJump` | Перехід до результату пошуку: знайти рядок повідомлення в стрічці й розгорнути розшифровку голосового (прокрутку й спалах робить `MainController`) |
+| `ChatSearchResults` | Пошук у відкритому чаті: випадний список під шапкою (автор, дата, фрагмент із підсвіченим словом), ↑/↓/Enter/Esc. Текст — локально серед завантажених (так працюють і секретні чати), голосові — на сервері за розшифровками. Клік — перейти й розгорнути розшифровку |
 
 ## Рефакторинг `MainController` — план етапів
 
@@ -72,6 +74,12 @@ Postgres + Edge Functions (`supabase/functions`). Клієнт **не** ходи
 - Edge Functions деплояться CLI: `supabase functions deploy <name> --project-ref xaamrjtilqulkgnyearz`.
 - Стікери: таблиці `sticker_packs`, `stickers`, `user_sticker_packs`, `recent_stickers`
   (міграція `20261123100000_sticker_packs.sql`), функція `stickers`.
+- Пошук у голосових: `voice → search { chatId, query }`. Розшифровки (`voice_transcripts`) зашифровані
+  AES-GCM із випадковим IV, тож SQL по них не шукає: функція розшифровує транскрипти лише цього чату
+  (до 2000 найсвіжіших) і шукає в пам'яті, з тими самими правилами видимості, що `messages → list`
+  (учасник, `cleared_at`, видалені, таймер, закриті капсули; секретні чати — ні). Знаходяться лише голосові,
+  які вже хтось розшифрував. Нормалізація запиту (`_shared/search.ts`) повторена в `utils.SearchText` —
+  змінювати обидві разом.
 
 ## Безпека
 
@@ -102,3 +110,11 @@ Postgres + Edge Functions (`supabase/functions`). Клієнт **не** ходи
   завантажте задеплоєну версію (`supabase functions download … --use-api`) і злийте відмінності.
 - **Лист із кодом** (`send-verification-email`): iOS-верстка таблицями (світла/темна тема), код у темі листа
   й у текстовій версії.
+
+## Тести
+
+- **Десктоп:** `cd apps/desktop && xvfb-run -a mvn test` (на Windows/macOS — просто `mvn test`). Тести з вузлами
+  JavaFX (`controller/chat/*Test`) без дисплея пропускаються, решта (`utils/SearchTextTest`) працює завжди.
+- **Сервер:** `deno test --no-check supabase/functions/_shared/` — нормалізація пошуку (`search_test.ts`) і дія
+  `voice → search` на фейковій базі (`voice_search_test.ts`). `--no-check`, бо `_shared/common.ts` має давні
+  помилки типів у новіших версіях TypeScript (Uint8Array ↔ BufferSource), до тестів вони не стосуються.
