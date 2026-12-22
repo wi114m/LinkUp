@@ -680,6 +680,188 @@ final class TilePanels {
         }
     }
 
+    // ═════════════════════════ ЧЕКАЮТЬ НА ТЕБЕ ═════════════════════════
+
+    /** Що панелі «Чекають на тебе» потрібно від головного екрана. */
+    interface WaitingActions {
+        Chat chat(String chatId);
+        /** Людина прибрала рядок («Готово»), не відповідаючи. */
+        void dismiss(com.linkup.linkupmobile.utils.Waiting.Item item);
+    }
+
+    private LinearLayout waitBox;
+    private TextView waitSub;
+
+    /** Шторка «Чекають на тебе»: питання, прохання, дедлайни й згадки, на які я ще не відповів. */
+    void showWaiting(List<com.linkup.linkupmobile.utils.Waiting.Item> items, WaitingActions act) {
+        if (root != null) return;
+        TextView[] sub = new TextView[1];
+        LinearLayout body = open(R.drawable.lu_ic_hourglass, col(R.color.lu_tile_mint_ink), accent,
+                L.t("Чекають на тебе"), "", sub);
+        waitSub = sub[0];
+        ScrollView sv = new ScrollView(a);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.setVerticalScrollBarEnabled(false);
+        waitBox = new LinearLayout(a);
+        waitBox.setOrientation(LinearLayout.VERTICAL);
+        waitBox.setPadding(dp(16), dp(8), dp(16), dp(24));
+        sv.addView(waitBox, new ScrollView.LayoutParams(-1, -2));
+        body.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        List<com.linkup.linkupmobile.utils.Waiting.Item> list = new ArrayList<>(items);
+        renderWaiting(list, act);
+        cascade(waitBox, 120);
+    }
+
+    private void renderWaiting(List<com.linkup.linkupmobile.utils.Waiting.Item> list, WaitingActions act) {
+        waitBox.removeAllViews();
+        updateWaitSub(list.size());
+        if (list.isEmpty()) {
+            waitBox.addView(emptyState(R.drawable.lu_ic_check, L.t("Ніхто не чекає"),
+                    L.t("На всі питання й прохання ти вже відповів")));
+            return;
+        }
+        TextView hint = text(L.t("Рядок зникне, щойно ти відпишеш у чаті"), 12.5f, R.color.lu_text_muted, false);
+        hint.setPadding(dp(4), 0, dp(4), dp(10));
+        waitBox.addView(hint);
+        for (com.linkup.linkupmobile.utils.Waiting.Item it : list) {
+            Chat ch = act.chat(it.chatId);
+            if (ch == null) continue;
+            View card = waitingCard(ch, it, () -> {
+                act.dismiss(it);
+                list.remove(it);
+                updateWaitSub(list.size());
+                if (list.isEmpty()) ui.postDelayed(() -> { if (root != null && waitBox != null) { renderWaiting(list, act); cascade(waitBox, 0); } }, 280);
+            });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+            cl.bottomMargin = dp(12);
+            waitBox.addView(card, cl);
+        }
+    }
+
+    private void updateWaitSub(int n) {
+        if (waitSub == null) return;
+        waitSub.setText(n == 0 ? L.t("Усе з відповіддю") : L.t("Чатів, де чекають відповіді") + ": " + n);
+    }
+
+    private View waitingCard(Chat ch, com.linkup.linkupmobile.utils.Waiting.Item it, Runnable onDone) {
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(10));
+        card.setBackground(ripple(dp(22), col(R.color.lu_g_fa)));
+        card.setElevation(dp(1.5f));
+
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(avatarView(ch.getName(), ch.getAvatarUrl(), 40), new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout ht = new LinearLayout(a);
+        ht.setOrientation(LinearLayout.VERTICAL);
+        TextView hn = text(ch.getName(), 15, R.color.lu_text_primary, true);
+        hn.setSingleLine(true);
+        hn.setEllipsize(TextUtils.TruncateAt.END);
+        ht.addView(hn);
+        LinearLayout chips = new LinearLayout(a);
+        chips.setPadding(0, dp(4), 0, 0);
+        for (com.linkup.linkupmobile.utils.Waiting.Kind k : it.kinds) {
+            TextView chip = text(kindLabel(k), 11, R.color.lu_text_primary, true);
+            int c = k == com.linkup.linkupmobile.utils.Waiting.Kind.DEADLINE ? 0xFFE17055 : accent;
+            chip.setTextColor(c);
+            chip.setPadding(dp(7), dp(3), dp(7), dp(4));
+            chip.setBackground(round(ColorUtils.setAlphaComponent(c, 0x22), dp(10)));
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-2, -2);
+            kl.setMarginEnd(dp(5));
+            chips.addView(chip, kl);
+        }
+        ht.addView(chips);
+        LinearLayout.LayoutParams htl = new LinearLayout.LayoutParams(0, -2, 1f);
+        htl.setMarginStart(dp(11));
+        htl.setMarginEnd(dp(8));
+        head.addView(ht, htl);
+        TextView time = text(when(it.msg.at.toString()), 11.5f, R.color.lu_text_muted, false);
+        head.addView(time);
+        card.addView(head);
+
+        LinearLayout b = new LinearLayout(a);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setPadding(dp(12), dp(8), dp(12), dp(8));
+        b.setBackground(round(col(R.color.lu_k_0a), dp(14)));
+        if (it.group && it.msg.senderName != null) {
+            TextView s = text(it.msg.senderName, 12, R.color.lu_text_primary, true);
+            s.setTextColor(accent);
+            b.addView(s);
+        }
+        TextView mt = text(it.msg.text, 14, R.color.lu_text_primary, false);
+        mt.setMaxLines(3);
+        mt.setEllipsize(TextUtils.TruncateAt.END);
+        b.addView(mt);
+        if (it.count > 1) {
+            TextView more = text("+ " + (it.count - 1) + " " + L.t("ще чекають"), 11.5f, R.color.lu_text_secondary, false);
+            more.setPadding(0, dp(5), 0, 0);
+            b.addView(more);
+        }
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = dp(9);
+        card.addView(b, bl);
+
+        // Дії: «Відповісти» (відкрити чат) і «Готово» (прибрати без відповіді)
+        LinearLayout actions = new LinearLayout(a);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        actions.setPadding(0, dp(8), 0, 0);
+        TextView doneBtn = text(L.t("Готово"), 13, R.color.lu_text_secondary, true);
+        doneBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
+        doneBtn.setBackground(ripple(dp(16), col(R.color.lu_k_0a)));
+        press(doneBtn);
+        actions.addView(doneBtn);
+        TextView replyBtn = text(L.t("Відповісти"), 13, R.color.lu_g_ff, true);
+        replyBtn.setTextColor(Color.WHITE);
+        replyBtn.setPadding(dp(16), dp(8), dp(16), dp(8));
+        replyBtn.setBackground(gradient(dp(16)));
+        press(replyBtn);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+        rl.setMarginStart(dp(8));
+        actions.addView(replyBtn, rl);
+        card.addView(actions);
+
+        Runnable openIt = () -> close(() -> host.openChat(ch));
+        replyBtn.setOnClickListener(v -> openIt.run());
+        press(card);
+        card.setOnClickListener(v -> openIt.run());
+        doneBtn.setOnClickListener(v -> {
+            doneBtn.setEnabled(false);
+            card.animate().alpha(0f).translationX(dp(60)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+                    .withEndAction(() -> {
+                        // Плавно стискаємо місце картки, щоб решта під'їхала, а не стрибнула
+                        int h0 = card.getHeight();
+                        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(h0, 0);
+                        va.setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL);
+                        va.setInterpolator(EASE);
+                        ViewGroup.LayoutParams lp = card.getLayoutParams();
+                        va.addUpdateListener(an -> {
+                            lp.height = (int) an.getAnimatedValue();
+                            if (lp instanceof ViewGroup.MarginLayoutParams mlp) mlp.bottomMargin = Math.round(dp(12) * an.getAnimatedFraction() * -1 + dp(12));
+                            card.setLayoutParams(lp);
+                        });
+                        va.addListener(new android.animation.AnimatorListenerAdapter() {
+                            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                                if (card.getParent() instanceof ViewGroup g) g.removeView(card);
+                            }
+                        });
+                        va.start();
+                    }).start();
+            onDone.run();
+        });
+        return card;
+    }
+
+    private static String kindLabel(com.linkup.linkupmobile.utils.Waiting.Kind k) {
+        switch (k) {
+            case DEADLINE: return L.t("⏰ Дедлайн");
+            case MENTION: return L.t("@ Згадка");
+            case REQUEST: return L.t("🙏 Прохання");
+            default: return L.t("❓ Питання");
+        }
+    }
+
     private void readAll(List<String> chatIds) {
         for (String id : chatIds) repo.markMessagesAsRead(id, EdgeClient.getMyUserId());
         unread = new JsonArray();

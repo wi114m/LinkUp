@@ -428,6 +428,10 @@ public class ChatActivity extends AppCompatActivity implements FloatingPlayer.Ho
                     getColor(R.color.lu_text_primary));
             if (botPartner()) markBotName();
             bindHeaderAvatar(ivAvatar, chatAvatarUrl, chatName);
+            // День народження співрозмовника — конфеті раз на день у цьому чаті (якщо сервер дав дату)
+            String birth = com.linkup.linkupmobile.data.api.EdgeClient.str(u, "birthday");
+            if (birth == null) birth = com.linkup.linkupmobile.data.api.EdgeClient.str(u, "birthDate");
+            com.linkup.linkupmobile.utils.Celebrations.onPartnerProfile(this, chatId != null ? chatId : userId, chatName, birth);
         }, err -> { }, "userId", userId);
     }
 

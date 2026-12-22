@@ -1938,6 +1938,7 @@ public class SettingsActivity extends AppCompatActivity {
             SettingsRepository.profile("update", r -> SettingsRepository.profile("update-identity", r2 -> {
                 busy(false);
                 toast(L.t("Профіль збережено"));
+                com.linkup.linkupmobile.utils.Celebrations.setMyBirthday(SettingsActivity.this, birthIso);
                 loadMe();
                 pop();
             }, err -> {
@@ -2326,6 +2327,9 @@ public class SettingsActivity extends AppCompatActivity {
                     appearanceRefresh.run();
                     AppPrefs.applyDoodles(findViewById(R.id.settingsRoot));
                 });
+        new Row(bgCard, R.drawable.lu_ic_celebration, C_PINK, L.t("Святкові ефекти"), L.t("Сніг на Новий рік, конфеті в день народження"))
+                .toggle(com.linkup.linkupmobile.utils.Celebrations.enabled(this),
+                        on -> AppPrefs.put(this, com.linkup.linkupmobile.utils.Celebrations.PREF_ENABLED, on));
         note(c, L.t("Тема й акцент діють у всьому застосунку, фон — у чатах. Налаштування зберігаються на цьому телефоні."));
         p.onReturn = null;
         if (animate) push(p);
