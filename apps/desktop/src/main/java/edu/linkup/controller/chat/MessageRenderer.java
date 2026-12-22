@@ -18,6 +18,7 @@ import edu.linkup.utils.Motion;
 import edu.linkup.utils.Reactions;
 import edu.linkup.utils.SecretVault;
 import edu.linkup.utils.SecureMedia;
+import edu.linkup.utils.ServiceContent;
 import edu.linkup.utils.StickerService;
 import edu.linkup.utils.ThemeManager;
 import javafx.animation.FadeTransition;
@@ -68,7 +69,8 @@ import java.util.List;
  * Тип визначається префіксом: {@code IMAGE:}, {@code VIDEO:} (див. {@link MediaContent}),
  * {@code WEBP:url|name}, {@code STICKER:URL:<url>#pack=…} або {@code STICKER:<вбудований файл>},
  * {@code FILE:url|name}, {@code AUDIO:url|name}, {@code VOICE:…}, {@code CONTACT:…}, {@code CALL:…},
- * {@code SECRET_TTL:…}; усе інше — текст (з ~тегами й посиланнями — через {@link Mentions}).
+ * {@code SECRET_TTL:…}, {@code POLL:}, {@code CAPSULE:} та інше службове (див. {@link ServiceContent});
+ * усе інше — текст (з ~тегами й посиланнями — через {@link Mentions}).
  *
  * <h2>Межі модуля</h2>
  * Рендерер лише будує вузли. Усе, що має власний стан або діє на екран (реакції, плеєри,
@@ -323,6 +325,7 @@ public final class MessageRenderer {
         String text;
         MediaContent media = MediaContent.parse(c);
         if (c == null) text = "...";
+        else if (ServiceContent.kind(c) != null) text = ServiceContent.preview(c);
         else if (c.startsWith("CONTACT:")) text = "👤 " + tr("chatmenu.contact", "Контакт");
         else if (c.startsWith("CALL:")) {
             User me = host.currentUser();
@@ -368,6 +371,9 @@ public final class MessageRenderer {
         if (content.startsWith("VOICE:")) return colored(bubble, mine, host.voicePlayer(content, mine));
         if (content.startsWith("AUDIO:")) {
             String[] parts = content.substring(6).split("\\|");
+            if (MediaUrls.isLegacyCloudinary(parts[0])) {   // плеєр для мертвого файлу не створюємо
+                return colored(bubble, mine, fileCard(parts.length > 1 ? parts[1] : tr("preview.audio", "Аудіо"), parts[0], mine));
+            }
             Node player = host.audioPlayer(parts[0], parts.length > 1 ? parts[1] : "0:00", mine);
             colored(bubble, mine, player);
             bubble.setStyle("-fx-padding: 0; -fx-background-color: transparent;");   // у плеєра власна підкладка
@@ -377,6 +383,12 @@ public final class MessageRenderer {
             String[] parts = content.substring(5).split("\\|");
             return colored(bubble, mine, fileCard(parts.length > 1 ? parts[1] : "File", parts[0], mine));
         }
+        ServiceContent.Kind service = ServiceContent.kind(content);
+        if (service == ServiceContent.Kind.AUTO_DELETE) {
+            bubble.setStyle("-fx-padding: 2; -fx-background-color: transparent; -fx-effect: null;");
+            return ServiceCards.pill(ServiceContent.preview(content));
+        }
+        if (service != null) return colored(bubble, mine, ServiceCards.card(content, host.bubbleMaxWidth() - 50));
         return text(content, mine, msg, bubble);
     }
 
@@ -667,6 +679,13 @@ public final class MessageRenderer {
         Label hint = new Label(tr("preview.file_click_hint", "Натисніть, щоб відкрити"));
         hint.getStyleClass().add("file-hint");
         card.getChildren().addAll(icon, new VBox(2, name, hint));
+
+        if (MediaUrls.isLegacyCloudinary(url)) {   // файлу вже немає: без кліку й без порожньої сторінки в браузері
+            hint.setText(tr("media.gone", "Файл більше недоступний"));
+            card.setOpacity(0.6);
+            card.setCursor(Cursor.DEFAULT);
+            return card;
+        }
 
         card.setOnMouseClicked(e -> {
             // Desktop.browse може думати секунду — не на потоці JavaFX, щоб вікно не підвисало

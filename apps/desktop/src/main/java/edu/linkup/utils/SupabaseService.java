@@ -841,6 +841,8 @@ public class SupabaseService {
         if (messages.isEmpty()) return I18n.tr("chat_info.no_messages", "Немає повідомлень");
         String c = messages.get(messages.size() - 1).getContent();
         if (c == null) return "🔒 " + I18n.tr("alert.error.title", "Помилка");
+        String service = ServiceContent.preview(c);
+        if (service != null) return service;
         if (c.startsWith("STICKER:")) return I18n.tr("chat_info.sticker", "Стікер");
         if (c.startsWith("AUDIO:")) return I18n.tr("chat_info.voice", "Аудіоповідомлення");
         if (c.startsWith("VOICE:")) return I18n.tr("voice.title", "Голосове повідомлення");

@@ -3397,7 +3397,12 @@ public class MainController implements Initializable {
         }
         text = text.replace('\n', ' ').trim();
         edu.linkup.utils.MediaContent lastMedia = edu.linkup.utils.MediaContent.parse(text);
-        if (lastMedia != null) text = lastMedia.hasCaption() ? lastMedia.captionPreview()
+        String service = edu.linkup.utils.ServiceContent.preview(text);
+        if (service != null) text = service;
+        else if (text.startsWith("SECRET_TTL:")) text = "⏱ " + secretTtlNotice(text);
+        else if (text.startsWith("STICKER:")) text = "🖼 " + tr("chat_info.sticker", "Стікер");
+        else if (text.startsWith("WEBP:")) text = "🖼 " + tr("chat_info.photo", "Фото");
+        else if (lastMedia != null) text = lastMedia.hasCaption() ? lastMedia.captionPreview()
                 : lastMedia.video() ? tr("preview.video", "🎥 Відео") : "🖼 " + tr("chat_info.photo", "Фото");
         else if (text.startsWith("CONTACT:")) text = "👤 " + tr("chatmenu.contact", "Контакт");
         else if (text.startsWith("CALL:")) text = callPreview(text, currentUser != null && currentUser.getId() != null && currentUser.getId().equals(chat.getLastSenderId()));
@@ -4341,6 +4346,12 @@ public class MainController implements Initializable {
 
                                 syncReactionsFromServer(serverMsg);
 
+                                // Настав час капсули: сервер віддає вже її текст
+                                if (edu.linkup.utils.ServiceContent.capsuleOpened(localMsg.getContent(), serverMsg.getContent())) {
+                                    localMsg.setContent(serverMsg.getContent());
+                                    updateMessageNodeTextOnScreen(serverMsg);
+                                }
+
                                 // Якщо на сервері маркер редагування є, а локально ми про це ще не знали
                                 if (serverMsg.isEdited() && (!localMsg.isEdited()
                                         || (serverMsg.getContent() != null && !serverMsg.getContent().equals(localMsg.getContent())))) {
@@ -4400,6 +4411,8 @@ public class MainController implements Initializable {
     private String buildNotificationPreview(String content) {
         if (content == null || content.isEmpty()) return tr("notify.new_message", "Нове повідомлення");
 
+        String service = edu.linkup.utils.ServiceContent.preview(content);
+        if (service != null) return service.length() > 60 ? service.substring(0, 57) + "..." : service;
         if (content.startsWith("CONTACT:"))       return "👤 " + tr("chatmenu.contact", "Контакт");
         if (content.startsWith("CALL:"))          return callPreview(content, false);
         if (content.startsWith("SECRET_TTL:"))    return "⏱ " + secretTtlNotice(content);
@@ -4579,6 +4592,11 @@ public class MainController implements Initializable {
         final String initialReplyToId = (replyingToMessage != null) ? replyingToMessage.getId() : null;
         exitSpecialModes();
 
+        // Адресата фіксуємо тут: поки повідомлення летить, користувач може відкрити інший чат
+        final String targetChatId = currentChatHead.getChatId();
+        final String partnerEmail = "private".equals(currentChatHead.getType()) && currentChatPartner != null
+                ? currentChatPartner.getEmail() : null;
+
         for (int i = 0; i < messageChunks.size(); i++) {
             final String chunkText = messageChunks.get(i);
             final String currentReplyId = (i == 0) ? initialReplyToId : null;
@@ -4598,16 +4616,20 @@ public class MainController implements Initializable {
 
             new Thread(() -> {
                 String newMsgId = supabaseService.sendMessageToChat(
-                        currentChatHead.getChatId(), currentUser.getId(), chunkText, currentReplyId
+                        targetChatId, currentUser.getId(), chunkText, currentReplyId
                 );
 
                 Platform.runLater(() -> {
                     pendingOutgoing.remove(chunkText);
+                    if (!isChatOpen(targetChatId)) {   // стрічка вже іншого чату — її не чіпаємо
+                        if (newMsgId == null) showToast(tr("common.send_error", "Помилка відправки"));
+                        return;
+                    }
                     if (newMsgId != null) {
                         markMessageAsSent(bubbleBox);
 
                         Message liveMsg = new Message(
-                                newMsgId, currentChatHead.getChatId(), currentUser.getId(),
+                                newMsgId, targetChatId, currentUser.getId(),
                                 currentUser.getEmail(), chunkText, java.time.LocalDateTime.now(),
                                 false, currentUser.getAvatarUrl(), currentReplyId, false
                         );
@@ -4621,8 +4643,8 @@ public class MainController implements Initializable {
                     }
                 });
 
-                if (isFirstChunk && "private".equals(currentChatHead.getType()) && currentChatPartner != null) {
-                    checkAndSendEmailNotification(currentChatPartner.getEmail(), chunkText);
+                if (isFirstChunk && partnerEmail != null) {
+                    checkAndSendEmailNotification(partnerEmail, chunkText);
                 }
             }).start();
         }
@@ -4711,6 +4733,11 @@ public class MainController implements Initializable {
         sendFlight.play();
     }
 
+    /** Чи відкрито зараз саме цей чат. */
+    private boolean isChatOpen(String chatId) {
+        return currentChatHead != null && chatId != null && chatId.equals(currentChatHead.getChatId());
+    }
+
     private void sendFileMessage(String content) { sendFileMessage(content, null); }
 
     /** onDone — після відповіді сервера (успіх чи ні); потрібно, щоб альбом ішов строго по черзі. */
@@ -4722,11 +4749,12 @@ public class MainController implements Initializable {
         pendingOutgoing.add(content);
 
         final String replyToId = (replyingToMessage != null) ? replyingToMessage.getId() : null;
+        final String targetChatId = currentChatHead.getChatId();
         exitSpecialModes();
 
         new Thread(() -> {
             String newMsgId = supabaseService.sendMessageToChat(
-                    currentChatHead.getChatId(),
+                    targetChatId,
                     currentUser.getId(),
                     content,
                     replyToId
@@ -4734,6 +4762,11 @@ public class MainController implements Initializable {
 
             Platform.runLater(() -> {
                 pendingOutgoing.remove(content);
+                if (!isChatOpen(targetChatId)) {
+                    if (newMsgId == null) showToast(tr("common.send_error", "Помилка відправки"));
+                    if (onDone != null) onDone.run();
+                    return;
+                }
                 if (newMsgId != null) {
                     markMessageAsSent(bubbleBox);
 
@@ -4741,7 +4774,7 @@ public class MainController implements Initializable {
                     if (messageRow != null) {
                         Message liveMsg = new Message(
                                 newMsgId, // 🔥 Наш реальний UUID з бази даних!
-                                currentChatHead.getChatId(),
+                                targetChatId,
                                 currentUser.getId(),
                                 currentUser.getEmail(),
                                 content,
@@ -4783,11 +4816,12 @@ public class MainController implements Initializable {
         pendingOutgoing.add(contentToSend);
 
         final String replyToId = (replyingToMessage != null) ? replyingToMessage.getId() : null;
+        final String targetChatId = currentChatHead.getChatId();
         exitSpecialModes();
 
         new Thread(() -> {
             String newMsgId = supabaseService.sendMessageToChat(
-                    currentChatHead.getChatId(),
+                    targetChatId,
                     currentUser.getId(),
                     contentToSend,
                     replyToId
@@ -4795,12 +4829,16 @@ public class MainController implements Initializable {
 
             Platform.runLater(() -> {
                 pendingOutgoing.remove(contentToSend);
+                if (!isChatOpen(targetChatId)) {
+                    if (newMsgId == null) showToast(tr("common.send_error", "Помилка відправки"));
+                    return;
+                }
                 if (newMsgId != null) {
                     javafx.scene.Node messageRow = bubbleBox.getParent();
                     if (messageRow != null) {
                         Message liveMsg = new Message(
                                 newMsgId, // 🔥 Наш реальний UUID з бази даних!
-                                currentChatHead.getChatId(),
+                                targetChatId,
                                 currentUser.getId(),
                                 currentUser.getEmail(),
                                 contentToSend,
@@ -4854,7 +4892,7 @@ public class MainController implements Initializable {
         copyItem.setOnAction(e -> {
             // 🔥 ВИПРАВЛЕНО: Звичайний javafx.scene.Node замість помилкового HongNode
             javafx.scene.Node textNode = messageNode.lookup(".message-text");
-            String textToCopy = msg.getContent();
+            String textToCopy = edu.linkup.utils.ServiceContent.plainText(msg.getContent());
 
             // Якщо це TextArea і юзер виділив шматок тексту — копіюємо ТІЛЬКИ його
             if (textNode instanceof javafx.scene.control.TextArea) {
@@ -4894,12 +4932,15 @@ public class MainController implements Initializable {
 
         // Нагадати / зберегти в нотатки
         boolean inSecret = currentChatHead != null && currentChatHead.isSecret();
+        // Службове (опитування, капсула…) не редагується; зберегти можна лише те, що має власний текст
+        boolean service = edu.linkup.utils.ServiceContent.kind(msg.getContent()) != null;
+        boolean savable = !service || edu.linkup.utils.ServiceContent.hasText(msg.getContent());
         if (!inSecret && msg.getId() != null && msg.getContent() != null && !msg.getContent().startsWith("CALL:")) {
             javafx.scene.control.MenuItem remindItem = new javafx.scene.control.MenuItem(tr("planner.remind", "Нагадати"));
             remindItem.setGraphic(createMenuIcon(IC_ALARM, iconColor));
             remindItem.setOnAction(e -> remindAboutMessage(msg));
             contextMenu.getItems().add(remindItem);
-            if (currentChatHead != null && !currentChatHead.isNotes()) {
+            if (savable && currentChatHead != null && !currentChatHead.isNotes()) {
                 javafx.scene.control.MenuItem saveItem = new javafx.scene.control.MenuItem(tr("notes.save", "Зберегти в нотатки"));
                 saveItem.setGraphic(createMenuIcon(IC_BOOKMARK, iconColor));
                 saveItem.setOnAction(e -> saveToNotes(msg));
@@ -4920,7 +4961,7 @@ public class MainController implements Initializable {
 
             deleteItem.setOnAction(e -> animateMessagesRefresh(messageNode, msg));
 
-            if (inSecret || (msg.getContent() != null && msg.getContent().startsWith("CALL:"))) contextMenu.getItems().add(deleteItem);
+            if (inSecret || service || (msg.getContent() != null && msg.getContent().startsWith("CALL:"))) contextMenu.getItems().add(deleteItem);
             else contextMenu.getItems().addAll(editItem, deleteItem);
 
         } else {
@@ -5140,7 +5181,8 @@ public class MainController implements Initializable {
         nameLabel.setStyle("-fx-text-fill: " + accentHex + "; -fx-font-weight: bold; -fx-font-size: 11px;");
 
         String previewText = msg.getContent();
-        if (previewText.startsWith("CONTACT:")) previewText = "👤 " + tr("chatmenu.contact", "Контакт");
+        if (edu.linkup.utils.ServiceContent.kind(previewText) != null) previewText = edu.linkup.utils.ServiceContent.preview(previewText);
+        else if (previewText.startsWith("CONTACT:")) previewText = "👤 " + tr("chatmenu.contact", "Контакт");
         else if (previewText.startsWith("CALL:")) previewText = callPreview(previewText, msg.getSenderId() != null && currentUser != null && msg.getSenderId().equals(currentUser.getId()));
         else if (previewText.startsWith("STICKER:")) previewText = tr("preview.sticker", "🎉 Стікер");
         else if (edu.linkup.utils.MediaContent.parse(previewText) != null) {
@@ -12534,7 +12576,7 @@ public class MainController implements Initializable {
             if (c == null) continue;
             String line = c.startsWith("CONTACT:") || c.startsWith("STICKER:") || c.startsWith("IMAGE:") || c.startsWith("WEBP:")
                     || c.startsWith("VIDEO:") || c.startsWith("AUDIO:") || c.startsWith("VOICE:") || c.startsWith("FILE:")
-                    ? buildNotificationPreview(c) : c;
+                    ? buildNotificationPreview(c) : edu.linkup.utils.ServiceContent.plainText(c);
             if (sb.length() > 0) sb.append("\n\n");
             sb.append(line);
         }
@@ -13052,7 +13094,7 @@ public class MainController implements Initializable {
 
     private void saveToNotes(Message msg) {
         if (msg == null || msg.getContent() == null || currentUser == null) return;
-        String content = msg.getContent();
+        String content = edu.linkup.utils.ServiceContent.plainText(msg.getContent());
         new Thread(() -> {
             String notesId = cachedNotesChatId();
             if (notesId == null) notesId = edu.linkup.utils.PlannerService.notesChatId();

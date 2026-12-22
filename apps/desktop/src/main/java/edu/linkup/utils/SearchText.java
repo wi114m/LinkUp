@@ -108,6 +108,9 @@ public final class SearchText {
             int bar = content.indexOf('|');
             return bar >= 0 ? content.substring(bar + 1) : null;
         }
+        if (ServiceContent.kind(content) != null) {   // в опитуванні шукаємо питання й варіанти
+            return ServiceContent.hasText(content) ? ServiceContent.plainText(content) : null;
+        }
         int colon = content.indexOf(':');
         if (colon > 0 && colon <= 16 && PAYLOAD.contains(content.substring(0, colon))) {
             MediaContent mc = MediaContent.parse(content);

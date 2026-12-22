@@ -740,3 +740,16 @@
     -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
+
+/* Службові картки: опитування, капсула, невідомий формат */
+.svc-kind { -fx-font-size: 11.5px; }
+.svc-title { -fx-font-size: 14.5px; -fx-font-weight: bold; }
+.svc-body { -fx-font-size: 14.5px; }
+.svc-hint { -fx-font-size: 11.5px; }
+.svc-option { -fx-background-radius: 12; -fx-padding: 7 11 7 11; -fx-font-size: 13.5px; }
+.msg-bubble-received .svc-title, .msg-bubble-received .svc-body { -fx-text-fill: -fx-text-primary; }
+.msg-bubble-received .svc-kind, .msg-bubble-received .svc-hint { -fx-text-fill: -fx-text-secondary; }
+.msg-bubble-received .svc-option { -fx-text-fill: -fx-text-primary; -fx-background-color: rgba(127, 127, 127, 0.16); }
+.msg-bubble-sent .svc-title, .msg-bubble-sent .svc-body { -fx-text-fill: #ffffff; }
+.msg-bubble-sent .svc-kind, .msg-bubble-sent .svc-hint { -fx-text-fill: rgba(255, 255, 255, 0.78); }
+.msg-bubble-sent .svc-option { -fx-text-fill: #ffffff; -fx-background-color: rgba(255, 255, 255, 0.18); }
