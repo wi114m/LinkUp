@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import edu.linkup.utils.Squircle?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
@@ -12,7 +13,7 @@
 <?import javafx.scene.shape.SVGPath?>
 
 <StackPane fx:id="rootPane" style="-fx-background-color: rgba(0,0,0,0.4);"
-           stylesheets="@styles/styles_global.css, @styles/styles_main.css"
+           stylesheets="@styles/styles_global.css, @styles/styles_main.css, @styles/design.css, @styles/dialogs.css"
            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="edu.linkup.controller.CreateGroupController">
 
@@ -29,10 +30,10 @@
         <HBox alignment="CENTER_LEFT" spacing="15">
             <StackPane onMouseClicked="#onChooseAvatar" style="-fx-cursor: hand;"
                        minWidth="64" maxWidth="64" minHeight="64" maxHeight="64">
-                <Circle fx:id="avatarCircle" radius="32" styleClass="avatar-placeholder" />
+                <Squircle fx:id="avatarCircle" radius="32" styleClass="avatar-placeholder" />
                 <StackPane style="-fx-background-color: rgba(0,0,0,0.5); -fx-background-radius: 50%;"
                            minWidth="64" minHeight="64" mouseTransparent="true">
-                    <SVGPath content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                    <SVGPath content="M21.31 6.88L17.12 2.69A1.5 1.5 0 0 0 15 2.69L3.44 14.25A1.49 1.49 0 0 0 3 15.31L3 19.5A1.5 1.5 0 0 0 4.5 21L8.69 21A1.49 1.49 0 0 0 9.75 20.56L21.31 9A1.5 1.5 0 0 0 21.31 6.88ZM8.69 19.5L4.5 19.5L4.5 15.31L12.75 7.06L16.94 11.25ZM18 10.19L13.81 6L16.06 3.75L20.25 7.94Z"
                              style="-fx-fill: white;" scaleX="0.8" scaleY="0.8"/>
                 </StackPane>
             </StackPane>

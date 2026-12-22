@@ -74,7 +74,7 @@ public class BackgroundController {
 
         // Малюємо Аврору градієнтом всередині кружка
         LinearGradient auroraGrad = new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.web("#6c5ce7")),
+                new Stop(0, Color.web(edu.linkup.utils.Design.ACCENT)),
                 new Stop(1, Color.web("#00cec9"))
         );
         auroraThumb.setFill(auroraGrad);

@@ -145,7 +145,7 @@ public final class MediaSender {
         // ── шапка: ✕ · заголовок · HD ──
         Button close = new Button();
         close.getStyleClass().add("media-composer-close");
-        close.setGraphic(icon("M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z", 0.62));
+        close.setGraphic(icon("M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z", 0.62));
         Label title = new Label(composerTitle(media));
         title.getStyleClass().add("media-composer-title");
         javafx.scene.control.ToggleButton hd = new javafx.scene.control.ToggleButton("HD");
@@ -180,7 +180,7 @@ public final class MediaSender {
         HBox.setHgrow(caption, javafx.scene.layout.Priority.ALWAYS);
         Button send = new Button();
         send.getStyleClass().add("send-button");
-        send.setGraphic(icon("M12 4l-7 7 1.41 1.41L11 7.83V20h2V7.83l4.59 4.58L19 11z", 0.85));
+        send.setGraphic(icon("M22.5 11.99A1.5 1.5 0 0 1 21.73 13.3L5.99 22.3A1.51 1.51 0 0 1 5.25 22.5A1.5 1.5 0 0 1 3.84 20.5L6.38 13.01A0.38 0.38 0 0 1 6.72 12.75L13.5 12.75A0.75 0.75 0 0 0 14.25 11.95A0.77 0.77 0 0 0 13.48 11.25L6.73 11.25A0.38 0.38 0 0 1 6.37 11L3.84 3.5A1.5 1.5 0 0 1 5.99 1.69L21.73 10.68A1.5 1.5 0 0 1 22.5 11.99Z", 0.85));
         javafx.scene.control.Tooltip.install(send, new javafx.scene.control.Tooltip(tr("album.send", "Надіслати")));
         HBox captionBar = new HBox(8, caption, send);
         captionBar.setAlignment(Pos.CENTER_LEFT);
@@ -252,7 +252,7 @@ public final class MediaSender {
             name.getStyleClass().add("media-composer-video-name");
             StackPane.setAlignment(name, Pos.BOTTOM_LEFT);
             StackPane.setMargin(name, new Insets(0, 0, 10, 12));
-            box.getChildren().addAll(icon("M8 5v14l11-7z", 1.8), name);
+            box.getChildren().addAll(icon("M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z", 1.8), name);
         }
         StackPane wrap = new StackPane(box);   // по центру картки
         return wrap;
@@ -614,7 +614,7 @@ public final class MediaSender {
             t.getChildren().add(iv);
         } else {
             t.getStyleClass().add("media-composer-video");
-            t.getChildren().add(icon("M8 5v14l11-7z", 1.3));
+            t.getChildren().add(icon("M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z", 1.3));
         }
         Rectangle clip = new Rectangle(size, size);
         clip.setArcWidth(20);

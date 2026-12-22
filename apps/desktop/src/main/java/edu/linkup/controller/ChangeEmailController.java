@@ -203,7 +203,7 @@ public class ChangeEmailController implements Initializable {
         String inputCode = codeField.getText().trim();
         if (inputCode.length() != 6 || pendingEmail == null) {
             shakeCard();
-            codeField.setStyle("-fx-border-color: #ff7675; -fx-background-color: #fff5f5;");
+            codeField.setStyle("-fx-border-color: -fx-danger;");
             return;
         }
         verifyBtn.setDisable(true);
@@ -225,7 +225,7 @@ public class ChangeEmailController implements Initializable {
                     verifyBtn.setDisable(false);
                     verifyBtn.setText(LanguageManager.getInstance().getString("change_email.btn_error")); // 🔥 Динамічний переклад
                     shakeCard();
-                    codeField.setStyle("-fx-border-color: #ff7675; -fx-background-color: #fff5f5;");
+                    codeField.setStyle("-fx-border-color: -fx-danger;");
                 }
             });
         }).start();

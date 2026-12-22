@@ -36,8 +36,8 @@ import static edu.linkup.utils.GlassModal.tr;
  */
 public class ThemesController {
 
-    private static final String IC_CHECK = "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
-    private static final String IC_PLUS = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z";
+    private static final String IC_CHECK = "M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z";
+    private static final String IC_PLUS = "M21 12A0.75 0.75 0 0 1 20.25 12.75L12.75 12.75L12.75 20.25A0.75 0.75 0 0 1 11.25 20.25L11.25 12.75L3.75 12.75A0.75 0.75 0 0 1 3.75 11.25L11.25 11.25L11.25 3.75A0.75 0.75 0 0 1 12.75 3.75L12.75 11.25L20.25 11.25A0.75 0.75 0 0 1 21 12Z";
 
     @FXML private StackPane rootPane;
     @FXML private StackPane card;
@@ -48,7 +48,7 @@ public class ThemesController {
     @FXML private SVGPath   headerIcon;
 
     @FXML private FlowPane colorGrid;
-    @FXML private Button   btnDark, btnLight;
+    @FXML private Button   btnDark, btnLight, btnSystem;
 
     @FXML private Pane  previewPane;
     @FXML private HBox  previewBox;
@@ -57,7 +57,7 @@ public class ThemesController {
     @FXML private Label lblIncoming, lblOutgoing, lblPreviewStatus;
 
     @FXML private Label lblTitle, lblSubtitle, lblThemeMode;
-    @FXML private Label lblDarkBtnText, lblLightBtnText, lblAccentColor;
+    @FXML private Label lblDarkBtnText, lblLightBtnText, lblSystemBtnText, lblAccentColor;
     @FXML private Label lblLivePreview, lblPreviewInput, lblBlurValue;
     @FXML private Label lblBgCaption, lblCustomBgTitle, lblCustomBgSub, lblBgBlurHint;
     @FXML private HBox  btnCustomBg;
@@ -83,7 +83,6 @@ public class ThemesController {
 
     private Color currentAccentColor;
     private final GaussianBlur previewBlurEffect = new GaussianBlur(0);
-    private PauseTransition recaptureDelay;
     private final Runnable langListener = this::applyTranslations;
 
     private String selectedBgPath;
@@ -94,8 +93,8 @@ public class ThemesController {
     };
 
     private final String[] PALETTE = {
-            // Системні кольори iOS: blue, indigo, purple, pink, red, orange, yellow, green, mint, teal, cyan, graphite
-            "#007AFF", "#5856D6", "#AF52DE", "#FF2D55",
+            // Фірмовий фіолетовий, далі системні кольори: blue, purple, pink, red, orange, yellow, green, mint, teal, cyan, graphite
+            "#7A5CFF", "#007AFF", "#AF52DE", "#FF2D55",
             "#FF3B30", "#FF9500", "#FFCC00", "#34C759",
             "#00C7BE", "#30B0C7", "#32ADE6", "#8E8E93"
     };
@@ -123,7 +122,7 @@ public class ThemesController {
         String currentHex = ThemeManager.getInstance().getCurrentAccent();
         currentAccentColor = Color.web(currentHex != null ? currentHex : edu.linkup.utils.ThemeManager.DEFAULT_ACCENT);
 
-        updateModeButtons(ThemeManager.getInstance().isDarkMode());
+        updateModeButtons();
         generateColorSwatches();
 
         String currentBg = ThemeManager.getInstance().getCustomBackgroundPath();
@@ -149,7 +148,6 @@ public class ThemesController {
         blurSlider.setOnRelease(() -> {
             ThemeManager.getInstance().setBgBlur(blurSlider.getValue());   // збереже і перемалює фон
             if (mainController != null) mainController.refreshWallpaper();
-            recaptureGlass();
         });
 
         Platform.runLater(() -> {
@@ -167,22 +165,6 @@ public class ThemesController {
         startChat.play();
     }
 
-    /** Викликається з MainController після додавання вікна на сцену. */
-    public void captureGlass(Node source) {
-        GlassModal.capture(glass, card, rootPane, source);
-    }
-
-    /** Фон під карткою змінився (тема/шпалери) — оновлюємо скло з невеликою затримкою. */
-    private void recaptureGlass() {
-        if (recaptureDelay == null) {
-            recaptureDelay = new PauseTransition(Duration.millis(90));
-            recaptureDelay.setOnFinished(e -> {
-                if (rootPane.getParent() != null) captureGlass(rootPane.getParent());
-            });
-        }
-        recaptureDelay.playFromStart();
-    }
-
     // =========================================================================
     //  ЛОКАЛІЗАЦІЯ
     // =========================================================================
@@ -194,6 +176,7 @@ public class ThemesController {
         lblThemeMode.setText(tr("appearance.theme_mode", "Тема"));
         lblDarkBtnText.setText(tr("appearance.btn_dark", "Темна"));
         lblLightBtnText.setText(tr("appearance.btn_light", "Світла"));
+        lblSystemBtnText.setText(tr("appearance.btn_system", "Системна"));
         lblAccentColor.setText(tr("appearance.accent_color", "Акцентний колір"));
         lblLivePreview.setText(tr("appearance.live_preview", "Живий перегляд"));
         lblPreviewInput.setText(tr("appearance.input_prompt", "Повідомлення…"));
@@ -215,23 +198,27 @@ public class ThemesController {
     // =========================================================================
     //  ТЕМА
     // =========================================================================
-    @FXML protected void setDarkMode()  { setMode(true);  }
-    @FXML protected void setLightMode() { setMode(false); }
+    @FXML protected void setDarkMode()   { setMode(ThemeManager.Mode.DARK); }
+    @FXML protected void setLightMode()  { setMode(ThemeManager.Mode.LIGHT); }
+    @FXML protected void setSystemMode() { setMode(ThemeManager.Mode.SYSTEM); }
 
-    private void setMode(boolean isDark) {
-        GlassModal.press(isDark ? btnDark : btnLight);
-        if (ThemeManager.getInstance().isDarkMode() == isDark) return;
-        ThemeManager.getInstance().setDarkMode(isDark);
-        if (rootPane.getScene() != null) ThemeManager.getInstance().setScene(rootPane.getScene());
-        updateModeButtons(isDark);
+    private void setMode(ThemeManager.Mode mode) {
+        ThemeManager tm = ThemeManager.getInstance();
+        GlassModal.press(modeButton(mode));
+        if (tm.getMode() == mode) return;
+        tm.setMode(mode);
+        if (rootPane.getScene() != null) tm.setScene(rootPane.getScene());
+        updateModeButtons();
         if (mainController != null) mainController.refreshBackground();
-        recaptureGlass();
     }
 
-    private void updateModeButtons(boolean isDark) {
-        btnDark.getStyleClass().remove("gs-selected");
-        btnLight.getStyleClass().remove("gs-selected");
-        (isDark ? btnDark : btnLight).getStyleClass().add("gs-selected");
+    private Button modeButton(ThemeManager.Mode mode) {
+        return switch (mode) { case DARK -> btnDark; case LIGHT -> btnLight; case SYSTEM -> btnSystem; };
+    }
+
+    private void updateModeButtons() {
+        for (Button b : new Button[]{btnDark, btnLight, btnSystem}) b.getStyleClass().remove("gs-selected");
+        modeButton(ThemeManager.getInstance().getMode()).getStyleClass().add("gs-selected");
     }
 
     // =========================================================================
@@ -300,7 +287,6 @@ public class ThemesController {
             previewBubble.setStyle("");
         });
         anim.play();
-        recaptureGlass();
     }
 
     // =========================================================================
@@ -432,8 +418,8 @@ public class ThemesController {
         btnBack.setVisible(toBg);
         btnBack.setManaged(toBg);
         headerIcon.setContent(toBg
-                ? "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"
-                : "M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z");
+                ? "M20.25 3.75L3.75 3.75A1.5 1.5 0 0 0 2.25 5.25L2.25 18.75A1.5 1.5 0 0 0 3.75 20.25L20.25 20.25A1.5 1.5 0 0 0 21.75 18.75L21.75 5.25A1.5 1.5 0 0 0 20.25 3.75ZM20.25 5.25L20.25 14.88L17.81 12.44A1.5 1.5 0 0 0 15.68 12.44L13.81 14.31L9.68 10.19A1.5 1.5 0 0 0 7.56 10.19L3.75 14L3.75 5.25ZM3.75 16.12L8.62 11.25L16.12 18.75L3.75 18.75ZM20.25 18.75L18.25 18.75L14.87 15.38L16.75 13.5L20.25 17L20.25 18.75ZM13.5 9.38A1.12 1.12 0 1 1 14.62 10.5A1.12 1.12 0 0 1 13.5 9.38Z"
+                : "M18.82 5.05A9.68 9.68 0 0 0 12 2.25L11.9 2.25A9.75 9.75 0 0 0 2.25 12C2.25 16.03 4.74 19.41 8.75 20.83A3 3 0 0 0 12.75 18A1.5 1.5 0 0 1 14.25 16.5L18.58 16.5A2.98 2.98 0 0 0 21.51 14.17A9.79 9.79 0 0 0 21.75 11.92A9.68 9.68 0 0 0 18.82 5.05ZM20.04 13.84A1.49 1.49 0 0 1 18.58 15L14.25 15A3 3 0 0 0 11.25 18A1.5 1.5 0 0 1 9.25 19.41C5.86 18.22 3.75 15.38 3.75 12A8.25 8.25 0 0 1 11.91 3.75L12 3.75A8.28 8.28 0 0 1 20.25 11.93A8.33 8.33 0 0 1 20.04 13.84ZM13.12 7.12A1.12 1.12 0 1 1 12 6A1.12 1.12 0 0 1 13.12 7.12ZM9 9.38A1.12 1.12 0 1 1 7.88 8.25A1.12 1.12 0 0 1 9 9.38ZM9 14.62A1.12 1.12 0 1 1 7.88 13.5A1.12 1.12 0 0 1 9 14.62ZM17.25 9.38A1.12 1.12 0 1 1 16.12 8.25A1.12 1.12 0 0 1 17.25 9.38Z");
         applyTranslations();
     }
 
@@ -469,7 +455,6 @@ public class ThemesController {
         updateInlinePreview(value);
         renderBackgroundHistoryInline();
         if (mainController != null) mainController.refreshWallpaper();
-        recaptureGlass();
     }
 
     private void renderBackgroundHistoryInline() {
@@ -485,7 +470,7 @@ public class ThemesController {
             if (bgVal.equals(DEFAULT_AURORA)) {
                 swatch.setFill(new javafx.scene.paint.LinearGradient(
                         0, 0, 1, 1, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
-                        new javafx.scene.paint.Stop(0, Color.web("#6c5ce7")),
+                        new javafx.scene.paint.Stop(0, Color.web(edu.linkup.utils.Design.ACCENT)),
                         new javafx.scene.paint.Stop(1, Color.web("#00cec9"))));
             } else {
                 swatch.setFill(Color.web(bgVal));

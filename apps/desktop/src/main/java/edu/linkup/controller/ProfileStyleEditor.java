@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.model.ProfileStyle;
 import edu.linkup.model.User;
 import edu.linkup.utils.LanguageManager;
@@ -276,7 +277,7 @@ final class ProfileStyleEditor {
             mini.setMaxSize(40, 40);
             refreshers.add(() -> {
                 Color[] pal = ProfileDecor.palette(style, user.getAuraColor());
-                Circle face = new Circle(11, pal[0].deriveColor(0, 0.5, 1.2, 0.55));
+                Squircle face = new Squircle(11, pal[0].deriveColor(0, 0.5, 1.2, 0.55));
                 Node fr = ProfileDecor.frame(id, 11, pal[0], pal[1]);
                 if (fr == null) { mini.getChildren().setAll(face, noneGlyph(10)); return; }
                 fr.setScaleX(0.85);

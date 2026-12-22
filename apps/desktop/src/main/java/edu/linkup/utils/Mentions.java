@@ -23,7 +23,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
@@ -157,7 +156,7 @@ public final class Mentions {
 
         private final TextInputControl input;
         private final Supplier<List<User>> candidates;
-        private final BiConsumer<User, Circle> avatarLoader;
+        private final BiConsumer<User, Squircle> avatarLoader;
         private final Popup popup = new Popup();
         private final VBox list = new VBox(2);
         private final ScrollPane scroll = new ScrollPane(list);
@@ -169,7 +168,7 @@ public final class Mentions {
         private int tokenStart = -1;
         private boolean suppress;
 
-        public Autocomplete(TextInputControl input, Supplier<List<User>> candidates, BiConsumer<User, Circle> avatarLoader) {
+        public Autocomplete(TextInputControl input, Supplier<List<User>> candidates, BiConsumer<User, Squircle> avatarLoader) {
             this.input = input;
             this.candidates = candidates;
             this.avatarLoader = avatarLoader;
@@ -242,23 +241,23 @@ public final class Mentions {
 
         private void render(List<User> users, String query) {
             boolean dark = ThemeManager.getInstance().isDarkMode();
-            Color accent = ProfileDecor.parse(ThemeManager.getInstance().getCurrentAccent(), Color.web("#6c5ce7"));
-            cardBg.setStyle("-fx-background-color: " + (dark ? "rgba(26,28,46,0.97)" : "rgba(255,255,255,0.98)") + ";"
-                    + "-fx-background-radius: 16; -fx-border-radius: 16; -fx-border-width: 1;"
-                    + "-fx-border-color: " + (dark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)") + ";");
+            Color accent = ProfileDecor.parse(ThemeManager.getInstance().getCurrentAccent(), Color.web(edu.linkup.utils.Design.ACCENT));
+            cardBg.setStyle("-fx-background-color: " + Design.of(dark).panel() + ";"
+                    + "-fx-background-radius: 12; -fx-border-radius: 12; -fx-border-width: 1;"
+                    + "-fx-border-color: " + Design.of(dark).line() + ";");
             cardBg.setEffect(new DropShadow(24, Color.rgb(0, 0, 0, dark ? 0.45 : 0.18)));
             BotCommands.stylePopupScroll(popup, scroll, card);
-            String text = dark ? "#ffffff" : "#2d3436", muted = dark ? "#9aa3c0" : "#636e72";
+            String text = Design.of(dark).ink(), muted = Design.of(dark).secondary();
 
             shown.clear();
             shown.addAll(users);
             list.getChildren().clear();
             for (int i = 0; i < users.size(); i++) {
                 User u = users.get(i);
-                Circle ava = new Circle(15, accent.deriveColor(0, 0.6, 1.1, 0.5));
+                Squircle ava = new Squircle(15, accent.deriveColor(0, 0.6, 1.1, 0.5));
                 Label ini = new Label(initials(u));
                 ini.setStyle("-fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold;");
-                Circle photo = new Circle(15, Color.TRANSPARENT);
+                Squircle photo = new Squircle(15, Color.TRANSPARENT);
                 if (avatarLoader != null && u.getAvatarUrl() != null && !u.getAvatarUrl().isBlank()) avatarLoader.accept(u, photo);
                 StackPane avatar = new StackPane(ava, ini, photo);
 

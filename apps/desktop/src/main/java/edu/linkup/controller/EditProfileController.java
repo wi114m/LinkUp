@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.model.User;
 import edu.linkup.utils.EmailService;
 import edu.linkup.utils.LanguageManager;
@@ -20,7 +21,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
@@ -47,7 +47,7 @@ public class EditProfileController {
     @FXML private StackPane bannerBox;
     @FXML private StackPane heroPane;
     @FXML private StackPane avatarHolder;
-    @FXML private Circle avatarRing;
+    @FXML private Squircle avatarRing;
     @FXML private HBox identityBox;
     @FXML private Label tagStatusLabel;
     @FXML private VBox formBox;
@@ -184,7 +184,7 @@ public class EditProfileController {
             linkTagField.setText(currentUser.getLinkTag());
         }
 
-        Color initialColor = Color.web("#6c5ce7"); // Дефолтний колір
+        Color initialColor = Color.web(edu.linkup.utils.Design.ACCENT); // Дефолтний колір
         if (currentUser.getAuraColor() != null) {
             try {
                 initialColor = Color.web(currentUser.getAuraColor());
@@ -288,24 +288,6 @@ public class EditProfileController {
         // Клік по порожньому фону поза карткою — закрити
         rootPane.setOnMouseClicked(e -> {
             if (e.getTarget() == rootPane && !rootPane.isDisabled()) closeWindow();
-        });
-    }
-
-    /** Викликає MainController після додавання вікна в сцену: розмитий знімок під карткою. */
-    public void captureGlass(Node source) {
-        if (editGlass == null || source == null) return;
-        Platform.runLater(() -> {
-            // Знімок з картки в кінцевому положенні (без масштабу/зсуву вхідної анімації)
-            Node card = editCard != null ? editCard : modalContent;
-            double sx = card.getScaleX(), sy = card.getScaleY(), ty = card.getTranslateY();
-            double rx = rootPane.getScaleX(), ry = rootPane.getScaleY();   // MainController теж масштабує вікно при появі
-            card.setScaleX(1); card.setScaleY(1); card.setTranslateY(0);
-            rootPane.setScaleX(1); rootPane.setScaleY(1);
-            rootPane.applyCss();
-            rootPane.layout();
-            editGlass.capture(source, rootPane);
-            card.setScaleX(sx); card.setScaleY(sy); card.setTranslateY(ty);
-            rootPane.setScaleX(rx); rootPane.setScaleY(ry);
         });
     }
 

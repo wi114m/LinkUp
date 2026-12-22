@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.model.User;
 import edu.linkup.utils.LanguageManager;
 import edu.linkup.utils.ThemeManager;
@@ -30,7 +31,7 @@ public class UserProfileController {
     @FXML private Rectangle bannerRect;
     @FXML private ImageView avatarView;
     @FXML private Circle statusDot;
-    @FXML private Circle defaultAvatarCircle;
+    @FXML private Squircle defaultAvatarCircle;
 
     @FXML private Label nameLabel;
     @FXML private Label tagLabel;
@@ -174,7 +175,7 @@ public class UserProfileController {
             tagLabel.setManaged(true);
             tagLabel.setText("~" + user.getLinkTag());
 
-            String hexColor = user.getAuraColor() != null ? user.getAuraColor() : "#6c5ce7";
+            String hexColor = user.getAuraColor() != null ? user.getAuraColor() : edu.linkup.utils.Design.ACCENT;
             try {
                 tagLabel.setStyle("-fx-background-color: " + hexColor + "33; " +
                         "-fx-text-fill: " + hexColor + "; " +
@@ -182,7 +183,7 @@ public class UserProfileController {
                         "-fx-border-width: 1px; " +
                         "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 3 10;");
             } catch (Exception e) {
-                tagLabel.setStyle("-fx-background-color: rgba(108, 92, 231, 0.2); -fx-text-fill: #6c5ce7; -fx-border-color: #6c5ce7; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 3 10;");
+                tagLabel.setStyle("-fx-background-color: rgba(108, 92, 231, 0.2); -fx-text-fill: -fx-accent; -fx-border-color: -fx-accent; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 3 10;");
             }
         } else {
             tagLabel.setVisible(false);
@@ -218,7 +219,7 @@ public class UserProfileController {
         if (isOnline) {
             statusDot.setVisible(true);
             statusDot.setFill(Color.valueOf("#00b894"));
-            statusTextLabel.setStyle("-fx-text-fill: #00b894; -fx-font-weight: bold;");
+            statusTextLabel.setStyle("-fx-text-fill: -fx-ios-green; -fx-font-weight: bold;");
         } else {
             statusDot.setVisible(false);
             statusTextLabel.setStyle("-fx-text-fill: -fx-text-secondary; -fx-font-weight: normal;");

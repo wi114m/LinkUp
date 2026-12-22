@@ -12,7 +12,6 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
-import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 
@@ -28,9 +27,9 @@ import java.time.LocalDateTime;
 public class AppLockOverlay extends StackPane {
 
     private static final int MAX_LEN = 8;
-    private static final String IC_LOCK = "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z";
-    private static final String IC_BACKSPACE = "M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z";
-    private static final String IC_CHECK = "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+    private static final String IC_LOCK = "M19.5 7.5L16.5 7.5L16.5 5.25A4.5 4.5 0 0 0 7.5 5.25L7.5 7.5L4.5 7.5A1.5 1.5 0 0 0 3 9L3 19.5A1.5 1.5 0 0 0 4.5 21L19.5 21A1.5 1.5 0 0 0 21 19.5L21 9A1.5 1.5 0 0 0 19.5 7.5ZM9 5.25A3 3 0 0 1 15 5.25L15 7.5L9 7.5ZM19.5 19.5L4.5 19.5L4.5 9L19.5 9L19.5 19.5Z";
+    private static final String IC_BACKSPACE = "M20.25 3.75L6.42 3.75A1.51 1.51 0 0 0 5.14 4.48L0.86 11.61A0.75 0.75 0 0 0 0.86 12.39L5.14 19.52A1.51 1.51 0 0 0 6.42 20.25L20.25 20.25A1.5 1.5 0 0 0 21.75 18.75L21.75 5.25A1.5 1.5 0 0 0 20.25 3.75ZM20.25 18.75L6.42 18.75L2.37 12L6.42 5.25L20.25 5.25ZM9.97 13.72L11.69 12L9.97 10.28A0.75 0.75 0 0 1 11.03 9.22L12.75 10.94L14.47 9.22A0.75 0.75 0 0 1 15.53 10.28L13.81 12L15.53 13.72A0.75 0.75 0 0 1 14.47 14.78L12.75 13.06L11.03 14.78A0.75 0.75 0 0 1 9.97 13.72Z";
+    private static final String IC_CHECK = "M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z";
 
     private static final Interpolator SPRING = edu.linkup.utils.Motion.SPRING;
 
@@ -97,7 +96,6 @@ public class AppLockOverlay extends StackPane {
         card.getStyleClass().add("lock-card");
         card.setMaxSize(330, Region.USE_PREF_SIZE);
         glass.setCornerRadius(30);
-        glass.setBlurRadius(40);
 
         getChildren().addAll(background, shade, card);
 
@@ -106,7 +104,6 @@ public class AppLockOverlay extends StackPane {
             if (s != null) Platform.runLater(() -> {
                 applyCss();
                 layout();
-                glass.capture(background, card);
                 requestFocus();
                 playEntry();
             });
@@ -325,14 +322,14 @@ public class AppLockOverlay extends StackPane {
 
     private static StackPane avatar(User user, String name) {
         double r = 38;
-        Circle ring = new Circle(r + 4);
+        Squircle ring = new Squircle(r + 4);
         ring.getStyleClass().add("lock-avatar-ring");
-        Circle bg = new Circle(r);
+        Squircle bg = new Squircle(r);
         bg.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                new Stop(0, Color.web("#a29bfe")), new Stop(1, Color.web("#6c5ce7"))));
+                new Stop(0, Color.web(edu.linkup.utils.Design.ACCENT)), new Stop(1, Color.web(edu.linkup.utils.Design.ACCENT))));
         Label ini = new Label(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase());
         ini.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 30px;");
-        Circle img = new Circle(r);
+        Squircle img = new Squircle(r);
         img.setFill(Color.TRANSPARENT);
         if (user != null && user.getAvatarUrl() != null && !user.getAvatarUrl().isBlank()) {
             Image image = new Image(user.getAvatarUrl(), r * 4, r * 4, true, true, true);

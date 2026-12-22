@@ -38,9 +38,9 @@
 }
 .ep-banner-btn {
     -fx-background-color: rgba(0, 0, 0, 0.38);
-    -fx-background-radius: 100;
+    -fx-background-radius: 12;
     -fx-border-color: rgba(255, 255, 255, 0.22);
-    -fx-border-radius: 100;
+    -fx-border-radius: 12;
     -fx-text-fill: white;
     -fx-font-size: 11.5px;
     -fx-font-weight: bold;
@@ -57,7 +57,7 @@
     -fx-fill: transparent;
     -fx-stroke: -fx-accent;
     -fx-stroke-width: 3;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 14, 0.2, 0, 0);
+    -fx-effect: null;
 }
 .ep-avatar-bg {
     -fx-fill: -fx-bg-secondary;
@@ -92,9 +92,9 @@
 .ep-field,
 .ep-date > .text-field {
     -fx-background-color: -fx-glass-item;
-    -fx-background-radius: 14;
+    -fx-background-radius: 12;
     -fx-border-color: rgba(128, 128, 128, 0.18);
-    -fx-border-radius: 14;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-text-fill: -fx-text-primary;
     -fx-prompt-text-fill: -fx-text-muted;
@@ -114,7 +114,7 @@
 .ep-date > .text-field:focused {
     -fx-background-color: -fx-glass-item-hover;
     -fx-border-color: -fx-accent;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 0);
+    -fx-effect: null;
 }
 .ep-field:disabled {
     -fx-opacity: 0.7;
@@ -128,7 +128,7 @@
 .ep-area .scroll-pane,
 .ep-area .viewport {
     -fx-background-color: transparent;
-    -fx-background-radius: 14;
+    -fx-background-radius: 12;
 }
 .ep-area .scroll-bar:vertical {
     -fx-background-color: transparent;
@@ -167,9 +167,9 @@
 /* Капсула з тегом + аурою */
 .ep-capsule {
     -fx-background-color: -fx-glass-item;
-    -fx-background-radius: 14;
+    -fx-background-radius: 12;
     -fx-border-color: rgba(128, 128, 128, 0.18);
-    -fx-border-radius: 14;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-padding: 2 6 2 14;
     -fx-min-height: 40;
@@ -178,13 +178,13 @@
 .ep-capsule.ep-focused {
     -fx-background-color: -fx-glass-item-hover;
     -fx-border-color: -fx-accent;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 0);
+    -fx-effect: null;
 }
 .ep-capsule.ep-checking { -fx-border-color: #f39c12; }
 .ep-capsule.ep-valid    { -fx-border-color: #2ecc71; }
 .ep-capsule.ep-invalid  {
-    -fx-border-color: #ff6b6b;
-    -fx-effect: dropshadow(gaussian, rgba(255, 107, 107, 0.35), 10, 0, 0, 0);
+    -fx-border-color: -fx-danger;
+    -fx-effect: null;
 }
 
 .ep-tag-prefix {
@@ -219,7 +219,7 @@
     -fx-text-fill: -fx-text-muted;
 }
 .ep-tag-status.ep-status-ok   { -fx-text-fill: #2ecc71; }
-.ep-tag-status.ep-status-bad  { -fx-text-fill: #ff6b6b; }
+.ep-tag-status.ep-status-bad  { -fx-text-fill: -fx-danger; }
 .ep-tag-status.ep-status-wait { -fx-text-fill: #f39c12; }
 
 /* ColorPicker: лише кругла "крапля" кольору */
@@ -250,9 +250,9 @@
 /* ── Пошта ── */
 .ep-email-card {
     -fx-background-color: -fx-glass-item;
-    -fx-background-radius: 16;
+    -fx-background-radius: 12;
     -fx-border-color: rgba(128, 128, 128, 0.14);
-    -fx-border-radius: 16;
+    -fx-border-radius: 12;
     -fx-padding: 10 12;
 }
 .ep-email-chip {
@@ -269,9 +269,9 @@
 }
 .ep-small-btn {
     -fx-background-color: transparent;
-    -fx-background-radius: 100;
+    -fx-background-radius: 12;
     -fx-border-color: rgba(128, 128, 128, 0.35);
-    -fx-border-radius: 100;
+    -fx-border-radius: 12;
     -fx-text-fill: -fx-text-primary;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
@@ -288,17 +288,17 @@
     -fx-padding: 4 0 0 0;
 }
 .ep-primary-btn {
-    -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 25%));
-    -fx-background-radius: 100;
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 12;
     -fx-text-fill: white;
     -fx-font-size: 13.5px;
     -fx-font-weight: bold;
     -fx-padding: 10 24;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 16, 0, 0, 4);
+    -fx-effect: null;
 }
 .ep-primary-btn:hover {
-    -fx-background-color: linear-gradient(to right, derive(-fx-accent, 8%), derive(-fx-accent, 32%));
+    -fx-background-color: derive(-fx-accent, 10%);
 }
 .ep-primary-btn:pressed {
     -fx-background-color: -fx-accent;
@@ -306,7 +306,7 @@
 }
 .ep-ghost-btn {
     -fx-background-color: transparent;
-    -fx-background-radius: 100;
+    -fx-background-radius: 12;
     -fx-text-fill: -fx-text-secondary;
     -fx-font-size: 13.5px;
     -fx-font-weight: bold;
@@ -322,15 +322,15 @@
 .ep-decor-btn { -fx-padding: 5 12 5 9; }
 .ep-hint-pill {
     -fx-background-color: rgba(20, 18, 40, 0.86);
-    -fx-background-radius: 100;
-    -fx-border-color: rgba(162, 155, 254, 0.55);
-    -fx-border-radius: 100;
+    -fx-background-radius: 12;
+    -fx-border-color: -fx-accent-soft;
+    -fx-border-radius: 12;
     -fx-text-fill: white;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-padding: 7 14 7 10;
     -fx-graphic-text-gap: 7;
-    -fx-effect: dropshadow(gaussian, rgba(108, 92, 231, 0.45), 18, 0.1, 0, 4);
+    -fx-effect: null;
 }
 .ps-root { -fx-background-color: transparent; }
 .ps-name-row { -fx-padding: 2 0 2 0; }
@@ -346,7 +346,7 @@
 .ps-scroll .increment-button, .ps-scroll .decrement-button { -fx-padding: 0; -fx-shape: ""; }
 .ps-section {
     -fx-background-color: -fx-glass-item;
-    -fx-background-radius: 16;
+    -fx-background-radius: 12;
     -fx-padding: 10 12 12 12;
 }
 .ps-chip {
@@ -375,7 +375,7 @@
 .ps-mini-caption { -fx-text-fill: -fx-text-muted; -fx-font-size: 11px; -fx-font-weight: bold; }
 .ps-picker { -fx-pref-width: 34; -fx-pref-height: 30; }
 .ps-note { -fx-text-fill: -fx-text-muted; -fx-font-size: 11.5px; -fx-padding: 0 4; }
-.ps-error { -fx-text-fill: #ff6b6b; -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 0 4; }
+.ps-error { -fx-text-fill: -fx-danger; -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 0 4; }
 .ps-link-del { -fx-cursor: hand; }
 .ps-link-del .lu-icon { -fx-fill: -fx-text-muted; }
-.ps-link-del:hover .lu-icon { -fx-fill: #ff6b6b; }
+.ps-link-del:hover .lu-icon { -fx-fill: -fx-danger; }

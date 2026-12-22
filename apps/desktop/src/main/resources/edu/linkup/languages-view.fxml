@@ -11,26 +11,26 @@
 
 <!-- Мова: скляна картка, зверху живий перегляд, нижче список мов -->
 <StackPane fx:id="rootPane" styleClass="sec-root"
-           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css, @styles/settings_glass.css"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css, @styles/settings_glass.css, @styles/design.css, @styles/dialogs.css"
            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="edu.linkup.controller.LanguageController">
 
     <StackPane fx:id="card" maxWidth="500" prefWidth="500" minHeight="600" prefHeight="600" maxHeight="600" styleClass="sec-card">
-        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+        <GlassPane fx:id="glass" cornerRadius="26" />
 
         <VBox styleClass="sec-content">
             <!-- Шапка -->
             <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sec-header">
                 <StackPane styleClass="sec-header-chip">
                     <SVGPath scaleX="0.82" scaleY="0.82" styleClass="sec-header-icon"
-                             content="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z" />
+                             content="M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM20.25 12A8.21 8.21 0 0 1 19.94 14.25L16.33 14.25A14.76 14.76 0 0 0 16.33 9.75L19.94 9.75A8.21 8.21 0 0 1 20.25 12ZM9.56 15.75L14.44 15.75A10.79 10.79 0 0 1 12 19.97A10.81 10.81 0 0 1 9.56 15.75ZM9.2 14.25A13.2 13.2 0 0 1 9.2 9.75L14.81 9.75A13.2 13.2 0 0 1 14.81 14.25ZM3.75 12A8.21 8.21 0 0 1 4.06 9.75L7.67 9.75A14.76 14.76 0 0 0 7.67 14.25L4.06 14.25A8.21 8.21 0 0 1 3.75 12ZM14.44 8.25L9.56 8.25A10.79 10.79 0 0 1 12 4.03A10.81 10.81 0 0 1 14.44 8.25ZM19.34 8.25L16 8.25A12.68 12.68 0 0 0 13.91 3.98A8.28 8.28 0 0 1 19.35 8.25ZM10.09 3.98A12.68 12.68 0 0 0 8 8.25L4.65 8.25A8.28 8.28 0 0 1 10.09 3.98ZM4.65 15.75L8 15.75A12.68 12.68 0 0 0 10.09 20.02A8.28 8.28 0 0 1 4.65 15.75ZM13.91 20.02A12.68 12.68 0 0 0 16 15.75L19.35 15.75A8.28 8.28 0 0 1 13.91 20.02Z" />
                 </StackPane>
                 <VBox spacing="1" HBox.hgrow="ALWAYS">
                     <Label fx:id="lblTitle" styleClass="sec-title" text="Мова" />
                     <Label fx:id="lblSubtitle" styleClass="sec-subtitle" text="Мова інтерфейсу застосунку" />
                 </VBox>
                 <StackPane onMouseClicked="#onClose" styleClass="sec-close-btn">
-                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                    <SVGPath content="M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z"
                              scaleX="0.62" scaleY="0.62" styleClass="sec-close-icon" />
                 </StackPane>
             </HBox>

@@ -1,9 +1,10 @@
 .toast-glass-card {
-    -fx-background-color: rgba(32, 34, 37, 0.85);
-    -fx-background-radius: 20; /* 🔥 Збільшили заокруглення */
-    -fx-border-color: rgba(255, 255, 255, 0.15);
-    -fx-border-radius: 20;     /* 🔥 Збільшили заокруглення */
-    -fx-border-width: 1.5;
+    -fx-font-family: "Onest";
+    -fx-background-color: #1C1C24;
+    -fx-background-radius: 14;
+    -fx-border-color: #2A2A34;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
     -fx-background-insets: 0;  /* Допомагає прибрати гострі артефакти на кутах */
     -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.6), 25, 0, 0, 8);
     -fx-cursor: hand;
@@ -11,8 +12,8 @@
 
 /* Ефект при наведенні мишкою на сповіщення (трохи світлішає) */
 .toast-glass-card:hover {
-    -fx-background-color: rgba(47, 49, 54, 0.95);
-    -fx-border-color: rgba(255, 255, 255, 0.25);
+    -fx-background-color: #25252E;
+    -fx-border-color: #2A2A34;
     -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.8), 30, 0, 0, 10);
 }
 
@@ -21,7 +22,7 @@
     -fx-background-color: transparent;
     -fx-cursor: hand;
     -fx-padding: 5;
-    -fx-background-radius: 50%;
+    -fx-background-radius: 8;
 }
 
 .toast-close-btn:hover {
@@ -41,5 +42,5 @@
 
 .toast-message {
     -fx-font-size: 12px;
-    -fx-text-fill: #b9bbbe; /* Класичний світло-сірий колір для другорядного тексту */
+    -fx-text-fill: #9C9CAB; /* Класичний світло-сірий колір для другорядного тексту */
 }

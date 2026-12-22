@@ -10,25 +10,25 @@
 
 <!-- Сповіщення: скляна картка; зміни зберігаються одразу -->
 <StackPane fx:id="rootPane" styleClass="sec-root"
-           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css, @styles/settings_glass.css"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/security_settings.css, @styles/settings_glass.css, @styles/design.css, @styles/dialogs.css"
            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="edu.linkup.controller.NotificationSettingsController">
 
     <StackPane fx:id="card" maxWidth="500" prefWidth="500" minHeight="560" prefHeight="560" maxHeight="560" styleClass="sec-card">
-        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+        <GlassPane fx:id="glass" cornerRadius="26" />
 
         <VBox styleClass="sec-content">
             <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sec-header">
                 <StackPane styleClass="sec-header-chip">
                     <SVGPath scaleX="0.82" scaleY="0.82" styleClass="sec-header-icon"
-                             content="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+                             content="M20.79 16.49C20.27 15.6 19.5 13.06 19.5 9.75A7.5 7.5 0 1 0 4.5 9.75C4.5 13.06 3.73 15.6 3.21 16.49A1.5 1.5 0 0 0 4.5 18.75L8.33 18.75A3.75 3.75 0 0 0 15.67 18.75L19.5 18.75A1.5 1.5 0 0 0 20.79 16.49ZM12 20.25A2.25 2.25 0 0 1 9.88 18.75L14.12 18.75A2.25 2.25 0 0 1 12 20.25ZM4.5 17.25C5.22 16.01 6 13.13 6 9.75A6 6 0 1 1 18 9.75C18 13.13 18.78 16.01 19.5 17.25Z" />
                 </StackPane>
                 <VBox spacing="1" HBox.hgrow="ALWAYS">
                     <Label fx:id="lblTitle" styleClass="sec-title" text="Сповіщення" />
                     <Label fx:id="lblSubtitle" styleClass="sec-subtitle" text="Як LinkUp повідомляє про нове" />
                 </VBox>
                 <StackPane onMouseClicked="#onClose" styleClass="sec-close-btn">
-                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                    <SVGPath content="M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z"
                              scaleX="0.62" scaleY="0.62" styleClass="sec-close-icon" />
                 </StackPane>
             </HBox>

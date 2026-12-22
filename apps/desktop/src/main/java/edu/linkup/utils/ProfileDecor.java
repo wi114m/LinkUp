@@ -47,7 +47,7 @@ import java.util.Random;
  */
 public final class ProfileDecor {
 
-    public static final Color DEFAULT = Color.web("#6c5ce7");
+    public static final Color DEFAULT = Color.web(edu.linkup.utils.Design.ACCENT);
     private static final Random RND = new Random();
 
     private ProfileDecor() {}
@@ -68,14 +68,14 @@ public final class ProfileDecor {
         return url;
     }
 
-    /** Рухомий аватар: ImageView у колі (ImagePattern GIF не анімує). */
+    /** Рухомий аватар: ImageView у заокругленому квадраті (ImagePattern GIF не анімує). */
     public static ImageView animatedAvatar(Image img, double radius) {
         ImageView v = new ImageView(img);
         v.setFitWidth(radius * 2);
         v.setFitHeight(radius * 2);
         v.setPreserveRatio(false);
         v.setSmooth(true);
-        v.setClip(new Circle(radius, radius, radius));
+        v.setClip(new Squircle(radius, radius, radius));
         v.setMouseTransparent(true);
         return v;
     }
@@ -180,7 +180,7 @@ public final class ProfileDecor {
         List<Animation> anims = new ArrayList<>();
         switch (id) {
             case "glow" -> {
-                Circle c = ring(ring, c1, 3);
+                Squircle c = ring(ring, c1, 3);
                 DropShadow ds = new DropShadow(14, c1);
                 ds.setSpread(0.25);
                 c.setEffect(ds);
@@ -190,66 +190,50 @@ public final class ProfileDecor {
                         new KeyValue(ds.radiusProperty(), 24, edu.linkup.utils.Motion.EASE_IN_OUT)));
             }
             case "neon" -> {
-                Circle c = ring(ring, null, 3.2);
-                c.setStroke(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                        new Stop(0, c1), new Stop(0.5, c2), new Stop(1, c1.deriveColor(0, 1, 1.3, 1))));
+                Squircle c = ring(ring, null, 3.2);
                 c.setEffect(new DropShadow(12, c1));
-                Group spin = new Group(c);
-                g.getChildren().add(spin);
-                anims.add(spin(spin, 3600, 1));
+                g.getChildren().add(c);
+                anims.add(spinStroke(c, 3600, 1, c1, c2, c1.deriveColor(0, 1, 1.3, 1)));
             }
             case "rainbow" -> {
-                Group arcs = new Group();
-                int n = 24;
-                for (int i = 0; i < n; i++) {
-                    Arc a = new Arc(0, 0, ring, ring, i * (360.0 / n), 360.0 / n + 1.2);
-                    a.setType(ArcType.OPEN);
-                    a.setFill(null);
-                    a.setStroke(Color.hsb(i * (360.0 / n), 0.75, 1));
-                    a.setStrokeWidth(3.6);
-                    arcs.getChildren().add(a);
-                }
-                arcs.setEffect(new Glow(0.35));
-                g.getChildren().add(arcs);
-                anims.add(spin(arcs, 6000, 1));
+                Squircle c = ring(ring, null, 3.6);
+                c.setEffect(new Glow(0.35));
+                g.getChildren().add(c);
+                Color[] hues = new Color[7];
+                for (int i = 0; i < hues.length; i++) hues[i] = Color.hsb(i * 60, 0.75, 1);
+                anims.add(spinStroke(c, 6000, 1, hues));
             }
             case "aurora" -> {
-                Circle soft1 = ring(ring + 1, null, 6);
-                soft1.setStroke(new LinearGradient(0, 0, 1, 0, true, CycleMethod.NO_CYCLE,
-                        new Stop(0, c1), new Stop(0.5, Color.TRANSPARENT), new Stop(1, c2)));
+                Squircle soft1 = ring(ring + 1, null, 6);
                 soft1.setEffect(new GaussianBlur(7));
-                Circle soft2 = ring(ring + 1, null, 5);
-                soft2.setStroke(new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-                        new Stop(0, c2), new Stop(0.5, Color.TRANSPARENT), new Stop(1, c1)));
+                Squircle soft2 = ring(ring + 1, null, 5);
                 soft2.setEffect(new GaussianBlur(6));
                 soft2.setBlendMode(BlendMode.SCREEN);
-                Group a = new Group(soft1), b = new Group(soft2);
-                Circle crisp = ring(ring, c1.interpolate(c2, 0.5), 1.6);
+                Squircle crisp = ring(ring, c1.interpolate(c2, 0.5), 1.6);
                 crisp.setOpacity(0.85);
-                g.getChildren().addAll(a, b, crisp);
-                anims.add(spin(a, 7000, 1));
-                anims.add(spin(b, 5200, -1));
+                g.getChildren().addAll(soft1, soft2, crisp);
+                anims.add(spinStroke(soft1, 7000, 1, c1, Color.TRANSPARENT, c2));
+                anims.add(spinStroke(soft2, 5200, -1, c2, Color.TRANSPARENT, c1));
             }
             case "orbit" -> {
-                Circle track = ring(ring + 3, c1, 1.4);
+                Squircle track = ring(ring + 3, c1, 1.4);
                 track.setOpacity(0.55);
                 track.getStrokeDashArray().addAll(2.0, 5.0);
                 Group sats = new Group();
                 double[][] dots = {{0, 3.6}, {130, 2.6}, {235, 2.0}};
                 for (int i = 0; i < dots.length; i++) {
-                    double ang = Math.toRadians(dots[i][0]);
-                    Circle d = new Circle(Math.cos(ang) * (ring + 3), Math.sin(ang) * (ring + 3), dots[i][1], i % 2 == 0 ? c1 : c2);
+                    Circle d = new Circle(dots[i][1], i % 2 == 0 ? c1 : c2);
+                    anims.add(aroundSquare(d, ring + 3, dots[i][0], 8000));
                     d.setEffect(new DropShadow(6, i % 2 == 0 ? c1 : c2));
                     sats.getChildren().add(d);
                 }
                 g.getChildren().addAll(track, sats);
-                anims.add(spin(sats, 8000, 1));
             }
             case "pulse" -> {
-                Circle base = ring(ring, c1, 2.6);
+                Squircle base = ring(ring, c1, 2.6);
                 g.getChildren().add(base);
                 for (int i = 0; i < 2; i++) {
-                    Circle wave = ring(ring, c2, 2);
+                    Squircle wave = ring(ring, c2, 2);
                     wave.setOpacity(0);
                     g.getChildren().add(0, wave);
                     Timeline t = new Timeline(
@@ -278,8 +262,8 @@ public final class ProfileDecor {
         return box;
     }
 
-    private static Circle ring(double radius, Color stroke, double width) {
-        Circle c = new Circle(radius);
+    private static Squircle ring(double radius, Color stroke, double width) {
+        Squircle c = new Squircle(radius);
         c.setFill(null);
         c.setStroke(stroke);
         c.setStrokeWidth(width);
@@ -287,10 +271,31 @@ public final class ProfileDecor {
         return c;
     }
 
-    private static Timeline spin(Node n, double ms, int dir) {
-        Timeline t = new Timeline(
-                new KeyFrame(Duration.ZERO, new KeyValue(n.rotateProperty(), 0)),
-                new KeyFrame(Duration.millis(ms), new KeyValue(n.rotateProperty(), 360 * dir, Interpolator.LINEAR)));
+    /** Перелив біжить по рамці: крутиться градієнт, а сама рамка стоїть (квадрат крутити не можна). */
+    private static Timeline spinStroke(Squircle c, double ms, int dir, Color... colors) {
+        List<Stop> stops = new ArrayList<>();
+        for (int i = 0; i < colors.length; i++) stops.add(new Stop(i / (double) (colors.length - 1), colors[i]));
+        return turn(ms, dir, deg -> {
+            double x = Math.cos(Math.toRadians(deg)) / 2, y = Math.sin(Math.toRadians(deg)) / 2;
+            c.setStroke(new LinearGradient(0.5 - x, 0.5 - y, 0.5 + x, 0.5 + y, true, CycleMethod.NO_CYCLE, stops));
+        });
+    }
+
+    /** Крапка летить уздовж заокругленого квадрата зі стороною 2r. */
+    private static Timeline aroundSquare(Circle dot, double r, double startDeg, double ms) {
+        return turn(ms, 1, deg -> {
+            double a = Math.toRadians(startDeg + deg), cos = Math.cos(a), sin = Math.sin(a);
+            double k = r / Math.pow(Math.pow(Math.abs(cos), 5) + Math.pow(Math.abs(sin), 5), 0.2);
+            dot.setCenterX(cos * k);
+            dot.setCenterY(sin * k);
+        });
+    }
+
+    private static Timeline turn(double ms, int dir, java.util.function.DoubleConsumer onAngle) {
+        javafx.beans.property.DoubleProperty angle = new javafx.beans.property.SimpleDoubleProperty();
+        angle.addListener((o, a, b) -> onAngle.accept(b.doubleValue()));
+        onAngle.accept(0);
+        Timeline t = new Timeline(new KeyFrame(Duration.millis(ms), new KeyValue(angle, 360 * dir, Interpolator.LINEAR)));
         t.setCycleCount(Animation.INDEFINITE);
         return t;
     }

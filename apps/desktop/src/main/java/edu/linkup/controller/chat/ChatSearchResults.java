@@ -74,8 +74,8 @@ public final class ChatSearchResults {
     private static final int VOICE_MIN = 2;
     private static final int MAX_ROWS = 60;
     private static final double MAX_LIST = 380;
-    private static final String IC_MIC = "M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z";
-    private static final String IC_TEXT = "M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z";
+    private static final String IC_MIC = "M12 16.5A4.5 4.5 0 0 0 16.5 12L16.5 6A4.5 4.5 0 0 0 7.5 6L7.5 12A4.5 4.5 0 0 0 12 16.5ZM9 6A3 3 0 0 1 15 6L15 12A3 3 0 0 1 9 12ZM12.75 19.46L12.75 22.5A0.75 0.75 0 0 1 11.25 22.5L11.25 19.46A7.51 7.51 0 0 1 4.5 12A0.75 0.75 0 0 1 6 12A6 6 0 0 0 18 12A0.75 0.75 0 0 1 19.5 12A7.51 7.51 0 0 1 12.75 19.46Z";
+    private static final String IC_TEXT = "M20.25 4.5L3.75 4.5A1.5 1.5 0 0 0 2.25 6L2.25 21A1.49 1.49 0 0 0 3.12 22.36A1.51 1.51 0 0 0 3.75 22.5A1.49 1.49 0 0 0 4.71 22.15L4.72 22.14L7.78 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 6A1.5 1.5 0 0 0 20.25 4.5ZM3.75 21L3.75 21ZM20.25 18L7.5 18A0.75 0.75 0 0 0 7.01 18.18L3.75 21L3.75 6L20.25 6ZM8.25 10.5A0.75 0.75 0 0 1 9 9.75L15 9.75A0.75 0.75 0 0 1 15 11.25L9 11.25A0.75 0.75 0 0 1 8.25 10.5ZM8.25 13.5A0.75 0.75 0 0 1 9 12.75L15 12.75A0.75 0.75 0 1 1 15 14.25L9 14.25A0.75 0.75 0 0 1 8.25 13.5Z";
 
     private final StackPane layer;
     private final TextField field;

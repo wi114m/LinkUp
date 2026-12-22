@@ -54,10 +54,10 @@ public class StickerPanel extends VBox {
     }
 
     private static final String RECENT = "__recent";
-    private static final String ICON_CLOCK = "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z";
-    private static final String ICON_SEARCH = "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
-    private static final String ICON_PLUS = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z";
-    private static final String ICON_MORE = "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z";
+    private static final String ICON_CLOCK = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM18 12A0.75 0.75 0 0 1 17.25 12.75L12 12.75A0.75 0.75 0 0 1 11.25 12L11.25 6.75A0.75 0.75 0 0 1 12.75 6.75L12.75 11.25L17.25 11.25A0.75 0.75 0 0 1 18 12Z";
+    private static final String ICON_SEARCH = "M21.53 20.47L16.84 15.78A8.26 8.26 0 1 0 15.78 16.84L20.47 21.53A0.75 0.75 0 0 0 21.53 20.47ZM3.75 10.5A6.75 6.75 0 1 1 10.5 17.25A6.76 6.76 0 0 1 3.75 10.5Z";
+    private static final String ICON_PLUS = "M21 12A0.75 0.75 0 0 1 20.25 12.75L12.75 12.75L12.75 20.25A0.75 0.75 0 0 1 11.25 20.25L11.25 12.75L3.75 12.75A0.75 0.75 0 0 1 3.75 11.25L11.25 11.25L11.25 3.75A0.75 0.75 0 0 1 12.75 3.75L12.75 11.25L20.25 11.25A0.75 0.75 0 0 1 21 12Z";
+    private static final String ICON_MORE = "M12 13.5A1.5 1.5 0 1 1 13.5 12A1.5 1.5 0 0 1 12 13.5ZM13.5 5.62A1.5 1.5 0 1 0 12 7.12A1.5 1.5 0 0 0 13.5 5.62ZM13.5 18.38A1.5 1.5 0 1 0 12 19.88A1.5 1.5 0 0 0 13.5 18.38Z";
 
     private final Host host;
     private final HBox tabs = new HBox(4);

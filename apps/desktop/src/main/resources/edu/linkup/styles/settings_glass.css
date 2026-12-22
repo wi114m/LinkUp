@@ -13,7 +13,7 @@
 }
 .gs-switch.gs-on {
     -fx-background-color: -fx-accent;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 2);
+    -fx-effect: null;
 }
 .gs-switch-thumb {
     -fx-background-color: white;
@@ -80,21 +80,21 @@
     -fx-background-color: white;
     -fx-background-radius: 100;
     -fx-padding: 8;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 1);
+    -fx-effect: null;
 }
 .gs-slider:focused .thumb { -fx-background-color: white; }
 .gs-value { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -fx-accent; }
 
 /* ── GlassSlider ── */
 .glass-slider-track { -fx-background-color: rgba(128, 128, 128, 0.28); -fx-background-radius: 100; }
-.glass-slider-fill { -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 25%)); -fx-background-radius: 100; }
+.glass-slider-fill { -fx-background-color: -fx-accent; -fx-background-radius: 100; }
 .glass-slider-thumb {
     -fx-background-color: white;
     -fx-background-radius: 100;
     -fx-border-color: -fx-accent;
     -fx-border-width: 2;
     -fx-border-radius: 100;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 1);
+    -fx-effect: null;
 }
 
 /* ── Плитки шпалер ── */
@@ -134,7 +134,7 @@
 .gs-preview-out-text { -fx-text-fill: white; -fx-font-size: 11.5px; }
 .gs-preview-input {
     -fx-background-color: rgba(0, 0, 0, 0.28);
-    -fx-background-radius: 100;
+    -fx-background-radius: 12;
     -fx-padding: 0 14;
 }
 .gs-preview-input-text { -fx-text-fill: rgba(255, 255, 255, 0.6); -fx-font-size: 11px; }
@@ -173,7 +173,7 @@
 .gs-sound-chip.gs-selected {
     -fx-background-color: -fx-accent;
     -fx-text-fill: white;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 8, 0, 0, 2);
+    -fx-effect: null;
 }
 .gs-sound-icon { -fx-fill: -fx-text-muted; }
 .gs-sound-chip.gs-selected .gs-sound-icon { -fx-fill: white; }

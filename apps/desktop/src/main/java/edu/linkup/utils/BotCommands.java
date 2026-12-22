@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
  */
 public final class BotCommands {
 
-    public static final String ROBOT_SVG = "M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z";
+    public static final String ROBOT_SVG = "M18.75 4.5L12.75 4.5L12.75 1.5A0.75 0.75 0 0 0 11.25 1.5L11.25 4.5L5.25 4.5A3 3 0 0 0 2.25 7.5L2.25 18A3 3 0 0 0 5.25 21L18.75 21A3 3 0 0 0 21.75 18L21.75 7.5A3 3 0 0 0 18.75 4.5ZM20.25 18A1.5 1.5 0 0 1 18.75 19.5L5.25 19.5A1.5 1.5 0 0 1 3.75 18L3.75 7.5A1.5 1.5 0 0 1 5.25 6L18.75 6A1.5 1.5 0 0 1 20.25 7.5ZM15.38 12.75L8.62 12.75A2.62 2.62 0 0 0 8.62 18L15.38 18A2.62 2.62 0 0 0 15.38 12.75ZM13.12 14.25L13.12 16.5L10.88 16.5L10.88 14.25ZM7.5 15.38A1.12 1.12 0 0 1 8.62 14.25L9.38 14.25L9.38 16.5L8.62 16.5A1.12 1.12 0 0 1 7.5 15.38ZM15.38 16.5L14.62 16.5L14.62 14.25L15.38 14.25A1.12 1.12 0 0 1 15.38 16.5ZM6.75 10.12A1.12 1.12 0 1 1 7.88 11.25A1.12 1.12 0 0 1 6.75 10.12ZM15 10.12A1.12 1.12 0 1 1 16.12 11.25A1.12 1.12 0 0 1 15 10.12Z";
 
     public record Command(String command, String description) {}
 
@@ -259,13 +259,13 @@ public final class BotCommands {
 
         private void render(List<Entry> entries) {
             boolean dark = ThemeManager.getInstance().isDarkMode();
-            Color accent = ProfileDecor.parse(ThemeManager.getInstance().getCurrentAccent(), Color.web("#6c5ce7"));
-            cardBg.setStyle("-fx-background-color: " + (dark ? "rgba(26,28,46,0.97)" : "rgba(255,255,255,0.98)") + ";"
-                    + "-fx-background-radius: 16; -fx-border-radius: 16; -fx-border-width: 1;"
-                    + "-fx-border-color: " + (dark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)") + ";");
+            Color accent = ProfileDecor.parse(ThemeManager.getInstance().getCurrentAccent(), Color.web(edu.linkup.utils.Design.ACCENT));
+            cardBg.setStyle("-fx-background-color: " + Design.of(dark).panel() + ";"
+                    + "-fx-background-radius: 12; -fx-border-radius: 12; -fx-border-width: 1;"
+                    + "-fx-border-color: " + Design.of(dark).line() + ";");
             cardBg.setEffect(new DropShadow(24, Color.rgb(0, 0, 0, dark ? 0.45 : 0.18)));
             stylePopupScroll(popup, scroll, card);
-            String text = dark ? "#ffffff" : "#2d3436", muted = dark ? "#9aa3c0" : "#636e72";
+            String text = Design.of(dark).ink(), muted = Design.of(dark).secondary();
 
             shown.clear();
             shown.addAll(entries);

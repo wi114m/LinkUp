@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.model.User;
 import edu.linkup.utils.LanguageManager;
 import edu.linkup.utils.SupabaseService;
@@ -15,7 +16,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.ImagePattern;
-import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 
 import java.io.File;
@@ -27,7 +27,7 @@ import java.util.ResourceBundle;
 public class CreateGroupController implements Initializable {
 
     @FXML private StackPane rootPane;
-    @FXML private Circle avatarCircle;
+    @FXML private Squircle avatarCircle;
     @FXML private TextField groupNameField;
     @FXML private VBox usersContainer;
     @FXML private Button btnCreate;
@@ -109,7 +109,7 @@ public class CreateGroupController implements Initializable {
         CheckBox checkBox = new CheckBox();
         checkBox.setMouseTransparent(true);
 
-        Circle ava = new Circle(18);
+        Squircle ava = new Squircle(18);
         if (u.getAvatarUrl() != null && !u.getAvatarUrl().isEmpty()) {
             Image img = new Image(u.getAvatarUrl(), 36, 36, true, true, true);
             img.progressProperty().addListener((obs, oldVal, newVal) -> {
@@ -170,7 +170,7 @@ public class CreateGroupController implements Initializable {
     protected void onCreate() {
         String name = groupNameField.getText().trim();
         if (name.isEmpty()) {
-            groupNameField.setStyle("-fx-border-color: #ff7675; -fx-border-width: 1; -fx-border-radius: 8;");
+            groupNameField.setStyle("-fx-border-color: -fx-danger; -fx-border-width: 1; -fx-border-radius: 8;");
             new Thread(() -> {
                 try { Thread.sleep(1500); } catch (Exception e){}
                 Platform.runLater(() -> groupNameField.setStyle(""));

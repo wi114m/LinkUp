@@ -22,22 +22,22 @@
     -fx-text-inverted: #ffffff;
 
     -fx-divider-color: #dfe6e9;
-    -fx-shadow-color: rgba(108, 92, 231, 0.15);
+    -fx-shadow-color: -fx-accent-soft;
 
-    -fx-accent: #6c5ce7;
-    -fx-accent-light: #a29bfe;
-    -fx-accent-glow: rgba(108, 92, 231, 0.4);
+    -fx-accent: #7A5CFF;
+    -fx-accent-light: #7A5CFF;
+    -fx-accent-glow: rgba(122, 92, 255, 0.4);
 
-    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-family: "Onest";
 }
 
 /* Основна картка (Плаваюче скло) */
 .modal-glass-card {
     /* Робимо фон темнішим і майже непрозорим (0.95 замість 0.7) */
     -fx-background-color: rgba(35, 39, 42, 0.95);
-    -fx-background-radius: 20;
+    -fx-background-radius: 12;
     -fx-border-color: rgba(255, 255, 255, 0.12); /* Трохи виділяємо рамку */
-    -fx-border-radius: 20;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     /* Робимо тінь більш виразною, щоб "відірвати" картку від фону */
     -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.6), 40, 0, 0, 10);
@@ -55,14 +55,14 @@
 .modal-text-secondary {
     -fx-text-fill: -fx-text-secondary;
     -fx-font-size: 13px;
-    -fx-font-family: "Segoe UI";
+    -fx-font-family: "Onest";
 }
 
 /* --- ПОЛЯ ВВОДУ (CAPSULE STYLE) --- */
 .input-capsule {
     -fx-background-color: -fx-bg-secondary;
-    -fx-background-radius: 18;
-    -fx-border-radius: 18;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
     -fx-border-color: transparent;
     -fx-border-width: 1.5;
     -fx-padding: 8 15;
@@ -79,26 +79,26 @@
 
 /* Стан помилки */
 .input-error {
-    -fx-background-color: rgba(255, 118, 117, 0.1);
-    -fx-border-color: #ff7675;
+    -fx-background-color: -lu-danger-soft;
+    -fx-border-color: -fx-danger;
 }
 
 /* --- КНОПКИ --- */
 
 /* Основна кнопка (Confirm/Save) */
 .modal-btn-primary {
-    -fx-background-color: linear-gradient(to right, -fx-accent, -fx-accent-light);
+    -fx-background-color: -fx-accent;
     -fx-text-fill: -fx-text-inverted;
     -fx-font-weight: bold;
     -fx-font-size: 14px;
-    -fx-background-radius: 24;
+    -fx-background-radius: 12;
     -fx-cursor: hand;
     -fx-padding: 12 20;
-    -fx-effect: dropshadow(three-pass-box, -fx-accent-glow, 15, 0, 0, 4);
+    -fx-effect: null;
 }
 
 .modal-btn-primary:hover {
-    -fx-background-color: linear-gradient(to right, -fx-accent, -fx-accent);
+    -fx-background-color: -fx-accent;
     -fx-scale-x: 1.03;
     -fx-scale-y: 1.03;
 }
@@ -114,9 +114,9 @@
     -fx-text-fill: -fx-text-muted;
     -fx-font-weight: bold;
     -fx-cursor: hand;
-    -fx-background-radius: 24;
+    -fx-background-radius: 12;
     -fx-border-color: -fx-divider-color;
-    -fx-border-radius: 24;
+    -fx-border-radius: 12;
     -fx-border-width: 1.5;
 }
 
@@ -155,7 +155,7 @@
     -fx-background-radius: 50%;
     -fx-pref-width: 18px;
     -fx-pref-height: 18px;
-    -fx-effect: dropshadow(three-pass-box, -fx-accent-glow, 5, 0, 0, 1);
+    -fx-effect: null;
     -fx-cursor: hand;
     -fx-transition: all 0.2s;
 }
@@ -173,9 +173,9 @@
 /* --- Glassmorphism Modal Card --- */
 .modal-glass-card {
     -fx-background-color: rgba(44, 47, 51, 0.7); /* Напівпрозорий темний фон */
-    -fx-background-radius: 20;
+    -fx-background-radius: 12;
     -fx-border-color: rgba(255, 255, 255, 0.1); /* Тонка світла обводка */
-    -fx-border-radius: 20;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.4), 30, 0, 0, 15);
 }
@@ -217,7 +217,7 @@
 .toggle-btn-on, .toggle-btn-off {
     -fx-min-width: 60px;
     -fx-min-height: 28px;
-    -fx-background-radius: 20;
+    -fx-background-radius: 12;
     -fx-font-size: 10px;
     -fx-font-weight: bold;
     -fx-cursor: hand;
@@ -226,9 +226,9 @@
 
 /* Стан УВІМКНЕНО (Акцентний колір) */
 .toggle-btn-on {
-    -fx-background-color: -fx-accent; /* Твій вибраний колір (напр. #6c5ce7) */
+    -fx-background-color: -fx-accent; /* Твій вибраний колір (напр. -fx-accent) */
     -fx-text-fill: white;
-    -fx-effect: dropshadow(three-pass-box, rgba(108, 92, 231, 0.4), 10, 0, 0, 0);
+    -fx-effect: null;
 }
 
 /* Стан ВИМКНЕНО (Нейтральний сірий) */
@@ -265,7 +265,7 @@
 }
 
 .modal-btn-primary:hover {
-    -fx-effect: dropshadow(three-pass-box, rgba(108, 92, 231, 0.3), 15, 0, 0, 0);
+    -fx-effect: null;
     -fx-scale-x: 1.05;
     -fx-scale-y: 1.05;
 }
@@ -291,7 +291,7 @@
 /* Коли поле у фокусі - підсвічуємо акцентним кольором */
 .modern-text-field:focused, .modern-text-area:focused {
     -fx-border-color: -fx-accent;
-    -fx-effect: dropshadow(three-pass-box, -fx-accent-glow, 10, 0, 0, 0);
+    -fx-effect: null;
 }
 
 /* Специфічно для TextArea прибираємо смуги прокрутки, якщо вони не потрібні */
@@ -304,7 +304,7 @@
 
 /* Текст помилки */
 .error-label {
-    -fx-text-fill: #ff4757; /* Червоний колір для помилок */
+    -fx-text-fill: -fx-danger; /* Червоний колір для помилок */
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
@@ -352,7 +352,7 @@
 
 .modal-header-text {
     -fx-text-fill: -fx-text-primary;
-    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-family: "Onest";
     -fx-font-weight: bold;
     -fx-font-size: 18px;
 }
@@ -365,7 +365,7 @@
 /* Капсула для повзунка масштабу */
 .crop-slider-capsule {
     -fx-background-color: -fx-bg-secondary;
-    -fx-background-radius: 24;
+    -fx-background-radius: 12;
     -fx-padding: 8 18;
 }
 
@@ -392,7 +392,7 @@
     -fx-font-weight: bold;
     -fx-cursor: hand;
     -fx-padding: 10 0;
-    -fx-effect: dropshadow(gaussian, -fx-accent-glow, 10, 0, 0, 3);
+    -fx-effect: null;
 }
 .modal-btn-save:hover {
     -fx-background-color: -fx-accent-light;
@@ -429,8 +429,8 @@
 /* Красива підкладка під сітку кольорів */
 .color-palette-card {
     -fx-background-color: -fx-bg-secondary; /* Автоматично бере колір з поточної теми */
-    -fx-background-radius: 16;
-    -fx-border-radius: 16;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
     -fx-border-color: -fx-divider-color;
     -fx-border-width: 1.5px;
     -fx-padding: 10 5 10 5;
@@ -472,8 +472,8 @@
     -fx-border-color: -fx-divider-color;
     -fx-border-width: 1.5px;
 
-    -fx-background-radius: 16;
-    -fx-border-radius: 16;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
 
     /* Легка зовнішня тінь для об'єму */
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 10, 0, 0, 2);
@@ -497,7 +497,7 @@
 
 /* Колір заповнення треку (пройдений час відео) */
 .video-progress-slider .bar {
-    -fx-background-color: #6c5ce7; /* Твій фірмовий фіолетовий */
+    -fx-background-color: -fx-accent; /* Твій фірмовий фіолетовий */
     -fx-background-radius: 3px;
     -fx-pref-height: 5px;
 }
@@ -573,5 +573,5 @@
     -fx-text-fill: #e4e7eb;
     -fx-font-size: 13px;
     -fx-font-weight: 500;
-    -fx-font-family: 'Segoe UI', Helvetica, sans-serif;
+    -fx-font-family: "Onest";
 }

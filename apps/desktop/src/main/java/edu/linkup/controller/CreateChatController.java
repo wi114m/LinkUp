@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.model.ChatHead;
 import edu.linkup.model.User;
 import edu.linkup.utils.GlassPane;
@@ -45,9 +46,9 @@ public class CreateChatController {
 
     @FXML private HBox identityRow;
     @FXML private StackPane avatarBox;
-    @FXML private Circle avatarBg;
+    @FXML private Squircle avatarBg;
     @FXML private Label avatarInitials;
-    @FXML private Circle avatarImage;
+    @FXML private Squircle avatarImage;
     @FXML private StackPane avatarHover;
     @FXML private TextField nameField;
     @FXML private TextArea descField;
@@ -75,9 +76,9 @@ public class CreateChatController {
     @FXML private Button btnCancel;
     @FXML private Button btnCreate;
 
-    private static final String ICON_GROUP = "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z";
-    private static final String ICON_CHANNEL = "M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z";
-    private static final String ICON_ADD = "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z";
+    private static final String ICON_GROUP = "M10.99 14.8A5.62 5.62 0 1 0 4.76 14.8A8.98 8.98 0 0 0 0.33 18.34A0.75 0.75 0 1 0 1.59 19.16A7.5 7.5 0 0 1 14.16 19.16A0.75 0.75 0 0 0 15.42 18.34A8.98 8.98 0 0 0 10.99 14.8ZM3.75 10.12A4.12 4.12 0 1 1 7.88 14.25A4.13 4.13 0 0 1 3.75 10.12ZM23.45 19.38A0.75 0.75 0 0 1 22.41 19.16A7.48 7.48 0 0 0 16.12 15.75A0.75 0.75 0 0 1 16.12 14.25A4.12 4.12 0 1 0 14.59 6.29A0.75 0.75 0 1 1 14.04 4.9A5.62 5.62 0 0 1 19.24 14.8A8.98 8.98 0 0 1 23.67 18.34A0.75 0.75 0 0 1 23.45 19.38Z";
+    private static final String ICON_CHANNEL = "M23.25 11.25A4.5 4.5 0 0 0 18.75 6.75L15.02 6.75C14.75 6.73 9.99 6.4 5.46 2.6A1.5 1.5 0 0 0 3 3.75L3 18.75A1.5 1.5 0 0 0 5.46 19.9C9.01 16.93 12.68 16.08 14.25 15.84L14.25 18.81A1.5 1.5 0 0 0 14.92 20.06L15.95 20.75A1.5 1.5 0 0 0 18.23 19.88L19.34 15.72A4.51 4.51 0 0 0 23.25 11.25ZM4.5 18.74L4.5 3.75L4.5 3.75C8.51 7.12 12.62 7.97 14.25 8.18L14.25 14.32C12.62 14.53 8.52 15.38 4.5 18.74ZM16.78 19.49L16.78 19.5L15.75 18.82L15.75 15.75L17.77 15.75ZM18.75 14.25L15.75 14.25L15.75 8.25L18.75 8.25A3 3 0 1 1 18.75 14.25Z";
+    private static final String ICON_ADD = "M24 12.75A0.75 0.75 0 0 1 23.25 13.5L21.75 13.5L21.75 15A0.75 0.75 0 0 1 20.25 15L20.25 13.5L18.75 13.5A0.75 0.75 0 0 1 18.75 12L20.25 12L20.25 10.5A0.75 0.75 0 0 1 21.75 10.5L21.75 12L23.25 12A0.75 0.75 0 0 1 24 12.75ZM18.57 18.27A0.75 0.75 0 0 1 17.43 19.23C15.54 16.99 12.95 15.75 10.12 15.75S4.71 16.99 2.82 19.23A0.75 0.75 0 0 1 1.68 18.27C3.08 16.6 4.82 15.42 6.75 14.78A6.38 6.38 0 1 1 13.5 14.78C15.43 15.42 17.17 16.6 18.57 18.27ZM10.12 14.25A4.88 4.88 0 1 0 5.25 9.38A4.88 4.88 0 0 0 10.12 14.25Z";
 
     private static final Interpolator SPRING = edu.linkup.utils.Motion.SPRING;
 
@@ -123,25 +124,6 @@ public class CreateChatController {
         rootPane.setOnMouseClicked(e -> { if (e.getTarget() == rootPane && !busy) close(); });
         rootPane.setOnKeyPressed(e -> { if (e.getCode() == javafx.scene.input.KeyCode.ESCAPE && !busy) close(); });
         Platform.runLater(() -> (mode == Mode.ADD_MEMBERS ? searchField : nameField).requestFocus());
-    }
-
-    /** Розмитий знімок головного вікна під карткою. */
-    public void captureGlass(Node source) {
-        if (glass == null || source == null) return;
-        Platform.runLater(() -> captureNow(source));
-    }
-
-    /**
-     * Знімок робиться з картки у кінцевому положенні: на час знімка прибираємо масштаб/зсув
-     * вхідної анімації, інакше розмита картинка зміщується відносно скла.
-     */
-    private void captureNow(Node source) {
-        double sx = card.getScaleX(), sy = card.getScaleY(), ty = card.getTranslateY();
-        card.setScaleX(1); card.setScaleY(1); card.setTranslateY(0);
-        rootPane.applyCss();
-        rootPane.layout();
-        glass.capture(source, rootPane);
-        card.setScaleX(sx); card.setScaleY(sy); card.setTranslateY(ty);
     }
 
     private static String tr(String key, String fallback) {
@@ -256,7 +238,7 @@ public class CreateChatController {
         avatarInitials.setText(initials(name));
         Color base = colorFor(name.isEmpty() ? String.valueOf(mode) : name);
         avatarBg.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                new Stop(0, base.deriveColor(0, 0.75, 1.25, 1)), new Stop(1, base)));
+                new Stop(0, base), new Stop(1, base)));
     }
 
     static String initials(String name) {
@@ -269,9 +251,7 @@ public class CreateChatController {
 
     /** Стабільний колір для імені/ID (палітра у стилі акцентів застосунку). */
     public static Color colorFor(String key) {
-        String[] palette = {"#6c5ce7", "#0984e3", "#00b894", "#e17055", "#fd79a8", "#fdcb6e", "#00cec9", "#a29bfe"};
-        int h = Math.abs((key == null ? "" : key).hashCode());
-        return Color.web(palette[h % palette.length]);
+        return edu.linkup.utils.Design.avatarColor(key);
     }
 
     // ───────────────────────── публічний канал ─────────────────────────
@@ -427,7 +407,7 @@ public class CreateChatController {
         HBox.setHgrow(texts, Priority.ALWAYS);
 
         SVGPath tick = new SVGPath();
-        tick.setContent("M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z");
+        tick.setContent("M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z");
         tick.getStyleClass().add("cc-check-tick");
         tick.setScaleX(0.6);
         tick.setScaleY(0.6);
@@ -476,7 +456,7 @@ public class CreateChatController {
         Label name = new Label(first);
         name.getStyleClass().add("cc-chip-name");
         SVGPath x = new SVGPath();
-        x.setContent("M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z");
+        x.setContent("M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z");
         x.getStyleClass().add("cc-chip-x");
         x.setScaleX(0.45);
         x.setScaleY(0.45);
@@ -509,13 +489,13 @@ public class CreateChatController {
     }
 
     private StackPane avatarNode(User u, double r) {
-        Circle bg = new Circle(r);
+        Squircle bg = new Squircle(r);
         Color base = colorFor(u.getId());
         bg.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
-                new Stop(0, base.deriveColor(0, 0.75, 1.25, 1)), new Stop(1, base)));
+                new Stop(0, base), new Stop(1, base)));
         Label ini = new Label(initials(displayName(u)));
         ini.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: " + Math.round(r * 0.75) + "px;");
-        Circle img = new Circle(r);
+        Squircle img = new Squircle(r);
         img.setFill(Color.TRANSPARENT);
         if (u.getAvatarUrl() != null && !u.getAvatarUrl().isBlank()) {
             Image image = new Image(u.getAvatarUrl(), r * 4, r * 4, true, true, true);

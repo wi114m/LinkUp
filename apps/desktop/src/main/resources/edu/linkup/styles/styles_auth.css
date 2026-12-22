@@ -6,7 +6,7 @@
 /* ── Значення за замовчуванням (до того, як ThemeManager поставить клас теми) ── */
 .root, .auth-root {
     -fx-background-color: transparent;
-    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-family: "Onest";
     -fx-glass-item-border: rgba(255, 255, 255, 0.08);
     -fx-card-shadow: rgba(0, 0, 0, 0.35);
 }
@@ -66,7 +66,7 @@
 }
 .window-control-btn:hover { -fx-background-color: -fx-glass-item-hover; }
 .window-control-btn:hover .svg-path-secondary { -fx-fill: -fx-text-primary; }
-.window-close-btn:hover { -fx-background-color: #ff5f57; }
+.window-close-btn:hover { -fx-background-color: -fx-danger; }
 .window-close-btn:hover .svg-path-secondary { -fx-fill: white; }
 .svg-path-secondary { -fx-fill: -fx-text-secondary; }
 
@@ -113,7 +113,7 @@
 
 .auth-error {
     -fx-font-size: 12px;
-    -fx-text-fill: #ff6b6b;
+    -fx-text-fill: -fx-danger;
     -fx-padding: 0 0 0 16;
     -fx-max-width: Infinity;
 }
@@ -142,8 +142,8 @@
 }
 
 .auth-capsule.capsule-error {
-    -fx-border-color: #ff6b6b;
-    -fx-effect: dropshadow(gaussian, rgba(255, 107, 107, 0.35), 12, 0, 0, 0);
+    -fx-border-color: -fx-danger;
+    -fx-effect: dropshadow(gaussian, -lu-danger-soft, 12, 0, 0, 0);
 }
 
 .auth-capsule-locked {
@@ -298,7 +298,7 @@
 
 /* ── Хмарний пароль (2FA) ── */
 .tf-chip {
-    -fx-background-color: linear-gradient(to bottom right, #8e7cf8, #6c5ce7);
+    -fx-background-color: linear-gradient(to bottom right, -fx-accent, -fx-accent);
     -fx-background-radius: 22;
     -fx-min-width: 64; -fx-min-height: 64; -fx-max-width: 64; -fx-max-height: 64;
     -fx-effect: dropshadow(gaussian, -fx-accent-glow, 18, 0, 0, 6);
@@ -313,7 +313,7 @@
 }
 .tf-info {
     -fx-font-size: 12px;
-    -fx-text-fill: #00b894;
+    -fx-text-fill: -fx-ios-green;
     -fx-padding: 0 0 0 16;
 }
 

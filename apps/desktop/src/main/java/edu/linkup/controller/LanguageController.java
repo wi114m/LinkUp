@@ -29,7 +29,7 @@ import static edu.linkup.utils.GlassModal.tr;
 /** Мова інтерфейсу: скляна картка зі списком мов і живим перекладом прев'ю. */
 public class LanguageController {
 
-    private static final String IC_CHECK = "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+    private static final String IC_CHECK = "M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z";
 
     /** code, назва рідною, назва-підпис, смуги прапора (h — горизонтальні, v — вертикальні). */
     private record Lang(String code, String nativeName, String region, char dir, String... stripes) { }
@@ -72,10 +72,6 @@ public class LanguageController {
         GlassModal.playEntry(card);
         GlassModal.cascade(pageList.getChildren(), 120);
         GlassModal.cascade(rows, 220);
-    }
-
-    public void captureGlass(Node source) {
-        GlassModal.capture(glass, card, rootPane, source);
     }
 
     // ───────────────────────── список мов ─────────────────────────

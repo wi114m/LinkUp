@@ -123,7 +123,7 @@
     -fx-background-radius: 50;
 }
 .icon-button-danger:hover {
-    -fx-background-color: rgba(255, 107, 107, 0.15);
+    -fx-background-color: -lu-danger-soft;
 }
 
 /* --- СКРОЛБАР (Мінімалізм) --- */

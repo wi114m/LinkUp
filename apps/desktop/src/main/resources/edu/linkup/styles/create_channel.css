@@ -127,7 +127,7 @@
    5. ВАЛІДАЦІЯ ТА ПОМИЛКИ
    ========================================================================== */
 .error-label {
-    -fx-text-fill: #ff4757;
+    -fx-text-fill: -fx-danger;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-padding: 3 0 0 5;

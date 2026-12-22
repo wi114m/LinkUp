@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.utils.LanguageManager;
 import edu.linkup.utils.ThemeManager;
 import javafx.animation.FadeTransition;
@@ -16,7 +17,6 @@ import javafx.scene.image.Image;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.ImagePattern;
-import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
 
@@ -33,7 +33,7 @@ public class CreateChannelController {
     @FXML private Button btnCreate, btnCancel;
 
     // 🔥 Нові елементи для аватарки
-    @FXML private Circle avatarCircle;
+    @FXML private Squircle avatarCircle;
     @FXML private Label lblAvatarIcon, lblAvatarHint;
     private File selectedAvatarFile = null;
 

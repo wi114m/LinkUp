@@ -1,5 +1,6 @@
 package edu.linkup.controller.chat;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.utils.Motion;
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
@@ -16,7 +17,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
-import javafx.scene.shape.Circle;
 import javafx.scene.text.TextAlignment;
 
 import java.util.List;
@@ -146,7 +146,7 @@ public final class EmptyChatView {
 
     private static Node avatar(Model m) {
         if (m.avatar() != null && m.kind() != Kind.NOTES) {
-            Circle c = new Circle(AVATAR_RADIUS, m.avatar());
+            Squircle c = new Squircle(AVATAR_RADIUS, m.avatar());
             c.getStyleClass().add("empty-chat-avatar");
             return c;
         }

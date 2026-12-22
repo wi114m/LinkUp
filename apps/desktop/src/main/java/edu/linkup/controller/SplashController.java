@@ -154,7 +154,7 @@ public class SplashController implements Initializable {
     private void buildBlobs() {
         blobPane.getChildren().clear();
         Color accent;
-        try { accent = Color.web(ThemeManager.getInstance().getCurrentAccent()); } catch (Exception e) { accent = Color.web("#6c5ce7"); }
+        try { accent = Color.web(ThemeManager.getInstance().getCurrentAccent()); } catch (Exception e) { accent = Color.web(edu.linkup.utils.Design.ACCENT); }
         Color secondary = accent.deriveColor(20, 1.0, 1.0, 1.0);
         double w = window.getWidth() > 0 ? window.getWidth() : 800;
         double h = window.getHeight() > 0 ? window.getHeight() : 600;

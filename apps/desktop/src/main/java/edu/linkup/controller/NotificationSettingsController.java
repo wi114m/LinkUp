@@ -28,10 +28,10 @@ import static edu.linkup.utils.GlassModal.tr;
  */
 public class NotificationSettingsController {
 
-    private static final String IC_DESKTOP = "M20 3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h6v2H8v2h8v-2h-2v-2h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 13H4V5h16v11z";
-    private static final String IC_MAIL = "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z";
-    private static final String IC_SOUND = "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z";
-    private static final String IC_NOTE = "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z";
+    private static final String IC_DESKTOP = "M21.75 15.75L21 15.75L21 6.75A2.25 2.25 0 0 0 18.75 4.5L5.25 4.5A2.25 2.25 0 0 0 3 6.75L3 15.75L2.25 15.75A0.75 0.75 0 0 0 1.5 16.5L1.5 18A2.25 2.25 0 0 0 3.75 20.25L20.25 20.25A2.25 2.25 0 0 0 22.5 18L22.5 16.5A0.75 0.75 0 0 0 21.75 15.75ZM4.5 6.75A0.75 0.75 0 0 1 5.25 6L18.75 6A0.75 0.75 0 0 1 19.5 6.75L19.5 15.75L4.5 15.75ZM21 18A0.75 0.75 0 0 1 20.25 18.75L3.75 18.75A0.75 0.75 0 0 1 3 18L3 17.25L21 17.25ZM14.25 8.25A0.75 0.75 0 0 1 13.5 9L10.5 9A0.75 0.75 0 0 1 10.5 7.5L13.5 7.5A0.75 0.75 0 0 1 14.25 8.25Z";
+    private static final String IC_MAIL = "M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z";
+    private static final String IC_SOUND = "M14.58 2.33A0.75 0.75 0 0 0 13.79 2.41L7.24 7.5L3 7.5A1.5 1.5 0 0 0 1.5 9L1.5 15A1.5 1.5 0 0 0 3 16.5L7.24 16.5L13.79 21.59A0.75 0.75 0 0 0 15 21L15 3A0.75 0.75 0 0 0 14.58 2.33ZM3 9L6.75 9L6.75 15L3 15ZM13.5 19.47L8.25 15.38L8.25 8.62L13.5 4.53ZM18.56 9.52A3.75 3.75 0 0 1 18.56 14.48A0.75 0.75 0 0 1 17.44 13.49A2.25 2.25 0 0 0 17.44 10.51A0.75 0.75 0 0 1 18.56 9.52ZM23.25 12A7.49 7.49 0 0 1 21.34 17A0.75 0.75 0 0 1 20.22 16A6 6 0 0 0 20.22 8A0.75 0.75 0 1 1 21.34 7A7.48 7.48 0 0 1 23.25 12Z";
+    private static final String IC_NOTE = "M19.96 1.66A0.75 0.75 0 0 0 19.32 1.52L7.32 4.52A0.75 0.75 0 0 0 6.75 5.25L6.75 15.57A3.38 3.38 0 1 0 8.25 18.38L8.25 10.34L18.75 7.71L18.75 12.57A3.38 3.38 0 1 0 20.25 15.38L20.25 2.25A0.75 0.75 0 0 0 19.96 1.66ZM4.88 20.25A1.88 1.88 0 1 1 6.75 18.38A1.88 1.88 0 0 1 4.88 20.25ZM8.25 8.79L8.25 5.84L18.75 3.21L18.75 6.16ZM16.88 17.25A1.88 1.88 0 1 1 18.75 15.38A1.88 1.88 0 0 1 16.88 17.25Z";
     private static final String DEFAULT_SOUND = "LinkUp Sound 1";
     private static final int SOUND_COUNT = 9;
 
@@ -80,10 +80,6 @@ public class NotificationSettingsController {
 
         GlassModal.playEntry(card);
         GlassModal.cascade(pageList.getChildren(), 120);
-    }
-
-    public void captureGlass(Node source) {
-        GlassModal.capture(glass, card, rootPane, source);
     }
 
     // ───────────────────────── побудова ─────────────────────────

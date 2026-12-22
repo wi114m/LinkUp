@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import edu.linkup.utils.Squircle?>
 <?import edu.linkup.utils.GlassPane?>
 <?import edu.linkup.utils.LinkUpEmblem?>
 <?import javafx.geometry.Insets?>
@@ -20,7 +21,7 @@
 <?import javafx.scene.Group?>
 
 <AnchorPane fx:id="rootPane" prefHeight="600.0" prefWidth="800.0" styleClass="auth-root"
-            stylesheets="@styles/theme.css, @styles/styles_auth.css"
+            stylesheets="@styles/theme.css, @styles/styles_auth.css, @styles/design.css, @styles/dialogs.css"
             xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="edu.linkup.controller.AuthController">
 
@@ -29,16 +30,14 @@
 
         <!-- Фон як у головному вікні: градієнт + дудли (WallpaperBuilder) -->
         <Pane fx:id="bgImage" styleClass="auth-background" />
-        <!-- М'які кольорові плями акцентного кольору (анімація) -->
-        <Pane fx:id="dynamicBgPane" mouseTransparent="true" opacity="0.55" />
 
         <VBox>
             <!-- Шапка вікна (як у мейні) -->
             <HBox fx:id="customTitleBar" alignment="CENTER_LEFT" spacing="10" styleClass="auth-title-bar">
                 <StackPane>
-                    <SVGPath content="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"
+                    <SVGPath content="M12 2.25A9.75 9.75 0 0 0 3.39 16.58L2.33 19.77A1.5 1.5 0 0 0 4.23 21.67L7.42 20.61A9.75 9.75 0 1 0 12 2.25ZM12 20.25A8.24 8.24 0 0 1 7.87 19.14A0.75 0.75 0 0 0 7.26 19.08L3.75 20.25L4.92 16.74A0.75 0.75 0 0 0 4.86 16.13A8.25 8.25 0 1 1 12 20.25Z"
                              styleClass="title-logo-shadow" scaleX="0.9" scaleY="0.9" layoutY="2" />
-                    <SVGPath content="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"
+                    <SVGPath content="M12 2.25A9.75 9.75 0 0 0 3.39 16.58L2.33 19.77A1.5 1.5 0 0 0 4.23 21.67L7.42 20.61A9.75 9.75 0 1 0 12 2.25ZM12 20.25A8.24 8.24 0 0 1 7.87 19.14A0.75 0.75 0 0 0 7.26 19.08L3.75 20.25L4.92 16.74A0.75 0.75 0 0 0 4.86 16.13A8.25 8.25 0 1 1 12 20.25Z"
                              styleClass="title-logo" scaleX="0.8" scaleY="0.8" />
                     <Circle radius="2" fill="white" translateX="1" translateY="-2" />
                 </StackPane>
@@ -48,12 +47,12 @@
 
                 <Button fx:id="btnWindowMin" onAction="#minimizeApp" styleClass="window-control-btn">
                     <graphic>
-                        <SVGPath content="M19 13H5v-2h14v2z" scaleX="0.8" scaleY="0.8" styleClass="svg-path-secondary" />
+                        <SVGPath content="M21 12A0.75 0.75 0 0 1 20.25 12.75L3.75 12.75A0.75 0.75 0 0 1 3.75 11.25L20.25 11.25A0.75 0.75 0 0 1 21 12Z" scaleX="0.8" scaleY="0.8" styleClass="svg-path-secondary" />
                     </graphic>
                 </Button>
                 <Button fx:id="btnWindowClose" onAction="#closeApp" styleClass="window-control-btn, window-close-btn">
                     <graphic>
-                        <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                        <SVGPath content="M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z"
                                  scaleX="0.9" scaleY="0.9" styleClass="svg-path-secondary" />
                     </graphic>
                 </Button>
@@ -64,19 +63,19 @@
 
                     <!-- ═══ ФОРМА 1: ВХІД (EMAIL) ═══ -->
                     <StackPane fx:id="loginForm" styleClass="glass-card">
-                        <GlassPane fx:id="loginGlass" cornerRadius="24" blurRadius="30" />
+                        <GlassPane fx:id="loginGlass" cornerRadius="24" />
                         <VBox alignment="CENTER" spacing="12.0" styleClass="glass-card-content">
-                            <padding><Insets bottom="30" left="34" right="34" top="22" /></padding>
+                            <padding><Insets bottom="20" left="34" right="34" top="18" /></padding>
 
                             <!-- Живий логотип: бульбашка + орбіта + супутник (реагує на введення) -->
-                            <LinkUpEmblem fx:id="logoEmblem" size="128" />
+                            <LinkUpEmblem fx:id="logoEmblem" size="96" />
                             <Label fx:id="logoLabel" styleClass="auth-logo" text="LinkUp" />
                             <Label fx:id="lblLoginSubtitle" styleClass="auth-subtitle" text="Увійдіть за допомогою пошти" textAlignment="CENTER" wrapText="true" />
 
-                            <Region minHeight="6" />
+                            <Region minHeight="2" />
 
                             <HBox fx:id="loginEmailCapsule" alignment="CENTER_LEFT" spacing="10" styleClass="auth-capsule">
-                                <SVGPath content="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"
+                                <SVGPath content="M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z"
                                          styleClass="capsule-icon" scaleX="0.8" scaleY="0.8" />
                                 <TextField fx:id="loginUsername" promptText="Email Address" styleClass="auth-field" HBox.hgrow="ALWAYS" />
                             </HBox>
@@ -114,30 +113,30 @@
 
                     <!-- ═══ ФОРМА 2: РЕЄСТРАЦІЯ ═══ -->
                     <StackPane fx:id="registerForm" styleClass="glass-card" visible="false">
-                        <GlassPane fx:id="registerGlass" cornerRadius="24" blurRadius="30" />
+                        <GlassPane fx:id="registerGlass" cornerRadius="24" />
                         <VBox alignment="CENTER" spacing="12.0" styleClass="glass-card-content">
                             <padding><Insets bottom="28" left="30" right="30" top="28" /></padding>
 
                             <Label fx:id="lblRegisterTitle" styleClass="auth-title" text="Create Account" />
 
                             <StackPane styleClass="avatar-holder">
-                                <Circle radius="47.0" styleClass="avatar-ring" />
-                                <Circle fx:id="avatarCircle" radius="44.0" styleClass="avatar-fill" />
+                                <Squircle radius="47.0" styleClass="avatar-ring" />
+                                <Squircle fx:id="avatarCircle" radius="44.0" styleClass="avatar-fill" />
                             </StackPane>
                             <Button fx:id="btnAvatar" onAction="#onChooseAvatar" styleClass="auth-ghost-btn" text="Upload Photo" />
 
                             <HBox alignment="CENTER_LEFT" spacing="10" styleClass="auth-capsule">
-                                <SVGPath content="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                                <SVGPath content="M21.65 19.88C20.22 17.41 18.02 15.64 15.45 14.8A6.75 6.75 0 1 0 8.55 14.8C5.98 15.64 3.78 17.41 2.35 19.88A0.75 0.75 0 1 0 3.65 20.62C5.42 17.57 8.54 15.75 12 15.75S18.58 17.57 20.35 20.62A0.75 0.75 0 1 0 21.65 19.88ZM6.75 9A5.25 5.25 0 1 1 12 14.25A5.26 5.26 0 0 1 6.75 9Z"
                                          styleClass="capsule-icon" scaleX="0.8" scaleY="0.8" />
                                 <TextField fx:id="regName" promptText="First Name" styleClass="auth-field" HBox.hgrow="ALWAYS" />
                             </HBox>
                             <HBox alignment="CENTER_LEFT" spacing="10" styleClass="auth-capsule">
-                                <SVGPath content="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                                <SVGPath content="M21.65 19.88C20.22 17.41 18.02 15.64 15.45 14.8A6.75 6.75 0 1 0 8.55 14.8C5.98 15.64 3.78 17.41 2.35 19.88A0.75 0.75 0 1 0 3.65 20.62C5.42 17.57 8.54 15.75 12 15.75S18.58 17.57 20.35 20.62A0.75 0.75 0 1 0 21.65 19.88ZM6.75 9A5.25 5.25 0 1 1 12 14.25A5.26 5.26 0 0 1 6.75 9Z"
                                          styleClass="capsule-icon" scaleX="0.8" scaleY="0.8" opacity="0.6" />
                                 <TextField fx:id="regSurname" promptText="Last Name" styleClass="auth-field" HBox.hgrow="ALWAYS" />
                             </HBox>
                             <HBox alignment="CENTER_LEFT" spacing="10" styleClass="auth-capsule, auth-capsule-locked">
-                                <SVGPath content="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"
+                                <SVGPath content="M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z"
                                          styleClass="capsule-icon" scaleX="0.8" scaleY="0.8" />
                                 <TextField fx:id="regEmail" promptText="Email Address" styleClass="auth-field" HBox.hgrow="ALWAYS" />
                             </HBox>
@@ -149,12 +148,12 @@
 
                     <!-- ═══ ФОРМА 2.5: ХМАРНИЙ ПАРОЛЬ (другий крок входу) ═══ -->
                     <StackPane fx:id="twoFactorForm" styleClass="glass-card" visible="false">
-                        <GlassPane fx:id="twoFactorGlass" cornerRadius="24" blurRadius="30" />
+                        <GlassPane fx:id="twoFactorGlass" cornerRadius="24" />
                         <VBox alignment="CENTER" spacing="12.0" styleClass="glass-card-content">
                             <padding><Insets bottom="28" left="34" right="34" top="30" /></padding>
 
                             <StackPane styleClass="tf-chip">
-                                <SVGPath content="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" scaleX="1.15" scaleY="1.15" styleClass="tf-chip-icon" />
+                                <SVGPath content="M20.3 3.7A7.5 7.5 0 0 0 7.87 11.32L2.69 16.5A1.49 1.49 0 0 0 2.25 17.56L2.25 20.25A1.5 1.5 0 0 0 3.75 21.75L6.75 21.75A0.75 0.75 0 0 0 7.5 21L7.5 19.5L9 19.5A0.75 0.75 0 0 0 9.75 18.75L9.75 17.25L11.25 17.25A0.75 0.75 0 0 0 11.78 17.03L12.68 16.13A7.47 7.47 0 0 0 15 16.5L15.01 16.5A7.5 7.5 0 0 0 20.3 3.7ZM21 9.2C20.9 12.39 18.21 15 15.01 15L15 15A5.97 5.97 0 0 1 12.78 14.58A0.75 0.75 0 0 0 11.95 14.73L10.94 15.75L9 15.75A0.75 0.75 0 0 0 8.25 16.5L8.25 18L6.75 18A0.75 0.75 0 0 0 6 18.75L6 20.25L3.75 20.25L3.75 17.56L9.27 12.05A0.75 0.75 0 0 0 9.42 11.22A5.97 5.97 0 0 1 9 8.99C9 5.79 11.61 3.11 14.8 3A6 6 0 0 1 21 9.2ZM18 7.12A1.12 1.12 0 1 1 16.88 6A1.12 1.12 0 0 1 18 7.12Z" scaleX="1.15" scaleY="1.15" styleClass="tf-chip-icon" />
                             </StackPane>
                             <Label fx:id="lblTwoFactorTitle" styleClass="auth-title" text="Хмарний пароль" />
                             <Label fx:id="lblTwoFactorSubtitle" styleClass="auth-subtitle" textAlignment="CENTER" wrapText="true"
@@ -164,7 +163,7 @@
                             <Region minHeight="4" />
 
                             <HBox fx:id="twoFactorCapsule" alignment="CENTER_LEFT" spacing="10" styleClass="auth-capsule">
-                                <SVGPath content="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" styleClass="capsule-icon" scaleX="0.8" scaleY="0.8" />
+                                <SVGPath content="M20.3 3.7A7.5 7.5 0 0 0 7.87 11.32L2.69 16.5A1.49 1.49 0 0 0 2.25 17.56L2.25 20.25A1.5 1.5 0 0 0 3.75 21.75L6.75 21.75A0.75 0.75 0 0 0 7.5 21L7.5 19.5L9 19.5A0.75 0.75 0 0 0 9.75 18.75L9.75 17.25L11.25 17.25A0.75 0.75 0 0 0 11.78 17.03L12.68 16.13A7.47 7.47 0 0 0 15 16.5L15.01 16.5A7.5 7.5 0 0 0 20.3 3.7ZM21 9.2C20.9 12.39 18.21 15 15.01 15L15 15A5.97 5.97 0 0 1 12.78 14.58A0.75 0.75 0 0 0 11.95 14.73L10.94 15.75L9 15.75A0.75 0.75 0 0 0 8.25 16.5L8.25 18L6.75 18A0.75 0.75 0 0 0 6 18.75L6 20.25L3.75 20.25L3.75 17.56L9.27 12.05A0.75 0.75 0 0 0 9.42 11.22A5.97 5.97 0 0 1 9 8.99C9 5.79 11.61 3.11 14.8 3A6 6 0 0 1 21 9.2ZM18 7.12A1.12 1.12 0 1 1 16.88 6A1.12 1.12 0 0 1 18 7.12Z" styleClass="capsule-icon" scaleX="0.8" scaleY="0.8" />
                                 <PasswordField fx:id="twoFactorField" promptText="Пароль" styleClass="auth-field" HBox.hgrow="ALWAYS" />
                             </HBox>
                             <Label fx:id="twoFactorError" managed="false" styleClass="auth-error" visible="false" wrapText="true" />
@@ -177,7 +176,7 @@
 
                     <!-- ═══ ФОРМА 3: QR ═══ -->
                     <StackPane fx:id="qrForm" styleClass="glass-card" visible="false">
-                        <GlassPane fx:id="qrGlass" cornerRadius="24" blurRadius="30" />
+                        <GlassPane fx:id="qrGlass" cornerRadius="24" />
                         <VBox alignment="CENTER" spacing="14.0" styleClass="glass-card-content">
                             <padding><Insets bottom="34" left="34" right="34" top="34" /></padding>
                             <Label fx:id="lblQrTitle" styleClass="auth-title" text="Вхід за QR-кодом" />

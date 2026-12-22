@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import edu.linkup.utils.Squircle?>
 <?import edu.linkup.utils.GlassPane?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -19,13 +20,13 @@
 
 <!-- Редагування профілю: скляна картка в стилі головного вікна -->
 <StackPane fx:id="rootPane" styleClass="ep-root"
-           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/styles_ed_prof.css"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/styles_ed_prof.css, @styles/design.css, @styles/dialogs.css"
            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="edu.linkup.controller.EditProfileController">
 
     <StackPane fx:id="editCard" maxWidth="480" prefWidth="480" maxHeight="-Infinity" styleClass="ep-card">
 
-        <GlassPane fx:id="editGlass" cornerRadius="26" blurRadius="34" />
+        <GlassPane fx:id="editGlass" cornerRadius="26" />
 
         <VBox fx:id="modalContent" alignment="TOP_CENTER" spacing="0" styleClass="ep-content">
 
@@ -39,7 +40,7 @@
 
                     <Button fx:id="btnChangeBanner" onAction="#onChangeBanner" styleClass="ep-banner-btn" text="Change Banner" graphicTextGap="6" StackPane.alignment="TOP_RIGHT">
                         <graphic>
-                            <SVGPath content="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"
+                            <SVGPath content="M19.5 5.25L16.9 5.25L15.62 3.33A0.75 0.75 0 0 0 15 3L9 3A0.75 0.75 0 0 0 8.38 3.33L7.1 5.25L4.5 5.25A2.25 2.25 0 0 0 2.25 7.5L2.25 18A2.25 2.25 0 0 0 4.5 20.25L19.5 20.25A2.25 2.25 0 0 0 21.75 18L21.75 7.5A2.25 2.25 0 0 0 19.5 5.25ZM20.25 18A0.75 0.75 0 0 1 19.5 18.75L4.5 18.75A0.75 0.75 0 0 1 3.75 18L3.75 7.5A0.75 0.75 0 0 1 4.5 6.75L7.5 6.75A0.75 0.75 0 0 0 8.12 6.42L9.4 4.5L14.6 4.5L15.88 6.42A0.75 0.75 0 0 0 16.5 6.75L19.5 6.75A0.75 0.75 0 0 1 20.25 7.5ZM12 8.25A4.12 4.12 0 1 0 16.12 12.38A4.13 4.13 0 0 0 12 8.25ZM12 15A2.62 2.62 0 1 1 14.62 12.38A2.62 2.62 0 0 1 12 15Z"
                                      scaleX="0.6" scaleY="0.6" styleClass="ep-banner-btn-icon" />
                         </graphic>
                         <StackPane.margin><Insets right="14" top="14" /></StackPane.margin>
@@ -48,24 +49,24 @@
 
                 <!-- Аватар з кільцем кольору аури -->
                 <StackPane fx:id="avatarHolder" maxWidth="100" maxHeight="100" StackPane.alignment="BOTTOM_CENTER">
-                    <Circle fx:id="avatarRing" radius="49" styleClass="ep-avatar-ring" />
-                    <Circle radius="45" styleClass="ep-avatar-bg" />
+                    <Squircle fx:id="avatarRing" radius="49" styleClass="ep-avatar-ring" />
+                    <Squircle radius="45" styleClass="ep-avatar-bg" />
                     <StackPane maxWidth="88" maxHeight="88">
                         <clip>
-                            <Circle radius="44" centerX="44" centerY="44" />
+                            <Squircle radius="44" centerX="44" centerY="44" />
                         </clip>
                         <ImageView fx:id="avatarView" fitHeight="88" fitWidth="88" preserveRatio="false" />
                     </StackPane>
 
                     <StackPane fx:id="avatarOverlay" onMouseClicked="#onChangeAvatar" onMouseEntered="#showUploadIcon" onMouseExited="#hideUploadIcon"
                                opacity="0.0" maxWidth="88" maxHeight="88" styleClass="ep-avatar-overlay">
-                        <SVGPath content="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"
+                        <SVGPath content="M19.5 5.25L16.9 5.25L15.62 3.33A0.75 0.75 0 0 0 15 3L9 3A0.75 0.75 0 0 0 8.38 3.33L7.1 5.25L4.5 5.25A2.25 2.25 0 0 0 2.25 7.5L2.25 18A2.25 2.25 0 0 0 4.5 20.25L19.5 20.25A2.25 2.25 0 0 0 21.75 18L21.75 7.5A2.25 2.25 0 0 0 19.5 5.25ZM20.25 18A0.75 0.75 0 0 1 19.5 18.75L4.5 18.75A0.75 0.75 0 0 1 3.75 18L3.75 7.5A0.75 0.75 0 0 1 4.5 6.75L7.5 6.75A0.75 0.75 0 0 0 8.12 6.42L9.4 4.5L14.6 4.5L15.88 6.42A0.75 0.75 0 0 0 16.5 6.75L19.5 6.75A0.75 0.75 0 0 1 20.25 7.5ZM12 8.25A4.12 4.12 0 1 0 16.12 12.38A4.13 4.13 0 0 0 12 8.25ZM12 15A2.62 2.62 0 1 1 14.62 12.38A2.62 2.62 0 0 1 12 15Z"
                                  fill="WHITE" scaleX="1.05" scaleY="1.05" />
                     </StackPane>
 
                     <!-- Маленька кнопка-олівець -->
                     <StackPane onMouseClicked="#onChangeAvatar" styleClass="ep-avatar-edit" maxWidth="28" maxHeight="28" StackPane.alignment="BOTTOM_RIGHT">
-                        <SVGPath content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                        <SVGPath content="M21.31 6.88L17.12 2.69A1.5 1.5 0 0 0 15 2.69L3.44 14.25A1.49 1.49 0 0 0 3 15.31L3 19.5A1.5 1.5 0 0 0 4.5 21L8.69 21A1.49 1.49 0 0 0 9.75 20.56L21.31 9A1.5 1.5 0 0 0 21.31 6.88ZM8.69 19.5L4.5 19.5L4.5 15.31L12.75 7.06L16.94 11.25ZM18 10.19L13.81 6L16.06 3.75L20.25 7.94Z"
                                  scaleX="0.55" scaleY="0.55" fill="WHITE" />
                         <StackPane.margin><Insets bottom="4" right="4" /></StackPane.margin>
                     </StackPane>
@@ -113,7 +114,7 @@
                 <!-- Пошта -->
                 <HBox alignment="CENTER_LEFT" spacing="12" styleClass="ep-email-card">
                     <StackPane styleClass="ep-email-chip">
-                        <SVGPath content="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"
+                        <SVGPath content="M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z"
                                  scaleX="0.75" scaleY="0.75" styleClass="ep-email-icon" />
                     </StackPane>
                     <VBox spacing="1" HBox.hgrow="ALWAYS">

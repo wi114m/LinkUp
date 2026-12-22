@@ -169,18 +169,18 @@ public class VerifyController implements Initializable {
             if (ok) {
                 // Новий код — старі цифри вже не підходять
                 for (TextField c : codeCells) { c.setEditable(true); c.setDisable(false); c.clear(); }
-                errorLabel.setStyle("-fx-text-fill: #00b894; -fx-font-size: 13px; -fx-font-weight: bold;");
+                errorLabel.setStyle("-fx-text-fill: -fx-ios-green; -fx-font-size: 13px; -fx-font-weight: bold;");
                 errorLabel.setText(edu.linkup.utils.I18n.tr("verify.resent", "Новий код надіслано"));
                 PauseTransition p = new PauseTransition(Duration.seconds(3));
                 p.setOnFinished(e -> {
                     if (errorLabel.getText().equals(edu.linkup.utils.I18n.tr("verify.resent", "Новий код надіслано"))) errorLabel.setText("");
-                    errorLabel.setStyle("-fx-text-fill: #ff7675; -fx-font-size: 13px; -fx-font-weight: bold;");
+                    errorLabel.setStyle("-fx-text-fill: -fx-danger; -fx-font-size: 13px; -fx-font-weight: bold;");
                 });
                 p.play();
                 codeCells[0].requestFocus();
                 startResendCountdown(60);
             } else {
-                errorLabel.setStyle("-fx-text-fill: #ff7675; -fx-font-size: 13px; -fx-font-weight: bold;");
+                errorLabel.setStyle("-fx-text-fill: -fx-danger; -fx-font-size: 13px; -fx-font-weight: bold;");
                 errorLabel.setText(edu.linkup.utils.I18n.tr("verify.resend_error", "Не вдалося надіслати код. Спробуйте ще раз"));
             }
         });
@@ -213,10 +213,10 @@ public class VerifyController implements Initializable {
 
         boolean isDark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
         String accentHex = edu.linkup.utils.ThemeManager.getInstance().getCurrentAccent();
-        if (accentHex == null) accentHex = "#6c5ce7";
+        if (accentHex == null) accentHex = edu.linkup.utils.Design.ACCENT;
 
-        String textColor = isDark ? "#ffffff" : "#2d3436";
-        String borderNormal = isDark ? "#636e72" : "#dfe6e9";
+        String textColor = edu.linkup.utils.Design.of(isDark).ink();
+        String borderNormal = edu.linkup.utils.Design.of(isDark).line();
 
         String baseStyle = "-fx-background-color: transparent; -fx-border-color: " + borderNormal +
                 "; -fx-border-width: 2; -fx-border-radius: 12; -fx-font-size: 32px; " +
@@ -316,7 +316,7 @@ public class VerifyController implements Initializable {
         String enteredCode = sb.toString();
 
         if (enteredCode.length() < 6) {
-            errorLabel.setStyle("-fx-text-fill: #ff7675; -fx-font-size: 13px; -fx-font-weight: bold;");
+            errorLabel.setStyle("-fx-text-fill: -fx-danger; -fx-font-size: 13px; -fx-font-weight: bold;");
             errorLabel.setText(lang.getString("verify.error_length"));
             shakeError();
             return;
@@ -334,7 +334,7 @@ public class VerifyController implements Initializable {
                 if (isValid) {
                     animateSuccessAndClose();
                 } else {
-                    errorLabel.setStyle("-fx-text-fill: #ff7675; -fx-font-size: 13px; -fx-font-weight: bold;");
+                    errorLabel.setStyle("-fx-text-fill: -fx-danger; -fx-font-size: 13px; -fx-font-weight: bold;");
                     errorLabel.setText(lang.getString("verify.error_wrong"));
                     shakeError();
                 }
@@ -345,7 +345,7 @@ public class VerifyController implements Initializable {
     private void animateSuccessAndClose() {
         confirmBtn.setDisable(true);
 
-        String successStyle = "-fx-background-color: transparent; -fx-border-color: #00b894; -fx-border-width: 2; -fx-border-radius: 12; -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #00b894; -fx-text-inner-color: #00b894; -fx-padding: 0;";
+        String successStyle = "-fx-background-color: transparent; -fx-border-color: -fx-ios-green; -fx-border-width: 2; -fx-border-radius: 12; -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: -fx-ios-green; -fx-text-inner-color: -fx-ios-green; -fx-padding: 0;";
 
         for (TextField cell : codeCells) {
             cell.setDisable(true);
@@ -414,8 +414,8 @@ public class VerifyController implements Initializable {
         for (TextField cell : codeCells) cell.setEditable(true);
 
         boolean isDark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
-        String errorBg = isDark ? "rgba(255, 118, 117, 0.1)" : "#fff5f5";
-        String errorStyle = "-fx-background-color: " + errorBg + "; -fx-border-color: #ff7675; -fx-border-width: 2; -fx-border-radius: 12; -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #ff7675; -fx-text-inner-color: #ff7675; -fx-padding: 0;";
+        String errorBg = "-lu-danger-soft";
+        String errorStyle = "-fx-background-color: " + errorBg + "; -fx-border-color: -fx-danger; -fx-border-width: 2; -fx-border-radius: 12; -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: -fx-danger; -fx-text-inner-color: -fx-danger; -fx-padding: 0;";
 
         for (int i = 0; i < codeCells.length; i++) {
             TextField cell = codeCells[i];

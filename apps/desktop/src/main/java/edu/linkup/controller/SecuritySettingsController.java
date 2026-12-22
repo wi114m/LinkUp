@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.model.User;
 import edu.linkup.utils.AppLockManager;
 import edu.linkup.utils.EdgeFunctionClient;
@@ -17,7 +18,6 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
-import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 
@@ -50,20 +50,20 @@ public class SecuritySettingsController implements Initializable {
     @FXML private Label flashLabel;
 
     // ── Іконки ──
-    private static final String IC_SHIELD = "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z";
-    private static final String IC_KEY = "M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z";
-    private static final String IC_LOCK = "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z";
-    private static final String IC_DEVICES = "M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z";
-    private static final String IC_MONITOR = "M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z";
-    private static final String IC_PHONE = "M16 1H8C6.34 1 5 2.34 5 4v16c0 1.66 1.34 3 3 3h8c1.66 0 3-1.34 3-3V4c0-1.66-1.34-3-3-3zm-2 20h-4v-1h4v1zm3.25-3H6.75V4h10.5v14z";
-    private static final String IC_EYE = "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z";
-    private static final String IC_EYE_OFF = "M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z";
-    private static final String IC_BLOCK = "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z";
-    private static final String IC_CHEVRON = "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z";
-    private static final String IC_CHECK = "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
-    private static final String IC_INFO = "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z";
-    private static final String IC_WARN = "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z";
-    private static final String IC_MAIL = "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z";
+    private static final String IC_SHIELD = "M19.5 3.75L4.5 3.75A1.5 1.5 0 0 0 3 5.25L3 10.5C3 15.44 5.39 18.44 7.4 20.08C9.56 21.85 11.71 22.45 11.81 22.47A0.75 0.75 0 0 0 12.2 22.47C12.29 22.45 14.44 21.85 16.61 20.08C18.61 18.44 21 15.44 21 10.5L21 5.25A1.5 1.5 0 0 0 19.5 3.75ZM19.5 10.5C19.5 13.98 18.22 16.8 15.69 18.88A12.12 12.12 0 0 1 12 20.96A12.02 12.02 0 0 1 8.35 18.92C5.8 16.83 4.5 14 4.5 10.5L4.5 5.25L19.5 5.25ZM7.72 13.28A0.75 0.75 0 0 1 8.78 12.22L10.5 13.94L15.22 9.22A0.75 0.75 0 0 1 16.28 10.28L11.03 15.53A0.75 0.75 0 0 1 9.97 15.53Z";
+    private static final String IC_KEY = "M20.3 3.7A7.5 7.5 0 0 0 7.87 11.32L2.69 16.5A1.49 1.49 0 0 0 2.25 17.56L2.25 20.25A1.5 1.5 0 0 0 3.75 21.75L6.75 21.75A0.75 0.75 0 0 0 7.5 21L7.5 19.5L9 19.5A0.75 0.75 0 0 0 9.75 18.75L9.75 17.25L11.25 17.25A0.75 0.75 0 0 0 11.78 17.03L12.68 16.13A7.47 7.47 0 0 0 15 16.5L15.01 16.5A7.5 7.5 0 0 0 20.3 3.7ZM21 9.2C20.9 12.39 18.21 15 15.01 15L15 15A5.97 5.97 0 0 1 12.78 14.58A0.75 0.75 0 0 0 11.95 14.73L10.94 15.75L9 15.75A0.75 0.75 0 0 0 8.25 16.5L8.25 18L6.75 18A0.75 0.75 0 0 0 6 18.75L6 20.25L3.75 20.25L3.75 17.56L9.27 12.05A0.75 0.75 0 0 0 9.42 11.22A5.97 5.97 0 0 1 9 8.99C9 5.79 11.61 3.11 14.8 3A6 6 0 0 1 21 9.2ZM18 7.12A1.12 1.12 0 1 1 16.88 6A1.12 1.12 0 0 1 18 7.12Z";
+    private static final String IC_LOCK = "M19.5 7.5L16.5 7.5L16.5 5.25A4.5 4.5 0 0 0 7.5 5.25L7.5 7.5L4.5 7.5A1.5 1.5 0 0 0 3 9L3 19.5A1.5 1.5 0 0 0 4.5 21L19.5 21A1.5 1.5 0 0 0 21 19.5L21 9A1.5 1.5 0 0 0 19.5 7.5ZM9 5.25A3 3 0 0 1 15 5.25L15 7.5L9 7.5ZM19.5 19.5L4.5 19.5L4.5 9L19.5 9L19.5 19.5Z";
+    private static final String IC_DEVICES = "M21 6.75L19.5 6.75L19.5 6A2.25 2.25 0 0 0 17.25 3.75L3.75 3.75A2.25 2.25 0 0 0 1.5 6L1.5 15A2.25 2.25 0 0 0 3.75 17.25L14.25 17.25L14.25 18A2.25 2.25 0 0 0 16.5 20.25L21 20.25A2.25 2.25 0 0 0 23.25 18L23.25 9A2.25 2.25 0 0 0 21 6.75ZM3.75 15.75A0.75 0.75 0 0 1 3 15L3 6A0.75 0.75 0 0 1 3.75 5.25L17.25 5.25A0.75 0.75 0 0 1 18 6L18 6.75L16.5 6.75A2.25 2.25 0 0 0 14.25 9L14.25 15.75ZM21.75 18A0.75 0.75 0 0 1 21 18.75L16.5 18.75A0.75 0.75 0 0 1 15.75 18L15.75 9A0.75 0.75 0 0 1 16.5 8.25L21 8.25A0.75 0.75 0 0 1 21.75 9ZM12.75 19.5A0.75 0.75 0 0 1 12 20.25L8.25 20.25A0.75 0.75 0 0 1 8.25 18.75L12 18.75A0.75 0.75 0 0 1 12.75 19.5ZM20.25 10.5A0.75 0.75 0 0 1 19.5 11.25L18 11.25A0.75 0.75 0 0 1 18 9.75L19.5 9.75A0.75 0.75 0 0 1 20.25 10.5Z";
+    private static final String IC_MONITOR = "M21.75 15.75L21 15.75L21 6.75A2.25 2.25 0 0 0 18.75 4.5L5.25 4.5A2.25 2.25 0 0 0 3 6.75L3 15.75L2.25 15.75A0.75 0.75 0 0 0 1.5 16.5L1.5 18A2.25 2.25 0 0 0 3.75 20.25L20.25 20.25A2.25 2.25 0 0 0 22.5 18L22.5 16.5A0.75 0.75 0 0 0 21.75 15.75ZM4.5 6.75A0.75 0.75 0 0 1 5.25 6L18.75 6A0.75 0.75 0 0 1 19.5 6.75L19.5 15.75L4.5 15.75ZM21 18A0.75 0.75 0 0 1 20.25 18.75L3.75 18.75A0.75 0.75 0 0 1 3 18L3 17.25L21 17.25ZM14.25 8.25A0.75 0.75 0 0 1 13.5 9L10.5 9A0.75 0.75 0 0 1 10.5 7.5L13.5 7.5A0.75 0.75 0 0 1 14.25 8.25Z";
+    private static final String IC_PHONE = "M16.5 1.5L7.5 1.5A2.25 2.25 0 0 0 5.25 3.75L5.25 20.25A2.25 2.25 0 0 0 7.5 22.5L16.5 22.5A2.25 2.25 0 0 0 18.75 20.25L18.75 3.75A2.25 2.25 0 0 0 16.5 1.5ZM6.75 6L17.25 6L17.25 18L6.75 18ZM7.5 3L16.5 3A0.75 0.75 0 0 1 17.25 3.75L17.25 4.5L6.75 4.5L6.75 3.75A0.75 0.75 0 0 1 7.5 3ZM16.5 21L7.5 21A0.75 0.75 0 0 1 6.75 20.25L6.75 19.5L17.25 19.5L17.25 20.25A0.75 0.75 0 0 1 16.5 21Z";
+    private static final String IC_EYE = "M23.19 11.7C23.15 11.62 22.36 9.86 20.59 8.1C18.24 5.74 15.27 4.5 12 4.5S5.76 5.74 3.41 8.1C1.64 9.86 0.84 11.62 0.81 11.7A0.75 0.75 0 0 0 0.81 12.31C0.85 12.38 1.64 14.14 3.41 15.91C5.76 18.26 8.73 19.5 12 19.5S18.24 18.26 20.59 15.91C22.36 14.14 23.15 12.38 23.19 12.31A0.75 0.75 0 0 0 23.19 11.7ZM12 18C9.11 18 6.59 16.95 4.51 14.88A12.51 12.51 0 0 1 2.34 12A12.5 12.5 0 0 1 4.51 9.12C6.59 7.05 9.11 6 12 6S17.41 7.05 19.49 9.12A12.51 12.51 0 0 1 21.66 12C20.98 13.26 18.04 18 12 18ZM12 7.5A4.5 4.5 0 1 0 16.5 12A4.5 4.5 0 0 0 12 7.5ZM12 15A3 3 0 1 1 15 12A3 3 0 0 1 12 15Z";
+    private static final String IC_EYE_OFF = "M5.05 3.25A0.75 0.75 0 1 0 3.94 4.25L5.75 6.24C2.34 8.33 0.88 11.55 0.81 11.7A0.75 0.75 0 0 0 0.81 12.31C0.85 12.38 1.64 14.14 3.41 15.91C5.76 18.26 8.73 19.5 12 19.5A11.92 11.92 0 0 0 16.88 18.48L18.94 20.75A0.75 0.75 0 1 0 20.05 19.75ZM9.49 10.36L13.4 14.65A3 3 0 0 1 9.49 10.36ZM12 18C9.11 18 6.59 16.95 4.51 14.88A12.48 12.48 0 0 1 2.34 12C2.78 11.18 4.19 8.87 6.78 7.37L8.47 9.22A4.5 4.5 0 0 0 14.44 15.78L15.82 17.3A10.5 10.5 0 0 1 12 18ZM12.56 9.05A0.75 0.75 0 0 1 12.84 7.58A4.51 4.51 0 0 1 16.48 11.58A0.75 0.75 0 0 1 15.8 12.39A0.6 0.6 0 0 1 15.73 12.39A0.75 0.75 0 0 1 14.98 11.71A3.01 3.01 0 0 0 12.56 9.05ZM23.18 12.31C23.14 12.39 22.19 14.5 20.05 16.41A0.75 0.75 0 1 1 19.05 15.29A12.45 12.45 0 0 0 21.66 12A12.48 12.48 0 0 0 19.49 9.12C17.41 7.05 14.89 6 12 6A11.1 11.1 0 0 0 10.19 6.15A0.75 0.75 0 1 1 9.94 4.67A12.56 12.56 0 0 1 12 4.5C15.27 4.5 18.24 5.74 20.59 8.1C22.36 9.86 23.15 11.62 23.19 11.7A0.75 0.75 0 0 1 23.19 12.31Z";
+    private static final String IC_BLOCK = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM20.25 12A8.21 8.21 0 0 1 18.34 17.28L6.72 5.66A8.25 8.25 0 0 1 20.25 12ZM3.75 12A8.21 8.21 0 0 1 5.66 6.72L17.28 18.34A8.25 8.25 0 0 1 3.75 12Z";
+    private static final String IC_CHEVRON = "M17.03 12.53L9.53 20.03A0.75 0.75 0 0 1 8.47 18.97L15.44 12L8.47 5.03A0.75 0.75 0 0 1 9.53 3.97L17.03 11.47A0.75 0.75 0 0 1 17.03 12.53Z";
+    private static final String IC_CHECK = "M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z";
+    private static final String IC_INFO = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM13.5 16.5A0.75 0.75 0 0 1 12.75 17.25A1.5 1.5 0 0 1 11.25 15.75L11.25 12A0.75 0.75 0 0 1 11.25 10.5A1.5 1.5 0 0 1 12.75 12L12.75 15.75A0.75 0.75 0 0 1 13.5 16.5ZM10.5 7.88A1.12 1.12 0 1 1 11.62 9A1.12 1.12 0 0 1 10.5 7.88Z";
+    private static final String IC_WARN = "M22.2 17.63L14 3.4L14 3.4A2.32 2.32 0 0 0 10 3.4L1.8 17.63A2.2 2.2 0 0 0 1.8 19.86A2.28 2.28 0 0 0 3.8 21L20.2 21A2.28 2.28 0 0 0 22.2 19.86A2.2 2.2 0 0 0 22.2 17.63ZM20.9 19.11A0.8 0.8 0 0 1 20.2 19.5L3.8 19.5A0.8 0.8 0 0 1 3.1 19.11A0.71 0.71 0 0 1 3.1 18.38L11.3 4.14A0.82 0.82 0 0 1 12.7 4.14L20.9 18.38A0.71 0.71 0 0 1 20.9 19.11ZM11.25 13.5L11.25 9.75A0.75 0.75 0 0 1 12.75 9.75L12.75 13.5A0.75 0.75 0 0 1 11.25 13.5ZM13.12 16.88A1.12 1.12 0 1 1 12 15.75A1.12 1.12 0 0 1 13.12 16.88Z";
+    private static final String IC_MAIL = "M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z";
 
     private static final Interpolator SPRING = edu.linkup.utils.Motion.SPRING;
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -110,19 +110,6 @@ public class SecuritySettingsController implements Initializable {
         applyHeader(main, false);
         playEntry();
         reloadStatus();
-    }
-
-    /** Розмитий знімок головного вікна (знімаємо з картки в кінцевому положенні). */
-    public void captureGlass(Node source) {
-        if (glass == null || source == null) return;
-        Platform.runLater(() -> {
-            double sx = card.getScaleX(), sy = card.getScaleY(), ty = card.getTranslateY();
-            card.setScaleX(1); card.setScaleY(1); card.setTranslateY(0);
-            rootPane.applyCss();
-            rootPane.layout();
-            glass.capture(source, rootPane);
-            card.setScaleX(sx); card.setScaleY(sy); card.setTranslateY(ty);
-        });
     }
 
     private static String tr(String key, String fallback) {
@@ -1045,13 +1032,13 @@ public class SecuritySettingsController implements Initializable {
     }
 
     private StackPane avatar(User u, String name, double r) {
-        Circle bg = new Circle(r);
+        Squircle bg = new Squircle(r);
         Color base = CreateChatController.colorFor(u.getId());
         bg.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE,
                 new Stop(0, base.deriveColor(0, 0.75, 1.25, 1)), new Stop(1, base)));
         Label ini = new Label(CreateChatController.initials(name));
         ini.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: " + Math.round(r * 0.72) + "px;");
-        Circle img = new Circle(r);
+        Squircle img = new Squircle(r);
         img.setFill(Color.TRANSPARENT);
         if (u.getAvatarUrl() != null && !u.getAvatarUrl().isBlank()) {
             Image image = new Image(u.getAvatarUrl(), r * 4, r * 4, true, true, true);

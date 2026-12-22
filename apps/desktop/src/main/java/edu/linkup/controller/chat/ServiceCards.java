@@ -10,7 +10,7 @@ import javafx.scene.layout.VBox;
 import static edu.linkup.utils.I18n.f;
 import static edu.linkup.utils.I18n.tr;
 
-/** Вміст бульбашки для службових форматів ({@link ServiceContent}). Кольори — у ios.css (svc-*). */
+/** Вміст бульбашки для службових форматів ({@link ServiceContent}). Кольори — у design.css (svc-*). */
 final class ServiceCards {
 
     private ServiceCards() {}

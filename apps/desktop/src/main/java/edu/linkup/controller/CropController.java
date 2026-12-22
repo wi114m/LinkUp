@@ -1,5 +1,6 @@
 package edu.linkup.controller;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.utils.ThemeManager;
 import javafx.animation.*;
 import javafx.application.Platform;
@@ -21,7 +22,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
 import javafx.stage.Stage;
@@ -180,7 +180,7 @@ public class CropController implements Initializable {
 
         // 🔥 ФІКС ЗАОКРУГЛЕННЯ ТА КУТІВ ЛІНІЇ КРОПУ
         if (isCircular) {
-            innerShape = new Circle(cx, cy, Math.min(viewportWidth, viewportHeight) / 2);
+            innerShape = new Squircle(cx, cy, Math.min(viewportWidth, viewportHeight) / 2);
         } else {
             Rectangle rect = new Rectangle(cx - viewportWidth / 2, cy - viewportHeight / 2, viewportWidth, viewportHeight);
             rect.setArcWidth(24); // Заокруглюємо кути рамки для Банера/Обкладинки!
@@ -195,7 +195,7 @@ public class CropController implements Initializable {
         // Створюємо окремий красивий білий контур
         Shape border;
         if (isCircular) {
-            border = new Circle(cx, cy, Math.min(viewportWidth, viewportHeight) / 2);
+            border = new Squircle(cx, cy, Math.min(viewportWidth, viewportHeight) / 2);
         } else {
             Rectangle rect = new Rectangle(cx - viewportWidth / 2, cy - viewportHeight / 2, viewportWidth, viewportHeight);
             rect.setArcWidth(24);
@@ -247,10 +247,9 @@ public class CropController implements Initializable {
                     startX, startY
             );
 
-            // 6. Фінально заокруглюємо форму
             WritableImage finalImage;
             if (isCircular) {
-                finalImage = clipToCircle(croppedRaw);
+                finalImage = croppedRaw;   // кути заокруглює сам інтерфейс, у файлі фото лишається повним
             } else {
                 finalImage = clipToRoundedRectangle(croppedRaw, 24);
             }
@@ -263,21 +262,6 @@ public class CropController implements Initializable {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    private WritableImage clipToCircle(WritableImage source) {
-        ImageView clipView = new ImageView(source);
-        double minDim = Math.min(source.getWidth(), source.getHeight());
-        Circle clip = new Circle(minDim / 2, minDim / 2, minDim / 2);
-        clipView.setClip(clip);
-
-        // Огортаємо в StackPane для надійного рендеру в JavaFX
-        StackPane wrapper = new StackPane(clipView);
-        wrapper.setPrefSize(minDim, minDim);
-
-        SnapshotParameters params = new SnapshotParameters();
-        params.setFill(Color.TRANSPARENT);
-        return wrapper.snapshot(params, null);
     }
 
     private WritableImage clipToRoundedRectangle(WritableImage source, double radius) {

@@ -12,7 +12,7 @@
 
 <!-- Примусове оновлення (критичне або версія нижче мінімальної). Звичайні — в Налаштуваннях → Оновлення. -->
 <VBox fx:id="rootBox" alignment="TOP_CENTER" spacing="16.0" prefWidth="440" styleClass="upd-card"
-      stylesheets="@styles/theme.css, @styles/styles_update.css"
+      stylesheets="@styles/theme.css, @styles/styles_update.css, @styles/design.css, @styles/dialogs.css"
       xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="edu.linkup.controller.UpdateWindowController">
     <padding>
@@ -20,7 +20,7 @@
     </padding>
 
     <StackPane styleClass="upd-icon">
-        <SVGPath content="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"
+        <SVGPath content="M21 4.5L21 9A0.75 0.75 0 0 1 20.25 9.75L15.75 9.75A0.75 0.75 0 0 1 15.75 8.25L18.44 8.25L17.07 6.88A7.46 7.46 0 0 0 11.81 4.68L11.76 4.68A7.46 7.46 0 0 0 6.52 6.82A0.75 0.75 0 0 1 5.48 5.74A9 9 0 0 1 18.13 5.82L19.5 7.19L19.5 4.5A0.75 0.75 0 0 1 21 4.5ZM17.48 17.18A7.5 7.5 0 0 1 6.93 17.12L5.56 15.75L8.25 15.75A0.75 0.75 0 0 0 8.25 14.25L3.75 14.25A0.75 0.75 0 0 0 3 15L3 19.5A0.75 0.75 0 0 0 4.5 19.5L4.5 16.81L5.87 18.18A8.95 8.95 0 0 0 12.19 20.82L12.24 20.82A8.94 8.94 0 0 0 18.52 18.26A0.75 0.75 0 0 0 17.48 17.18Z"
                  styleClass="upd-icon-svg" scaleX="1.5" scaleY="1.5" />
     </StackPane>
 

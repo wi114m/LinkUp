@@ -38,15 +38,9 @@ public class WallpaperBuilder {
             System.out.println("[WallpaperBuilder] Не вдалося визначити тему, використовується темна за замовчуванням");
         }
 
-        // Стиль iOS 18: спокійний системний фон без візерунка (як у Повідомленнях).
-        // Ледь помітний вертикальний перелив, щоб матове скло панелей не виглядало «плоскою плямою».
+        // Спокійний рівний фон теми
         if (IOS_PLAIN) {
-            LinearGradient ios = isDark
-                    ? new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-                        new Stop(0, Color.web("#0a0a0c")), new Stop(1, Color.web("#000000")))
-                    : new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-                        new Stop(0, Color.web("#f5f5fa")), new Stop(1, Color.web("#ececf2")));
-            targetPane.setBackground(new Background(new BackgroundFill(ios, CornerRadii.EMPTY, javafx.geometry.Insets.EMPTY)));
+            targetPane.setBackground(new Background(new BackgroundFill(Color.web(Design.of(isDark).bg()), CornerRadii.EMPTY, javafx.geometry.Insets.EMPTY)));
             return;
         }
 

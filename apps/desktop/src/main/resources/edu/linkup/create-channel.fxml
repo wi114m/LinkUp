@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import edu.linkup.utils.Squircle?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.Circle?>
@@ -15,7 +16,7 @@
 
     <VBox fx:id="modalContent" maxHeight="-Infinity" maxWidth="-Infinity"
           prefWidth="450.0" spacing="20.0" styleClass="modal-glass-card"
-          stylesheets="@styles/create_channel.css">
+          stylesheets="@styles/create_channel.css, @styles/design.css, @styles/dialogs.css">
 
         <padding>
             <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
@@ -28,7 +29,7 @@
 
         <VBox alignment="CENTER" spacing="10.0">
             <StackPane fx:id="avatarContainer" onMouseClicked="#onSelectAvatar" style="-fx-cursor: hand;">
-                <Circle fx:id="avatarCircle" fill="#2d3436" radius="45.0" stroke="#b2bec3" strokeType="INSIDE" strokeWidth="1.5" style="-fx-stroke: -fx-divider-color;" />
+                <Squircle fx:id="avatarCircle" fill="#2d3436" radius="45.0" stroke="#b2bec3" strokeType="INSIDE" strokeWidth="1.5" style="-fx-stroke: -fx-divider-color;" />
                 <Label fx:id="lblAvatarIcon" style="-fx-font-size: 28px;" text="📷" textFill="#b2bec3" />
             </StackPane>
             <Label fx:id="lblAvatarHint" styleClass="settings-item-desc" text="Натисніть, щоб обрати фото" />

@@ -6,7 +6,7 @@
 <!-- Інтро першого запуску. Фон і стиль — як у вікні входу (theme.css + styles_auth.css),
      щоб наприкінці інтро вікно входу просто «проявилося» поверх нього без жодного стрибка. -->
 <StackPane fx:id="rootPane" prefHeight="600.0" prefWidth="800.0" styleClass="auth-root"
-           stylesheets="@styles/theme.css, @styles/styles_auth.css"
+           stylesheets="@styles/theme.css, @styles/styles_auth.css, @styles/design.css, @styles/dialogs.css"
            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="edu.linkup.controller.SplashController">
 

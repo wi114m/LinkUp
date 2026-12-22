@@ -195,7 +195,7 @@ public class ChatIdleAnimation extends Pane {
     // ───────────────────────────── побудова бульбашок ─────────────────────────────
 
     private Region incomingRow(StackPane bubble) {
-        Circle avatar = new Circle(AVATAR / 2);
+        Squircle avatar = new Squircle(AVATAR / 2);
         avatar.getStyleClass().add("idle-avatar");
         HBox row = new HBox(8, avatar, bubble);
         row.setAlignment(Pos.BOTTOM_LEFT);

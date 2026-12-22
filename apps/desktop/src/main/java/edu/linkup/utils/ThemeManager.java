@@ -11,14 +11,18 @@ import java.util.Set;
 public class ThemeManager {
     private static ThemeManager instance;
 
-    /** systemBlue з iOS. */
-    public static final String DEFAULT_ACCENT = "#007AFF";
-    private static final String LEGACY_DEFAULT_ACCENT = "#6c5ce7";
+    /** Світла, темна або як у Windows. */
+    public enum Mode { LIGHT, DARK, SYSTEM }
 
+    public static final String DEFAULT_ACCENT = Design.ACCENT;
+    /** Попередні кольори за замовчуванням: якщо збережено один із них, користувач акцент не обирав. */
+    private static final Set<String> LEGACY_DEFAULT_ACCENTS = Set.of("#6c5ce7", "#007aff");
+
+    private Mode mode = Mode.LIGHT;
     private boolean isDarkMode = false;
     private String currentAccent = DEFAULT_ACCENT;
 
-    // 🔥 Використовуємо Set (колекцію) для збереження ВСІХ активних вікон додатку
+    // Використовуємо Set (колекцію) для збереження ВСІХ активних вікон додатку
     private final Set<Scene> activeScenes = Collections.synchronizedSet(new HashSet<>());
 
     private static final String CONFIG_DIR = System.getProperty("user.home") + File.separator + ".linkup";
@@ -59,7 +63,7 @@ public class ThemeManager {
         if (onBackgroundChanged != null) javafx.application.Platform.runLater(onBackgroundChanged);
     }
 
-    // 🔥 Реєструємо сцену в список активних вікон і відразу застосовуємо до неї тему
+    // Реєструємо сцену в список активних вікон і відразу застосовуємо до неї тему
     public void setScene(Scene scene) {
         if (scene != null) {
             activeScenes.add(scene);
@@ -80,10 +84,44 @@ public class ThemeManager {
         return currentAccent;
     }
 
-    public void setDarkMode(boolean darkMode) {
-        this.isDarkMode = darkMode;
-        applyTheme();
+    public Mode getMode() { return mode; }
+
+    public void setMode(Mode mode) {
+        this.mode = mode;
+        boolean dark = mode == Mode.SYSTEM ? systemDark() : mode == Mode.DARK;
+        boolean changed = dark != isDarkMode;
+        isDarkMode = dark;
+        if (changed) applyTheme();
         saveSettings();
+    }
+
+    /** Режим «як у системі»: Windows могла змінити тему, поки вікно було неактивне. Читає реєстр, тож лише з фону. */
+    public void syncWithSystem() {
+        if (mode != Mode.SYSTEM) return;
+        boolean dark = systemDark();
+        javafx.application.Platform.runLater(() -> {
+            if (mode != Mode.SYSTEM || dark == isDarkMode) return;
+            isDarkMode = dark;
+            applyTheme();
+        });
+    }
+
+    /** Чи стоїть у Windows темна тема для програм. Не вдалося прочитати — світла. */
+    private static boolean systemDark() {
+        try {
+            Process p = new ProcessBuilder("reg", "query",
+                    "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme")
+                    .redirectErrorStream(true).start();
+            String out = new String(p.getInputStream().readAllBytes());
+            return out.contains("AppsUseLightTheme") && out.trim().endsWith("0x0");
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** Наново застосувати поточну тему до всіх вікон. */
+    public void reapply() {
+        applyTheme();
     }
 
     public void setAccentColor(String colorHex) {
@@ -120,58 +158,7 @@ public class ThemeManager {
 
         Parent root = scene.getRoot();
 
-        // Базові змінні для обох тем
-        StringBuilder styleBuilder = new StringBuilder();
-        styleBuilder.append("-fx-accent: ").append(currentAccent).append(";\n");
-        styleBuilder.append("-fx-accent-light: ").append(currentAccent).append(";\n");
-        styleBuilder.append("-fx-accent-glow: ").append(currentAccent).append("66;\n");
-
-        // Палітра iOS 18 (systemBackground / secondarySystemBackground / label / secondaryLabel / separator / fill)
-        styleBuilder.append("-fx-accent-soft: ").append(currentAccent).append("24;\n");
-        if (isDarkMode) {
-            styleBuilder.append("-fx-bg-primary: #1c1c1e;\n")
-                    .append("-fx-bg-secondary: #000000;\n")
-                    .append("-fx-bg-elevated: #2c2c2e;\n")
-                    .append("-fx-bg-glass: rgba(28, 28, 30, 0.90);\n")
-                    .append("-fx-bg-glass-heavy: rgba(28, 28, 30, 0.96);\n")
-                    .append("-fx-text-primary: #ffffff;\n")
-                    .append("-fx-text-secondary: #98989f;\n")
-                    .append("-fx-text-muted: #8d8d93;\n")
-                    .append("-fx-text-inverted: #000000;\n")
-                    .append("-fx-divider-color: rgba(84, 84, 88, 0.45);\n")
-                    .append("-fx-shadow-color: rgba(0, 0, 0, 0.5);\n")
-                    .append("-fx-separator-color: rgba(84, 84, 88, 0.65);\n")
-                    .append("-fx-ios-fill: rgba(118, 118, 128, 0.24);\n")
-                    .append("-fx-ios-fill-hover: rgba(118, 118, 128, 0.32);\n")
-                    .append("-fx-bubble-in: #26252a;\n")
-                    .append("-fx-ios-green: #30d158;\n")
-                    .append("-fx-danger: #ff453a;\n")
-                    .append("-fx-glass-item: rgba(118, 118, 128, 0.24);\n")
-                    .append("-fx-glass-item-hover: rgba(118, 118, 128, 0.32);\n");
-        } else {
-            styleBuilder.append("-fx-bg-primary: #ffffff;\n")
-                    .append("-fx-bg-secondary: #f2f2f7;\n")
-                    .append("-fx-bg-elevated: #ffffff;\n")
-                    .append("-fx-bg-glass: rgba(255, 255, 255, 0.90);\n")
-                    .append("-fx-bg-glass-heavy: rgba(255, 255, 255, 0.96);\n")
-                    .append("-fx-text-primary: #000000;\n")
-                    .append("-fx-text-secondary: #6c6c70;\n")   // secondaryLabel, ≥4.5:1 на білому
-                    .append("-fx-text-muted: #6c6c70;\n")
-                    .append("-fx-text-inverted: #ffffff;\n")
-                    .append("-fx-divider-color: rgba(60, 60, 67, 0.18);\n")
-                    .append("-fx-shadow-color: rgba(0, 0, 0, 0.08);\n")
-                    .append("-fx-separator-color: rgba(60, 60, 67, 0.29);\n")
-                    .append("-fx-ios-fill: rgba(118, 118, 128, 0.12);\n")
-                    .append("-fx-ios-fill-hover: rgba(118, 118, 128, 0.20);\n")
-                    .append("-fx-bubble-in: #e9e9eb;\n")
-                    .append("-fx-ios-green: #34c759;\n")
-                    .append("-fx-danger: #ff3b30;\n")
-                    .append("-fx-glass-item: rgba(118, 118, 128, 0.12);\n")
-                    .append("-fx-glass-item-hover: rgba(118, 118, 128, 0.20);\n");
-        }
-
-        // Встановлюємо інлайн стиль
-        root.setStyle(styleBuilder.toString());
+        root.setStyle(Design.rootStyle(isDarkMode, currentAccent));
 
         // Перемикаємо CSS класи для теми
         root.getStyleClass().removeAll("theme-dark", "theme-light");
@@ -188,16 +175,17 @@ public class ThemeManager {
 
                 Properties props = new Properties();
                 props.setProperty("dark_mode", String.valueOf(isDarkMode));
+                props.setProperty("theme_mode", mode.name());
                 props.setProperty("accent_color", currentAccent);
                 props.setProperty("custom_bg_path", customBackgroundPath != null ? customBackgroundPath : "");
 
-                // 🔥 АДАПТАЦІЯ: Зберігаємо блюр та історію (через кому)
+                // Зберігаємо блюр та історію (через кому)
                 props.setProperty("bg_blur", String.valueOf(bgBlur));
                 props.setProperty("recent_bgs", String.join(",", recentBackgrounds));
 
                 try (FileOutputStream out = new FileOutputStream(CONFIG_FILE)) {
                     props.store(out, "LinkUp Theme Settings");
-                    System.out.println("🎨 Тему збережено: Dark=" + isDarkMode + ", Accent=" + currentAccent);
+                    System.out.println("Тему збережено: Dark=" + isDarkMode + ", Accent=" + currentAccent);
                 }
             } catch (IOException e) {
                 e.printStackTrace();
@@ -215,16 +203,18 @@ public class ThemeManager {
             Properties props = new Properties();
             props.load(in);
 
-            String darkVal = props.getProperty("dark_mode", "false");
-            this.isDarkMode = Boolean.parseBoolean(darkVal);
-            this.currentAccent = props.getProperty("accent_color", DEFAULT_ACCENT);
-            // Старий фіолетовий за замовчуванням → системний синій iOS (свідомо обраний колір не чіпаємо)
-            if (LEGACY_DEFAULT_ACCENT.equalsIgnoreCase(this.currentAccent)) this.currentAccent = DEFAULT_ACCENT;
+            // Старі версії знали лише dark_mode
+            String m = props.getProperty("theme_mode");
+            if (m == null) mode = Boolean.parseBoolean(props.getProperty("dark_mode", "false")) ? Mode.DARK : Mode.LIGHT;
+            else try { mode = Mode.valueOf(m); } catch (IllegalArgumentException e) { mode = Mode.LIGHT; }
+            isDarkMode = mode == Mode.SYSTEM ? systemDark() : mode == Mode.DARK;
+            currentAccent = props.getProperty("accent_color", DEFAULT_ACCENT);
+            if (LEGACY_DEFAULT_ACCENTS.contains(currentAccent.toLowerCase())) currentAccent = DEFAULT_ACCENT;
 
             String bgPath = props.getProperty("custom_bg_path", "");
             this.customBackgroundPath = bgPath.isEmpty() ? null : bgPath;
 
-            // 🔥 АДАПТАЦІЯ: Зчитуємо блюр та розпаршуємо історію фонів
+            // Зчитуємо блюр та розпаршуємо історію фонів
             this.bgBlur = Double.parseDouble(props.getProperty("bg_blur", "0.0"));
             String recentStr = props.getProperty("recent_bgs", "");
             this.recentBackgrounds.clear();
@@ -234,7 +224,7 @@ public class ThemeManager {
                 }
             }
 
-            System.out.println("📂 Тему завантажено! Колір: " + currentAccent + ", Фон: " + customBackgroundPath + ", Блюр: " + bgBlur);
+            System.out.println("Тему завантажено! Колір: " + currentAccent + ", Фон: " + customBackgroundPath + ", Блюр: " + bgBlur);
         } catch (IOException e) {
             e.printStackTrace();
         }

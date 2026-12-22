@@ -21,10 +21,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        javafx.scene.text.Font.loadFont(
-                App.class.getResourceAsStream("fonts/Orbitron-Bold.ttf"),
-                10
-        );
+        edu.linkup.utils.Design.loadFonts();
 
         try {
             Image appIcon = new Image(App.class.getResourceAsStream("images/icon.png"));
@@ -177,7 +174,7 @@ public class App extends Application {
         Stage st = new Stage();
         st.initStyle(StageStyle.UNDECORATED);
         st.setTitle("LinkUp Messenger");
-        st.setMinWidth(900);
+        st.setMinWidth(480);
         st.setMinHeight(600);
         try {
             st.getIcons().add(new Image(App.class.getResourceAsStream("images/icon.png")));
@@ -203,7 +200,7 @@ public class App extends Application {
     public static Color mainWindowFill() {
         boolean dark = false;
         try { dark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode(); } catch (Throwable ignored) { }
-        return dark ? Color.web("#10121c") : Color.web("#e9edf7");
+        return Color.web(edu.linkup.utils.Design.of(dark).bg());
     }
 
     public static void setCurrentStage(Stage stage) { currentStage = stage; }

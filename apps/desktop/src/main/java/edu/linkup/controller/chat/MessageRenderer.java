@@ -1,5 +1,6 @@
 package edu.linkup.controller.chat;
 
+import edu.linkup.utils.Squircle;
 import edu.linkup.controller.CreateChatController;
 import edu.linkup.model.ChatHead;
 import edu.linkup.model.Message;
@@ -47,7 +48,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
-import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.text.TextFlow;
@@ -95,8 +95,8 @@ public final class MessageRenderer {
         Message findShown(String messageId);
 
         // ── аватари й підписи ──
-        void applyChatAvatar(Circle target, ChatHead chat);
-        void loadAvatar(String url, Circle target);
+        void applyChatAvatar(Squircle target, ChatHead chat);
+        void loadAvatar(String url, Squircle target);
         Paint initialsAvatar(String key, String name);
         /** Колір у форматі #RRGGBB або fallback, якщо рядок не схожий на колір. */
         String safeColor(String hex, String fallback);
@@ -134,26 +134,26 @@ public final class MessageRenderer {
     }
 
     // ── статус повідомлення (галочки) — також використовуються при оновленні статусу ──
-    public static final double STATUS_ICON_SCALE = 0.8;
+    public static final double STATUS_ICON_SCALE = 0.62;
     public static final Color TICK_PENDING = Color.web("rgba(255,255,255,0.5)");
     public static final Color TICK_SENT = Color.web("rgba(255,255,255,0.65)");
     public static final Color TICK_READ = Color.WHITE;
-    public static final String ICON_CLOCK = "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z";
-    public static final String ICON_SINGLE_TICK = "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
-    public static final String ICON_DOUBLE_TICK = "M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z";
-    public static final String ICON_EDIT = "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z";
+    public static final String ICON_CLOCK = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM18 12A0.75 0.75 0 0 1 17.25 12.75L12 12.75A0.75 0.75 0 0 1 11.25 12L11.25 6.75A0.75 0.75 0 0 1 12.75 6.75L12.75 11.25L17.25 11.25A0.75 0.75 0 0 1 18 12Z";
+    public static final String ICON_SINGLE_TICK = "M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z";
+    public static final String ICON_DOUBLE_TICK = "M14.03 8.04L5.63 16.29A0.75 0.75 0 0 1 4.57 16.29L0.97 12.75A0.75 0.75 0 1 1 2.03 11.68L5.1 14.7L12.98 6.96A0.75 0.75 0 1 1 14.03 8.04ZM23.04 6.97A0.75 0.75 0 0 0 21.97 6.96L14.1 14.7L12.33 12.96A0.75 0.75 0 0 0 11.28 14.04L13.57 16.29A0.75 0.75 0 0 0 14.62 16.29L23.02 8.04A0.75 0.75 0 0 0 23.04 6.97Z";
+    public static final String ICON_EDIT = "M21.31 6.88L17.12 2.69A1.5 1.5 0 0 0 15 2.69L3.44 14.25A1.49 1.49 0 0 0 3 15.31L3 19.5A1.5 1.5 0 0 0 4.5 21L8.69 21A1.49 1.49 0 0 0 9.75 20.56L21.31 9A1.5 1.5 0 0 0 21.31 6.88ZM8.69 19.5L4.5 19.5L4.5 15.31L12.75 7.06L16.94 11.25ZM18 10.19L13.81 6L16.06 3.75L20.25 7.94Z";
 
     /** id вузла з медіа в бульбашці (за ним працюють альбоми й шар прогресу надсилання). */
     public static final String MEDIA_ID = "media-content";
 
-    private static final String ICON_PLAY = "M8 5v14l11-7z";
-    private static final String ICON_FILE = "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z";
+    private static final String ICON_PLAY = "M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z";
+    private static final String ICON_FILE = "M20.03 7.72L14.78 2.47A0.75 0.75 0 0 0 14.25 2.25L5.25 2.25A1.5 1.5 0 0 0 3.75 3.75L3.75 20.25A1.5 1.5 0 0 0 5.25 21.75L18.75 21.75A1.5 1.5 0 0 0 20.25 20.25L20.25 8.25A0.75 0.75 0 0 0 20.03 7.72ZM15 4.81L17.69 7.5L15 7.5ZM18.75 20.25L5.25 20.25L5.25 3.75L13.5 3.75L13.5 8.25A0.75 0.75 0 0 0 14.25 9L18.75 9L18.75 20.25Z";
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     /** Одиночне фото/прев'ю відео: не ширше й не вище (високі кадри стають вужчими, як у iMessage). */
     private static final double MEDIA_MAX_W = 250, MEDIA_MAX_H = 340;
     private static final double ALBUM_W = 300, ALBUM_GAP = 3;
-    private static final String SENT = "msg-bubble-sent", RECEIVED = "msg-bubble-received";
+    static final String SENT = "msg-bubble-sent", RECEIVED = "msg-bubble-received";
 
     private final Host host;
 
@@ -206,7 +206,7 @@ public final class MessageRenderer {
         row.setAlignment(mine ? Pos.CENTER_RIGHT : Pos.BOTTOM_LEFT);
         row.getStyleClass().add("msg-row");
         if (msg != null) row.setUserData(msg);   // за ним працюють відповіді, альбоми й поллер
-        if (!mine) row.getChildren().add(senderAvatar(msg));
+        if (!mine && showsAuthors()) row.getChildren().add(senderAvatar(msg));
 
         VBox bubble = new VBox(5);
         bubble.setMaxWidth(host.bubbleMaxWidth());
@@ -218,6 +218,7 @@ public final class MessageRenderer {
         if (quote != null) bubble.getChildren().add(quote);
 
         bubble.getChildren().addAll(content(content, mine, msg, bubble), metaRow(msg, mine, isSent, isRead));
+        BubbleMeta.place(bubble, mine);
         if (msg != null) attachReactions(row, bubble, msg, mine);
         row.getChildren().add(bubble);
 
@@ -227,10 +228,16 @@ public final class MessageRenderer {
         return row;
     }
 
+    /** Аватар поруч із повідомленням потрібен лише там, де авторів багато. */
+    private boolean showsAuthors() {
+        ChatHead chat = host.currentChat();
+        return chat != null && (chat.isGroup() || chat.isChannel());
+    }
+
     /** Аватар автора чужого повідомлення (у каналі — аватар каналу). Клік відкриває профіль. */
     private Node senderAvatar(Message msg) {
-        Circle ava = new Circle(16);
-        ava.setFill(Color.valueOf("#b2bec3"));
+        Squircle ava = new Squircle(16);
+        ava.setFill(Color.valueOf("#8E8E93"));
         ava.setStroke(Color.TRANSPARENT);
 
         ChatHead chat = host.currentChat();
@@ -252,7 +259,8 @@ public final class MessageRenderer {
             });
         }
         StackPane pane = new StackPane(ava);
-        pane.setPadding(new Insets(0, 0, 2, 5));
+        pane.setId("msg-avatar");
+        pane.setPadding(new Insets(0, 0, 0, 5));
         return pane;
     }
 
@@ -267,6 +275,7 @@ public final class MessageRenderer {
                 : msg.getSenderEmail() != null ? msg.getSenderEmail().split("@")[0] : "?";
         Label label = new Label(who);
         label.getStyleClass().add("msg-sender-name");
+        label.setMaxWidth(Double.MAX_VALUE);
         if (!inChannel && host.isBot(msg)) {
             label.setGraphic(host.botBadge());
             label.setContentDisplay(ContentDisplay.RIGHT);
@@ -298,20 +307,17 @@ public final class MessageRenderer {
         Message original = host.findShown(replyId);
         if (original == null) return null;
 
-        String accent = accentHex();
-        HBox header = new HBox(6);
+        HBox header = new HBox(8);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.setStyle("-fx-background-color: rgba(0,0,0,0.12); -fx-padding: 4 8; -fx-background-radius: 8; -fx-cursor: hand;");
+        header.getStyleClass().addAll("reply-quote", mine ? "reply-mine" : "reply-other");
 
-        VBox line = new VBox();
-        line.setPrefWidth(2);
-        line.setStyle("-fx-background-color: " + (mine ? "#ffffff" : accent) + "; -fx-background-radius: 1;");
-
+        Region line = new Region();
+        line.getStyleClass().add("reply-line");
         Label name = new Label(host.replySenderName(original));
-        name.setStyle("-fx-font-weight: bold; -fx-font-size: 11px; -fx-text-fill: " + (mine ? "#ffffff" : accent) + ";");
+        name.getStyleClass().add("reply-name");
         Label preview = new Label(replyPreview(original));
         LuIcons.decorate(preview);
-        preview.setStyle("-fx-font-size: 10px; -fx-text-fill: rgba(255,255,255,0.7);");
+        preview.getStyleClass().add("reply-preview");
 
         header.getChildren().addAll(line, new VBox(1, name, preview));
         header.setOnMouseClicked(e -> host.scrollToMessage(replyId));
@@ -843,32 +849,27 @@ public final class MessageRenderer {
     /** Рядок під вмістом: олівець «змінено», ⏱ (секретний чат), час і (для моїх) галочки. */
     private static HBox metaRow(Message msg, boolean mine, boolean isSent, boolean isRead) {
         HBox meta = new HBox(5);
-        meta.setAlignment(Pos.BOTTOM_RIGHT);
-        meta.setPadding(new Insets(2, 4, 0, 0));
-        String timeColor = mine ? "rgba(255,255,255,0.7)" : "rgba(100,100,100,0.7)";
+        meta.setAlignment(Pos.CENTER_RIGHT);
+        meta.setId(BubbleMeta.ID);
 
         if (msg != null && msg.isEdited()) {
             SVGPath pencil = new SVGPath();
             pencil.setContent(ICON_EDIT);
-            pencil.setFill(mine ? Color.web("rgba(255,255,255,0.6)") : Color.web("#b2bec3"));
+            pencil.getStyleClass().add("message-edited");
             pencil.setScaleX(0.48);
             pencil.setScaleY(0.48);
-            pencil.setTranslateY(3);
-            HBox.setMargin(pencil, new Insets(0, 0, 0, 2));
             meta.getChildren().add(pencil);
         }
         if (msg != null && msg.getTtlSeconds() != null && msg.getTtlSeconds() > 0) {
             Label ttl = new Label("⏱");
             ttl.setId("secret-ttl");
             ttl.getStyleClass().add("secret-ttl-badge");
-            ttl.setStyle("-fx-text-fill: " + timeColor + ";");
             meta.getChildren().add(ttl);
         }
 
         LocalTime at = msg != null && msg.getTimestamp() != null ? msg.getTimestamp().toLocalTime() : LocalTime.now();
         Label time = new Label(at.format(TIME));
         time.getStyleClass().add("message-time");
-        time.setStyle("-fx-text-fill: " + timeColor + "; -fx-font-size: 11px;");
         meta.getChildren().add(time);
 
         if (mine) meta.getChildren().add(statusIcon(isSent, isRead));
@@ -891,7 +892,6 @@ public final class MessageRenderer {
             icon.setContent(ICON_SINGLE_TICK);
             icon.setFill(TICK_SENT);
         }
-        icon.setTranslateY(1.5);
         return icon;
     }
 
@@ -990,6 +990,7 @@ public final class MessageRenderer {
             }
             i = j;
         }
+        BubbleGroups.apply(new ArrayList<>(rowsInOrder), host::isFromMe);
     }
 
     /**
@@ -1026,6 +1027,7 @@ public final class MessageRenderer {
         replacement.setId(MEDIA_ID);
         bubble.getChildren().set(bubble.getChildren().indexOf(media), replacement);
         row.getProperties().put("album-sig", signature);
+        BubbleMeta.place(bubble, mine);
     }
 
     private static void setAlbumHidden(HBox row, boolean hidden) {
@@ -1049,6 +1051,7 @@ public final class MessageRenderer {
         bubble.getChildren().set(bubble.getChildren().indexOf(cur), orig);
         if (style instanceof String st) bubble.setStyle(st);
         if (classes instanceof List<?> cl) bubble.getStyleClass().setAll((List<String>) cl);
+        BubbleMeta.place(bubble, row.getAlignment() == Pos.CENTER_RIGHT);
     }
 
     /** Розкладка за рядками: 2→[2], 3→[1,2], 4→[2,2], 5→[2,3], 6→[3,3], 7→[2,2,3], 8→[2,3,3], 9→[3,3,3], 10→[2,2,3,3]. */

@@ -116,7 +116,7 @@ public final class MediaViewer {
         flyer.setManaged(false);
         progress.addListener((o, a, b) -> layoutFlyer());
 
-        Button closeBtn = roundButton("M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z", 0.8);
+        Button closeBtn = roundButton("M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z", 0.8);
         closeBtn.setOnAction(e -> close());
         StackPane.setAlignment(closeBtn, Pos.TOP_RIGHT);
         StackPane.setMargin(closeBtn, new Insets(18));
@@ -130,7 +130,7 @@ public final class MediaViewer {
         installSwipeToDismiss();
 
         Scene scene = new Scene(root, screen.getWidth(), screen.getHeight(), Color.TRANSPARENT);
-        for (String css : new String[]{"styles_global.css", "ios.css"}) {
+        for (String css : new String[]{"styles_global.css", "design.css"}) {
             var url = MediaViewer.class.getResource("/edu/linkup/styles/" + css);
             if (url != null) scene.getStylesheets().add(url.toExternalForm());
         }
@@ -324,7 +324,7 @@ public final class MediaViewer {
 
     /** Панель керування: ▶/❚❚, прогрес (клік і перетягування), час, гучність. */
     private Node controls() {
-        Button play = roundButton("M6 19h4V5H6v14zm8-14v14h4V5h-4z", 0.85);
+        Button play = roundButton("M20.25 4.5L20.25 19.5A1.5 1.5 0 0 1 18.75 21L15 21A1.5 1.5 0 0 1 13.5 19.5L13.5 4.5A1.5 1.5 0 0 1 15 3L18.75 3A1.5 1.5 0 0 1 20.25 4.5ZM9 3L5.25 3A1.5 1.5 0 0 0 3.75 4.5L3.75 19.5A1.5 1.5 0 0 0 5.25 21L9 21A1.5 1.5 0 0 0 10.5 19.5L10.5 4.5A1.5 1.5 0 0 0 9 3Z", 0.85);
         playIcon = (SVGPath) play.getGraphic();
         play.setOnAction(e -> togglePlay());
 
@@ -347,7 +347,7 @@ public final class MediaViewer {
         volume.setPrefWidth(96);
         player.volumeProperty().bind(volume.valueProperty());
 
-        HBox bar = new HBox(14, play, progressBar, time, icon("M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z", 0.8), volume);
+        HBox bar = new HBox(14, play, progressBar, time, icon("M14.58 2.33A0.75 0.75 0 0 0 13.79 2.41L7.24 7.5L3 7.5A1.5 1.5 0 0 0 1.5 9L1.5 15A1.5 1.5 0 0 0 3 16.5L7.24 16.5L13.79 21.59A0.75 0.75 0 0 0 15 21L15 3A0.75 0.75 0 0 0 14.58 2.33ZM3 9L6.75 9L6.75 15L3 15ZM13.5 19.47L8.25 15.38L8.25 8.62L13.5 4.53ZM18.56 9.52A3.75 3.75 0 0 1 18.56 14.48A0.75 0.75 0 0 1 17.44 13.49A2.25 2.25 0 0 0 17.44 10.51A0.75 0.75 0 0 1 18.56 9.52ZM23.25 12A7.49 7.49 0 0 1 21.34 17A0.75 0.75 0 0 1 20.22 16A6 6 0 0 0 20.22 8A0.75 0.75 0 1 1 21.34 7A7.48 7.48 0 0 1 23.25 12Z", 0.8), volume);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("media-viewer-bar");
         bar.setMaxWidth(Math.min(760, screen.getWidth() - 80));
@@ -365,7 +365,7 @@ public final class MediaViewer {
     private void updatePlayIcon() {
         if (playIcon == null || player == null) return;
         boolean playing = player.getStatus() == MediaPlayer.Status.PLAYING;
-        playIcon.setContent(playing ? "M6 19h4V5H6v14zm8-14v14h4V5h-4z" : "M8 5v14l11-7z");
+        playIcon.setContent(playing ? "M20.25 4.5L20.25 19.5A1.5 1.5 0 0 1 18.75 21L15 21A1.5 1.5 0 0 1 13.5 19.5L13.5 4.5A1.5 1.5 0 0 1 15 3L18.75 3A1.5 1.5 0 0 1 20.25 4.5ZM9 3L5.25 3A1.5 1.5 0 0 0 3.75 4.5L3.75 19.5A1.5 1.5 0 0 0 5.25 21L9 21A1.5 1.5 0 0 0 10.5 19.5L10.5 4.5A1.5 1.5 0 0 0 9 3Z" : "M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z");
     }
 
     // ═══════════════════════════ дрібниці ═══════════════════════════

@@ -4,7 +4,7 @@
     -fx-background-color: transparent !important;
     -fx-background-radius: 0;
     -fx-background-insets: 0;
-    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-family: "Onest";
 }
 
 .auth-glass-body {
@@ -21,7 +21,7 @@
     -fx-font-size: 28px;
     -fx-font-weight: 800;
     -fx-text-fill: -fx-text-primary;
-    -fx-effect: dropshadow(gaussian, derive(-fx-bg-primary, -20%), 1, 1, 0, 1);
+    -fx-effect: null;
 }
 
 .text-orbitron {
@@ -37,7 +37,7 @@
     -fx-text-fill: -fx-accent;
     -fx-stroke: derive(-fx-accent, 30%);
     -fx-stroke-width: 1px;
-    -fx-effect: dropshadow(gaussian, -fx-accent, 20, 0.4, 0, 0);
+    -fx-effect: null;
 }
 
 .text-field, .password-field {
@@ -56,24 +56,24 @@
 .text-field:focused, .password-field:focused {
     -fx-background-color: -fx-bg-primary;
     -fx-border-color: -fx-accent;
-    -fx-effect: dropshadow(three-pass-box, derive(-fx-accent, 0%, 50%), 8, 0, 0, 0);
+    -fx-effect: null;
 }
 
 .button-primary {
-    -fx-background-color: linear-gradient(to right, -fx-accent, derive(-fx-accent, 30%));
+    -fx-background-color: -fx-accent;
     -fx-background-radius: 12;
     -fx-text-fill: white;
     -fx-font-weight: bold;
     -fx-font-size: 14px;
     -fx-cursor: hand;
     -fx-padding: 10 20;
-    -fx-effect: dropshadow(three-pass-box, derive(-fx-accent, -20%), 10, 0, 0, 4);
+    -fx-effect: null;
 }
 
 .button-primary:hover {
     -fx-scale-x: 1.03;
     -fx-scale-y: 1.03;
-    -fx-background-color: linear-gradient(to right, -fx-accent, -fx-accent);
+    -fx-background-color: -fx-accent;
 }
 
 .button-primary:pressed {
@@ -134,7 +134,7 @@
 .custom-checkbox:selected .box {
     -fx-background-color: -fx-accent;
     -fx-border-color: -fx-accent;
-    -fx-effect: dropshadow(three-pass-box, derive(-fx-accent, 50%), 8, 0, 0, 0);
+    -fx-effect: null;
 }
 
 .custom-checkbox .mark {

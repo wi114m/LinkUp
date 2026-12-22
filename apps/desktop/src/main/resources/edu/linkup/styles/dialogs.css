@@ -1,0 +1,172 @@
+/*
+ * Вікна поверх головного (налаштування, створення чату, профіль, вхід). Підключається після design.css.
+ * Окремо від нього, бо JavaFX не ставить той самий файл стилів удруге: design.css уже є в головному вікні,
+ * і в діалозі всередині нього він опинився б раніше за старі файли.
+ */
+
+/* ───────── Вхід і реєстрація ───────── */
+
+.auth-background { -fx-background-color: -lu-page !important; }
+.glass-card { -fx-effect: null; }
+.glass-card .glass-tint { -fx-background-color: -lu-cell !important; }
+.glass-card .glass-border { -fx-border-color: transparent !important; }
+.auth-logo { -fx-font-family: "Manrope ExtraLight"; -fx-font-weight: normal; -fx-font-size: 32px; }
+.auth-title { -fx-font-size: 22px; -fx-font-weight: bold; }
+.auth-subtitle { -fx-font-size: 14px; }
+.auth-capsule, .auth-capsule:hover, .auth-capsule.capsule-focused {
+    -fx-background-color: -lu-field;
+    -fx-background-radius: 12;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12;
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+    -fx-effect: null;
+}
+.auth-capsule.capsule-focused { -fx-border-color: -fx-accent; }
+.auth-capsule.capsule-error { -fx-border-color: -fx-danger; -fx-effect: null; }
+.capsule-icon { -fx-fill: -lu-hint; }
+.auth-field, .auth-field:focused { -fx-font-size: 15px; -fx-prompt-text-fill: -lu-hint; }
+.auth-primary-btn, .auth-primary-btn:hover, .auth-primary-btn:pressed {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 12;
+    -fx-font-size: 15px;
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+    -fx-effect: null;
+}
+.auth-primary-btn:hover { -fx-opacity: 0.9; }
+.auth-primary-btn:pressed { -fx-opacity: 0.86; }
+.auth-primary-btn:disabled { -fx-opacity: 0.4; }
+.auth-google-btn, .auth-ghost-btn, .auth-google-btn:hover, .auth-ghost-btn:hover {
+    -fx-background-color: -lu-field;
+    -fx-background-radius: 12;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+}
+.auth-google-btn { -fx-min-height: 48px; -fx-pref-height: 48px; -fx-font-size: 15px; }
+.auth-google-btn:hover, .auth-ghost-btn:hover { -fx-background-color: -lu-field-hover; }
+.auth-or-line { -fx-background-color: -fx-divider-color; }
+.auth-checkbox .box { -fx-background-color: -lu-field; -fx-border-color: -lu-hint; }
+.auth-checkbox .mark { -fx-background-color: transparent; }
+.auth-checkbox:selected .mark { -fx-background-color: white; }
+.auth-checkbox:selected .box { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; }
+.tf-chip { -fx-background-color: -fx-accent; -fx-effect: null; }
+.tf-hint { -fx-background-color: -lu-field; -fx-background-radius: 10; }
+.auth-title-bar { -fx-background-color: transparent; }
+
+/* ───────── Вікна налаштувань і діалоги ───────── */
+
+.sec-card { -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 32, 0, 0, 10); }
+.sec-card .glass-tint, .theme-light .sec-card .glass-tint { -fx-background-color: -fx-bg-primary !important; }
+.sec-card-box, .sec-info, .sec-segmented { -fx-background-color: -fx-bg-secondary; -fx-background-radius: 12; -fx-border-color: transparent; }
+.sec-row, .sec-option { -fx-background-radius: 10; }
+.sec-row-nav:hover, .sec-option:hover, .sec-segment:hover { -fx-background-color: -lu-field-hover; }
+.sec-option.sec-option-on { -fx-background-color: -fx-accent-soft; }
+.sec-header-chip { -fx-background-color: -fx-accent; -fx-background-radius: 12; }
+.sec-back-btn, .sec-close-btn { -fx-background-color: -fx-bg-secondary; -fx-background-radius: 10; -fx-min-width: 34; -fx-min-height: 34; }
+.sec-back-btn:hover, .sec-close-btn:hover { -fx-background-color: -lu-field-hover; }
+.sec-close-icon { -fx-fill: -fx-text-primary; }
+.sec-field, .sec-capsule, .sec-field:hover, .sec-capsule:hover,
+.sec-field:focused, .sec-capsule.sec-focused {
+    -fx-background-color: -lu-field;
+    -fx-background-radius: 12;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12;
+    -fx-effect: null;
+}
+.sec-field:focused, .sec-capsule.sec-focused { -fx-border-color: -fx-accent; }
+.sec-primary-btn, .sec-primary-btn:hover {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 12;
+    -fx-min-height: 44;
+    -fx-font-size: 14.5px;
+    -fx-effect: null;
+}
+.sec-primary-btn:hover { -fx-opacity: 0.9; }
+.sec-primary-btn:disabled { -fx-opacity: 0.4; }
+.sec-ghost-btn, .sec-danger-btn, .sec-ghost-btn:hover, .sec-danger-btn:hover {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-background-radius: 12;
+    -fx-border-color: transparent;
+}
+.sec-ghost-btn:hover, .sec-danger-btn:hover { -fx-background-color: -lu-field-hover; }
+.sec-danger-btn, .sec-danger-btn:hover { -fx-text-fill: -fx-danger; }
+.sec-small-btn, .sec-small-danger, .sec-segment { -fx-background-radius: 10; -fx-effect: null; }
+.sec-segment:selected { -fx-background-color: -fx-accent; -fx-effect: null; }
+.sec-chip-violet { -fx-background-color: #7A5CFF; }
+.sec-chip-blue { -fx-background-color: #0A84FF; }
+.sec-chip-green { -fx-background-color: #34C759; }
+.sec-chip-orange { -fx-background-color: #FF9500; }
+.sec-chip-red { -fx-background-color: #FF3B30; }
+.sec-chip-gray { -fx-background-color: #8E8E93; }
+.sec-hero-chip { -fx-effect: null; }
+
+.gs-switch { -fx-background-color: -lu-switch-off; }
+.gs-switch.gs-on { -fx-background-color: -fx-ios-green; -fx-effect: null; }
+.gs-mode-card { -fx-background-radius: 12; -fx-border-radius: 12; -fx-padding: 6; }
+.gs-mode-card:hover, .gs-mode-card.gs-selected { -fx-background-color: -lu-field-hover; }
+.gs-mode-thumb { -fx-background-radius: 10; -fx-border-radius: 10; }
+.gs-mode-thumb-dark { -fx-background-color: #0E0E13; }
+.gs-mode-thumb-light { -fx-background-color: #FFFFFF; }
+.gs-mode-thumb-system { -fx-background-color: linear-gradient(to right, #FFFFFF 50%, #0E0E13 50%); }
+.gs-mode-thumb-system .gs-mode-bar-light { -fx-background-color: rgba(128, 128, 128, 0.35); }
+.gs-sound-chip { -fx-background-color: -lu-field-hover; -fx-background-radius: 10; }
+.gs-sound-chip.gs-selected { -fx-background-color: -fx-accent; -fx-effect: null; }
+
+/* Живий перегляд оформлення: ті самі кольори, що й у чаті */
+.gs-preview { -fx-background-radius: 12; -fx-border-radius: 12; -fx-border-color: -fx-divider-color; -fx-effect: null; }
+.gs-preview-side { -fx-background-color: -fx-bg-primary; -fx-border-color: transparent -fx-divider-color transparent transparent; }
+.gs-preview-header { -fx-background-color: -fx-bg-primary; -fx-border-color: transparent transparent -fx-divider-color transparent; }
+.gs-preview-in { -fx-background-color: -fx-bubble-in; -fx-background-radius: 16 16 16 4; }
+.gs-preview-out { -fx-background-radius: 16 16 4 16; }
+.gs-preview-input { -fx-background-color: -fx-bg-secondary; -fx-background-radius: 12; }
+.gs-preview-input-text { -fx-text-fill: -lu-hint; }
+.gs-preview-name { -fx-text-fill: -fx-text-primary; }
+.gs-preview-status { -fx-text-fill: -fx-ios-green; }
+.gs-dot { -fx-fill: -lu-hint; }
+
+/* ───────── Створення групи й каналу, редагування профілю ───────── */
+
+.cc-field, .cc-capsule, .ep-field, .ep-capsule, .ep-date > .text-field,
+.ep-area .content, .ep-area .scroll-pane, .ep-area .viewport { -fx-background-color: -lu-field; -fx-border-color: transparent; }
+.cc-field:focused, .ep-field:focused { -fx-border-color: -fx-accent; }
+.cc-primary-btn, .ep-primary-btn { -fx-min-height: 40; -fx-font-size: 14px; }
+
+/* ───────── Малі вікна ───────── */
+
+.modal-glass-card, .modal-solid-card {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-insets: 0;
+    -fx-background-radius: 22;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 22;
+    -fx-border-width: 1;
+    -fx-effect: null;
+}
+.modal-header { -fx-font-family: "Onest"; -fx-font-size: 18px; -fx-effect: null; }
+.modal-glass-card .input-capsule { -fx-background-color: -lu-field !important; }
+.transparent-field, .transparent-field:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -lu-hint;
+    -fx-font-size: 14.5px;
+}
+.modal-btn-primary, .modal-btn-primary:hover { -fx-background-color: -fx-accent; -fx-effect: null; -fx-min-height: 40; }
+.modal-btn-secondary, .modal-btn-secondary:hover {
+    -fx-background-color: -lu-field;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-min-height: 40;
+}
+.modal-btn-primary:hover, .modal-btn-secondary:hover { -fx-opacity: 0.88; }
+
+.auth-glass-body {
+    -fx-background-color: -fx-bg-elevated;
+    -fx-background-insets: 0;
+    -fx-background-radius: 22;
+    -fx-border-color: -fx-divider-color;
+    -fx-border-radius: 22;
+}
+.label-title { -fx-font-weight: bold; -fx-effect: null; }

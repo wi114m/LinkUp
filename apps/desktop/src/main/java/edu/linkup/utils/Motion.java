@@ -31,25 +31,24 @@ public final class Motion {
     // 5 кроків. Підбирати за відстанню/масштабом руху, а не «на око». Значення — як у сучасних
     // месенджерах: короткі, щоб інтерфейс відчувався швидким, але не «стрибав».
 
-    // Таймінги як у iOS: системні переходи ~0.25–0.35 с, відгук на дотик ~0.1 с.
-    // Довші за ~0.4 с переходи інтерфейсу відчуваються «в'язкими», тож верхня межа шкали — 340 мс.
+    // Ті самі 170 / 230 / 280 мс, що в Android; відгук на натискання — 90 мс.
 
     /** Натискання, «клік»-відгук, дрібні піктограми. */
     public static final Duration T_PRESS = Duration.millis(90);
     /** Наведення, підсвітка, швидке згасання/поява дрібних елементів. */
-    public static final Duration T_FAST = Duration.millis(140);
+    public static final Duration T_FAST = Duration.millis(170);
     /** Стандартна зміна стану: поява рядка, тост, перемикання вмісту. */
-    public static final Duration T_BASE = Duration.millis(200);
+    public static final Duration T_BASE = Duration.millis(230);
     /** Панелі, меню, картки. */
-    public static final Duration T_MEDIUM = Duration.millis(260);
+    public static final Duration T_MEDIUM = Duration.millis(280);
     /** Великі входи (вікно, чат), святкові моменти. */
-    public static final Duration T_SLOW = Duration.millis(340);
+    public static final Duration T_SLOW = Duration.millis(280);
 
     /** Найближчий крок шкали для довільної тривалості (довгі декоративні петлі не чіпаємо). */
     public static Duration step(double ms) {
         if (ms <= 110) return T_PRESS;
-        if (ms <= 170) return T_FAST;
-        if (ms <= 230) return T_BASE;
+        if (ms <= 200) return T_FAST;
+        if (ms <= 255) return T_BASE;
         if (ms <= 300) return T_MEDIUM;
         if (ms <= 700) return T_SLOW;
         return Duration.millis(ms);
@@ -57,13 +56,13 @@ public final class Motion {
 
     /**
      * Тривалість кадру переходу інтерфейсу (меню, панелі, морфінг кнопок).
-     * Короткі значення (≤160 мс) не змінюються, довші плавно стискаються (×0.7 понад 160 мс):
-     * 260→230, 340→286, 420→342, 480→384. Функція монотонна, тож порядок ключових кадрів
+     * Короткі значення (≤160 мс) не змінюються, довші плавно стискаються (×0.4 понад 160 мс):
+     * 260→200, 340→232, 420→264, 480→288. Функція монотонна, тож порядок ключових кадрів
      * в одному Timeline зберігається — змінюється лише загальний темп.
      */
     public static Duration ui(double ms) {
         if (ms <= 160) return Duration.millis(ms);
-        return Duration.millis(Math.round(160 + (ms - 160) * 0.7));
+        return Duration.millis(Math.round(160 + (ms - 160) * 0.4));
     }
 
     // ───────────── Криві руху ─────────────
@@ -71,23 +70,33 @@ public final class Motion {
     // тож рух виглядав «механічним» і різким на старті/фініші. Ці криві — як у Material/iOS.
 
     /** Поява, вхід: швидкий старт, м'яке гальмування. */
-    public static final Interpolator EASE_OUT = Interpolator.SPLINE(0.2, 0.8, 0.2, 1.0);
+    public static final Interpolator EASE_OUT = Interpolator.SPLINE(0.05, 0.7, 0.1, 1.0);
     /** Зникнення, вихід: м'який старт, швидкий кінець. */
-    public static final Interpolator EASE_IN = Interpolator.SPLINE(0.4, 0.0, 1.0, 1.0);
+    public static final Interpolator EASE_IN = Interpolator.SPLINE(0.3, 0.0, 0.8, 0.15);
     /** Переміщення між двома станами (і зворотні «дихальні» петлі). */
-    public static final Interpolator EASE_IN_OUT = Interpolator.SPLINE(0.4, 0.0, 0.2, 1.0);
+    public static final Interpolator EASE_IN_OUT = Interpolator.SPLINE(0.2, 0.0, 0.0, 1.0);
     /** Виразний вхід великих елементів (панелі, картки): дуже швидкий старт, довгий м'який хвіст. */
-    public static final Interpolator EMPHASIZED = Interpolator.SPLINE(0.2, 0.9, 0.25, 1.0);
+    public static final Interpolator EMPHASIZED = Interpolator.SPLINE(0.05, 0.7, 0.1, 1.0);
     /**
      * М'яка «пружина» для коротких появ (кнопки, картки, реакції): ледь помітний перельот ~3%.
      * Замінює десяток різних пружин (перельот 8–17% і «желейні» коливання), через які все підстрибувало.
      */
     public static final Interpolator SPRING = new Interpolator() {
         @Override protected double curve(double t) {
-            double c1 = 0.9, c3 = c1 + 1, u = t - 1;
-            return 1 + c3 * u * u * u + c1 * u * u;
+            // cubic-bezier(0.3, 1.12, 0.45, 1): SPLINE не дозволяє значень понад 1, тому шукаємо параметр самі
+            double lo = 0, hi = 1, u = t;
+            for (int i = 0; i < 20; i++) {
+                u = (lo + hi) / 2;
+                if (bezier(u, 0.3, 0.45) < t) lo = u; else hi = u;
+            }
+            return bezier(u, 1.12, 1);
         }
     };
+
+    private static double bezier(double u, double p1, double p2) {
+        double v = 1 - u;
+        return 3 * v * v * u * p1 + 3 * v * u * u * p2 + u * u * u;
+    }
 
     /**
      * Запустити анімацію наведення/перемикання так, щоб вона НЕ змагалась із попередньою на тому ж вузлі

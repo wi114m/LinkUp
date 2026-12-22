@@ -18,10 +18,10 @@ public class Alerts {
 
     // Перелік типів сповіщень з прив'язаними кольорами та іконками (Material Design)
     public enum AlertType {
-        SUCCESS("#00b894", "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"),
-        ERROR("#ff7675", "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"),
-        WARNING("#fdcb6e", "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"),
-        INFO("#0984e3", "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z");
+        SUCCESS("#34C759", "M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z"),
+        ERROR("#FF3B30", "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM11.25 12.75L11.25 7.5A0.75 0.75 0 0 1 12.75 7.5L12.75 12.75A0.75 0.75 0 0 1 11.25 12.75ZM13.12 16.12A1.12 1.12 0 1 1 12 15A1.12 1.12 0 0 1 13.12 16.12Z"),
+        WARNING("#FF9500", "M22.2 17.63L14 3.4L14 3.4A2.32 2.32 0 0 0 10 3.4L1.8 17.63A2.2 2.2 0 0 0 1.8 19.86A2.28 2.28 0 0 0 3.8 21L20.2 21A2.28 2.28 0 0 0 22.2 19.86A2.2 2.2 0 0 0 22.2 17.63ZM20.9 19.11A0.8 0.8 0 0 1 20.2 19.5L3.8 19.5A0.8 0.8 0 0 1 3.1 19.11A0.71 0.71 0 0 1 3.1 18.38L11.3 4.14A0.82 0.82 0 0 1 12.7 4.14L20.9 18.38A0.71 0.71 0 0 1 20.9 19.11ZM11.25 13.5L11.25 9.75A0.75 0.75 0 0 1 12.75 9.75L12.75 13.5A0.75 0.75 0 0 1 11.25 13.5ZM13.12 16.88A1.12 1.12 0 1 1 12 15.75A1.12 1.12 0 0 1 13.12 16.88Z"),
+        INFO("#7A5CFF", "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM13.5 16.5A0.75 0.75 0 0 1 12.75 17.25A1.5 1.5 0 0 1 11.25 15.75L11.25 12A0.75 0.75 0 0 1 11.25 10.5A1.5 1.5 0 0 1 12.75 12L12.75 15.75A0.75 0.75 0 0 1 13.5 16.5ZM10.5 7.88A1.12 1.12 0 1 1 11.62 9A1.12 1.12 0 0 1 10.5 7.88Z");
 
         public final String colorHex;
         public final String svgPath;
@@ -47,10 +47,10 @@ public class Alerts {
 
             // Дизайн під темну/світлу тему з кольоровим акцентом
             toastCard.setStyle(
-                    "-fx-background-color: #2d3436;" +
+                    "-fx-background-color: -fx-bg-elevated;" +
                             "-fx-background-radius: 12;" +
                             "-fx-border-radius: 12;" +
-                            "-fx-border-color: " + type.colorHex + "80;" + // 50% прозорість для рамки
+                            "-fx-border-color: " + "-fx-divider-color;" +
                             "-fx-border-width: 1;"
             );
             toastCard.setEffect(new DropShadow(15, Color.color(0, 0, 0, 0.3)));
@@ -67,7 +67,7 @@ public class Alerts {
             Label textLabel = new Label(message);
             textLabel.setWrapText(true);
             textLabel.setMaxWidth(350);
-            textLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;");
+            textLabel.setStyle("-fx-text-fill: -fx-text-primary; -fx-font-size: 14px; -fx-font-weight: bold;");
 
             toastCard.getChildren().addAll(icon, textLabel);
 
@@ -111,7 +111,7 @@ public class Alerts {
 
         Platform.runLater(() -> {
             StackPane overlay = new StackPane();
-            overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.6); -fx-background-radius: 22.5;");
+            overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.6);");
             overlay.setOpacity(0);
 
             VBox card = new VBox(15);
@@ -120,19 +120,19 @@ public class Alerts {
             card.setMaxHeight(Region.USE_PREF_SIZE);
             card.setAlignment(Pos.CENTER);
             card.setStyle(
-                    "-fx-background-color: #1e1e1e;" +
-                            "-fx-background-radius: 16;" +
+                    "-fx-background-color: -fx-bg-elevated;" +
+                            "-fx-background-radius: 22;" +
                             "-fx-padding: 30;" +
                             "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 20, 0, 0, 8);" +
-                            "-fx-border-color: " + type.colorHex + "40;" +
+                            "-fx-border-color: " + "-fx-divider-color;" +
                             "-fx-border-width: 1;" +
-                            "-fx-border-radius: 16;"
+                            "-fx-border-radius: 22;"
             );
 
             // Велика іконка
             StackPane iconBg = new StackPane();
             iconBg.setMaxSize(60, 60);
-            iconBg.setStyle("-fx-background-color: " + type.colorHex + "20; -fx-background-radius: 30;");
+            iconBg.setStyle("-fx-background-color: " + type.colorHex + "20; -fx-background-radius: 18;");
 
             SVGPath icon = new SVGPath();
             icon.setContent(type.svgPath);
@@ -141,11 +141,11 @@ public class Alerts {
             iconBg.getChildren().add(icon);
 
             Label titleLabel = new Label(title);
-            titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;");
+            titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary;");
 
             Label descLabel = new Label(message);
             descLabel.setWrapText(true);
-            descLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #b2bec3; -fx-text-alignment: center;");
+            descLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: -fx-text-secondary; -fx-text-alignment: center;");
 
             edu.linkup.utils.LanguageManager lang = edu.linkup.utils.LanguageManager.getInstance();
             Button btnOk = new Button(lang.getString("alert.btn.ok"));
@@ -153,7 +153,7 @@ public class Alerts {
                     "-fx-background-color: " + type.colorHex + ";" +
                             "-fx-text-fill: white;" +
                             "-fx-font-weight: bold;" +
-                            "-fx-background-radius: 8;" +
+                            "-fx-background-radius: 12;" +
                             "-fx-cursor: hand;" +
                             "-fx-padding: 10 30;"
             );
@@ -200,7 +200,7 @@ public class Alerts {
         if (rootNode == null) return null;
 
         StackPane overlay = new StackPane();
-        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.85); -fx-background-radius: 22.5;");
+        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.85);");
         overlay.setOpacity(0);
 
         // 🔥 Жорстко розтягуємо на весь екран, навіть якщо це AnchorPane
@@ -212,13 +212,13 @@ public class Alerts {
         card.setMaxHeight(Region.USE_PREF_SIZE);
         card.setAlignment(Pos.CENTER);
         card.setStyle(
-                "-fx-background-color: #1e1e1e;" +
-                        "-fx-background-radius: 16;" +
+                "-fx-background-color: -fx-bg-elevated;" +
+                        "-fx-background-radius: 22;" +
                         "-fx-padding: 35 30 35 30;" +
                         "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 30, 0, 0, 10);" +
-                        "-fx-border-color: #fdcb6e50;" +
-                        "-fx-border-width: 1.5;" +
-                        "-fx-border-radius: 16;"
+                        "-fx-border-color: -fx-divider-color;" +
+                        "-fx-border-width: 1;" +
+                        "-fx-border-radius: 22;"
         );
 
         // 🌟 Розділені SVG контури для анімації Wi-Fi
@@ -235,7 +235,7 @@ public class Alerts {
         SVGPath[] paths = {dot, mid, outer};
         for (SVGPath path : paths) {
             path.setFill(Color.TRANSPARENT);
-            path.setStroke(Color.web("#fdcb6e")); // Колір ліній
+            path.setStroke(Color.web("#FF9500")); // Колір ліній
             path.setStrokeWidth(2.5); // Товщина ліній
             path.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND); // М'які заокруглені краї!
             path.setOpacity(0.15); // Стартова базова прозорість
@@ -251,7 +251,6 @@ public class Alerts {
 
         StackPane iconPane = new StackPane(wifiGroup);
         iconPane.setMinHeight(80);
-        iconPane.setEffect(new javafx.scene.effect.DropShadow(12, Color.web("#fdcb6e40"))); // Легке світіння
 
         // 🔥 Плавна хвильова анімація (Soft Fade) через Interpolator
         Timeline wifiAnim = new Timeline(
@@ -298,11 +297,11 @@ public class Alerts {
 
         edu.linkup.utils.LanguageManager lang = edu.linkup.utils.LanguageManager.getInstance();
         Label titleLabel = new Label(lang.getString("alert.network.title"));
-        titleLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;");
+        titleLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary;");
 
         Label descLabel = new Label(lang.getString("alert.network.reconnecting"));
         descLabel.setWrapText(true);
-        descLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #b2bec3; -fx-text-alignment: center;");
+        descLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: -fx-text-secondary; -fx-text-alignment: center;");
 
         card.getChildren().addAll(iconPane, titleLabel, descLabel);
         overlay.getChildren().add(card);

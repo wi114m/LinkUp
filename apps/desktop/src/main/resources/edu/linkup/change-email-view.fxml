@@ -11,7 +11,7 @@
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.shape.SVGPath?>
 
-<StackPane fx:id="root" style="-fx-background-color: rgba(0,0,0,0.4);" stylesheets="@styles/theme.css, @styles/styles_global.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="edu.linkup.controller.ChangeEmailController">
+<StackPane fx:id="root" style="-fx-background-color: rgba(0,0,0,0.4);" stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/design.css, @styles/dialogs.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="edu.linkup.controller.ChangeEmailController">
 
     <VBox fx:id="contentCard" alignment="CENTER" maxHeight="-Infinity" maxWidth="320" minHeight="-Infinity" spacing="10.0" styleClass="modal-glass-card">
 
@@ -23,7 +23,7 @@
             <Circle radius="24.0" strokeWidth="1.5" style="-fx-fill: -fx-bg-secondary; -fx-stroke: -fx-accent-light;">
                 <effect><DropShadow color="#a29bfe" radius="10" spread="0.1" /></effect>
             </Circle>
-            <SVGPath content="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" scaleX="1.0" scaleY="1.0" style="-fx-fill: -fx-accent;" />
+            <SVGPath content="M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z" scaleX="1.0" scaleY="1.0" style="-fx-fill: -fx-accent;" />
         </StackPane>
 
         <Label fx:id="lblHeader" styleClass="modal-header" text="Зміна email" />
@@ -41,7 +41,7 @@
             </VBox>
 
             <VBox fx:id="step2Box" alignment="CENTER" opacity="0" spacing="8" translateX="80" visible="false">
-                <Label fx:id="lblCodeSent" style="-fx-text-fill: #00b894; -fx-font-weight: bold; -fx-font-size: 11px;" text="Код надіслано!" />
+                <Label fx:id="lblCodeSent" style="-fx-text-fill: -fx-ios-green; -fx-font-weight: bold; -fx-font-size: 11px;" text="Код надіслано!" />
 
                 <HBox alignment="CENTER" minHeight="38" maxHeight="38" styleClass="input-capsule">
                     <TextField fx:id="codeField" alignment="CENTER" promptText="000 000" styleClass="modal-field" style="-fx-font-family: 'Consolas'; -fx-font-weight: bold;" HBox.hgrow="ALWAYS" />

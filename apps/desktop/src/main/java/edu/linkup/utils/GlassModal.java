@@ -69,22 +69,6 @@ public final class GlassModal {
         }
     }
 
-    /**
-     * Знімок того, що під карткою, у скло. Трансформації картки на час знімка скидаються,
-     * щоб розмита копія лягла точно під нею.
-     */
-    public static void capture(GlassPane glass, Node card, Region host, Node source) {
-        if (glass == null || card == null || source == null) return;
-        Platform.runLater(() -> {
-            double sx = card.getScaleX(), sy = card.getScaleY(), ty = card.getTranslateY();
-            card.setScaleX(1); card.setScaleY(1); card.setTranslateY(0);
-            host.applyCss();
-            host.layout();
-            glass.capture(source, host);
-            card.setScaleX(sx); card.setScaleY(sy); card.setTranslateY(ty);
-        });
-    }
-
     /** Переклад із запасним текстом, якщо ключа ще немає в бандлі. */
     public static String tr(String key, String fallback) {
         try {

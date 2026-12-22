@@ -77,9 +77,9 @@ public class MainController implements Initializable {
     @FXML private SVGPath iconMaximize;
 
     // сайдбар
-    @FXML private Circle myAvatar;
+    @FXML private Squircle myAvatar;
     @FXML private HBox meCard;
-    @FXML private Circle meAvatarRing;
+    @FXML private Squircle meAvatarRing;
     @FXML private Label myTagLabel;
     @FXML private Label searchKbdHint;
     @FXML private Button searchClearBtn;
@@ -90,18 +90,14 @@ public class MainController implements Initializable {
     @FXML private Label usernameLabel;
     @FXML private VBox chatListContainer;
     @FXML private TextField searchField;
-    @FXML private VBox createMenu;
-    @FXML private Pane menuOverlay;
     @FXML private Label lblMyStatus;
-    @FXML private Button btnNewGroup;
     @FXML private Button btnNewChannel;
-    @FXML private Button btnAddContact;
 
     // чат
     @FXML private VBox chatContainer;
     @FXML private Label chatHeaderName;
     @FXML private Label chatHeaderStatus;
-    @FXML private Circle chatHeaderAvatar;
+    @FXML private Squircle chatHeaderAvatar;
     @FXML private VBox messagesContainer;
     @FXML private ScrollPane messagesScroll;
     @FXML private Pane themeOverlay;
@@ -135,19 +131,13 @@ public class MainController implements Initializable {
     @FXML private HBox typingIndicatorContainer;
 
     // налаштування
-    @FXML private StackPane settingsOverlay;
-    @FXML private AnchorPane settingsPane;
     @FXML private VBox settingsMenuBox;
-    @FXML private javafx.scene.control.Button settingsButton;
-    @FXML private SVGPath settingsIcon;
-    @FXML private SVGPath settingsIconSvg;
     @FXML private Label settingsLabelText;
     @FXML private javafx.scene.control.Button btnEditProfile;
     @FXML private javafx.scene.control.Button btnAppearance;
     @FXML private javafx.scene.control.Button logoutButton;
     @FXML private Label lblSettingsAccount;
     @FXML private Label lblSettingsApp;
-    @FXML private Button btnSettingsClose;
     @FXML private Button btnNotifications;
     @FXML private Button btnLanguage;
     @FXML private javafx.scene.control.Button btnSecurity;
@@ -182,16 +172,16 @@ public class MainController implements Initializable {
     // картка співрозмовника (клік по шапці чату)
     @FXML private StackPane profilePeekOverlay;
     @FXML private AnchorPane profilePeekPane;
-    @FXML private GlassPane profilePeekGlass;
-    @FXML private StackPane profilePeekMorph;
     @FXML private VBox profilePeekBox;
-    @FXML private ImageView settingsGlassImage;
 
-    @FXML private StackPane settingsGlassLayer;
-    @FXML private Rectangle settingsGlassClip;
-    @FXML private GlassPane settingsGlass;
-    @FXML private GlassPane sidebarGlass;
-    @FXML private GlassPane chatGlass;
+    @FXML private VBox railTabs, chatListPage;
+    @FXML private HBox filterChips, settingsMeCard;
+    @FXML private Label lblSideTitle;
+    @FXML private Region sidebarColumn;
+    @FXML private ScrollPane settingsPage;
+    @FXML private Squircle settingsAvatar;
+    @FXML private Button btnChatBack;
+    private edu.linkup.controller.chat.SideRail rail;
 
 
     @FXML
@@ -205,7 +195,7 @@ public class MainController implements Initializable {
     private static final double STATUS_ICON_SCALE = edu.linkup.controller.chat.MessageRenderer.STATUS_ICON_SCALE;
     private static final Color TICK_SENT = edu.linkup.controller.chat.MessageRenderer.TICK_SENT;
     private static final Color TICK_READ = edu.linkup.controller.chat.MessageRenderer.TICK_READ;
-    private static final Color TICK_FAILED  = Color.web("#ff4757");
+    private static final Color TICK_FAILED  = Color.web("#FF453A");
 
     private static final Interpolator BACK_OUT = edu.linkup.utils.Motion.SPRING;
 
@@ -254,7 +244,6 @@ public class MainController implements Initializable {
     private volatile boolean keepPolling = false;
     private int pollingDelay = 1500;
 
-    private boolean isSettingsOpen = false;
     private boolean isMaximized = false;
     /** Вікно — звичайне вікно Windows (NativeWindow): розгортання, згортання й тінь робить сама ОС. */
     private boolean nativeMode = false;
@@ -266,7 +255,6 @@ public class MainController implements Initializable {
     private boolean isRemovingTyping = false;
     private HBox typingBubbleNode = null;
 
-    private javafx.scene.control.Button activeMenuButton = null;
     private StackPane inheritedLoader;
     private Parent cachedAppearanceView;
     private PauseTransition searchDebounceTimer;
@@ -298,10 +286,10 @@ public class MainController implements Initializable {
     private boolean keepGlobalPolling = true;
     private Thread globalPollerThread;
 
-    private static final String SVG_COPY = "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z";
-    private static final String SVG_REPLY = "M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z";
+    private static final String SVG_COPY = "M20.25 3L8.25 3A0.75 0.75 0 0 0 7.5 3.75L7.5 7.5L3.75 7.5A0.75 0.75 0 0 0 3 8.25L3 20.25A0.75 0.75 0 0 0 3.75 21L15.75 21A0.75 0.75 0 0 0 16.5 20.25L16.5 16.5L20.25 16.5A0.75 0.75 0 0 0 21 15.75L21 3.75A0.75 0.75 0 0 0 20.25 3ZM15 19.5L4.5 19.5L4.5 9L15 9ZM19.5 15L16.5 15L16.5 8.25A0.75 0.75 0 0 0 15.75 7.5L9 7.5L9 4.5L19.5 4.5Z";
+    private static final String SVG_REPLY = "M21.75 18.75A0.75 0.75 0 0 1 20.25 18.75A8.26 8.26 0 0 0 12 10.5L4.81 10.5L8.03 13.72A0.75 0.75 0 0 1 6.97 14.78L2.47 10.28A0.75 0.75 0 0 1 2.47 9.22L6.97 4.72A0.75 0.75 0 0 1 8.03 5.78L4.81 9L12 9A9.76 9.76 0 0 1 21.75 18.75Z";
     private static final String SVG_EDIT = edu.linkup.controller.chat.MessageRenderer.ICON_EDIT;
-    private static final String SVG_DELETE = "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z";
+    private static final String SVG_DELETE = "M20.25 4.5L16.5 4.5L16.5 3.75A2.25 2.25 0 0 0 14.25 1.5L9.75 1.5A2.25 2.25 0 0 0 7.5 3.75L7.5 4.5L3.75 4.5A0.75 0.75 0 0 0 3.75 6L4.5 6L4.5 19.5A1.5 1.5 0 0 0 6 21L18 21A1.5 1.5 0 0 0 19.5 19.5L19.5 6L20.25 6A0.75 0.75 0 0 0 20.25 4.5ZM9 3.75A0.75 0.75 0 0 1 9.75 3L14.25 3A0.75 0.75 0 0 1 15 3.75L15 4.5L9 4.5ZM18 19.5L6 19.5L6 6L18 6ZM10.5 9.75L10.5 15.75A0.75 0.75 0 0 1 9 15.75L9 9.75A0.75 0.75 0 0 1 10.5 9.75ZM15 9.75L15 15.75A0.75 0.75 0 0 1 13.5 15.75L13.5 9.75A0.75 0.75 0 0 1 15 9.75Z";
     private Message editingMessage = null;
     private Message replyingToMessage = null;
     private final java.util.Map<String, Message> loadedMessagesMap = new java.util.HashMap<>();
@@ -344,22 +332,12 @@ public class MainController implements Initializable {
     private boolean isPeekOpen = false;
     private Animation peekAnim;
     private long peekSession = 0;
-    private boolean peekMorphing = false;
-    private Rectangle peekClip;
-    private Circle peekGhost;
-    private Point2D peekGhostHome;
-    private javafx.geometry.Bounds peekFromRect;
     private StackPane peekHeroAvatar;     // велике коло аватара на картці (ціль для "привида")
 
     // Анімація для скелетного завантаження
     private javafx.animation.Timeline skeletonTimeline;
 
-    private static final PseudoClass MENU_CURRENT = PseudoClass.getPseudoClass("current");
 
-    // анімація панелі налаштувань
-    private Animation settingsAnim;
-    private javafx.scene.transform.Scale settingsScale;
-    private double settingsPivotX = 260, settingsPivotY = 70;
 
     private static final Interpolator SETTINGS_SPRING = edu.linkup.utils.Motion.SPRING;
 
@@ -408,6 +386,7 @@ public class MainController implements Initializable {
         }
 
         alignMenuIcons(settingsMenuBox);
+        if (settingsAvatar != null) settingsAvatar.fillProperty().bind(myAvatar.fillProperty());
 
         // перетягування вікна
         makeStageDraggable();
@@ -435,7 +414,6 @@ public class MainController implements Initializable {
             resizeDebounce.setOnFinished(e -> {
                 applyWallpaper();
                 setupRoundedCorners();
-                refreshPanelGlass();
             });
 
             javafx.beans.value.ChangeListener<Number> resizeListener = (obs, oldVal, newVal) -> {
@@ -446,11 +424,11 @@ public class MainController implements Initializable {
 
             rootStack.widthProperty().addListener(resizeListener);
             rootStack.heightProperty().addListener(resizeListener);
-            rootStack.widthProperty().addListener((o, a, b) -> applyAdaptiveSidebar(b.doubleValue()));
+            rootStack.widthProperty().addListener((o, a, b) -> applyColumns());
         }
         setupAdaptiveChat();
-        installIslandShadows();
         setupChatOptionsButton();
+        setupRail();
         setupSidebarHeader();
         setupCalls();
         setupPlanner();
@@ -489,9 +467,6 @@ public class MainController implements Initializable {
         if (messagesScroll != null) messagesScroll.setVisible(false);
         if (inputField != null) inputField.setDisable(true);
 
-        setupSoftSettingsAnimation();
-        setupSmoothMenuButtons();
-        Platform.runLater(this::setupSmoothMenuButtons);
         makeNodeAlive(attachBtn, 1.2);
 
         if (globalPlayBtn != null) {
@@ -512,7 +487,6 @@ public class MainController implements Initializable {
         setupInputHandlers();
         setupStableDodgeAnimation();
         setupBottomButtonAnimations();
-        setupInputAnimation();
         setupSearchLogic();
         Platform.runLater(this::setupPlayerUI);
         setupMentions();
@@ -623,10 +597,6 @@ public class MainController implements Initializable {
         setupIdleAnimation();
         setupBellButton();
 
-        if (settingsGlassClip != null && settingsGlassLayer != null) {
-            settingsGlassClip.widthProperty().bind(settingsGlassLayer.widthProperty());
-            settingsGlassClip.heightProperty().bind(settingsGlassLayer.heightProperty());
-        }
     }
 
     private void loadMoreHistory() {
@@ -858,8 +828,6 @@ public class MainController implements Initializable {
         if (lblMyStatus != null)   lblMyStatus.setText(lang.getString("main.my_status"));
 
         // Меню створення
-        if (btnNewGroup != null)   btnNewGroup.setText(lang.getString("main.menu_new_group"));
-        if (btnAddContact != null) btnAddContact.setText(lang.getString("main.menu_add_contact"));
 
         // Плеєр
         if (lblNowPlaying != null) lblNowPlaying.setText(lang.getString("main.player_now_playing"));
@@ -875,7 +843,6 @@ public class MainController implements Initializable {
         if (btnAppearance != null)    btnAppearance.setText(lang.getString("menu.appearance"));
         if (btnLanguage != null)      btnLanguage.setText(lang.getString("menu.language"));
         if (logoutButton != null)     logoutButton.setText(lang.getString("menu.logout"));
-        if (btnSettingsClose != null) btnSettingsClose.setText(lang.getString("menu.close"));
         if (btnSecurity != null)      btnSecurity.setText(tr("menu.security", "Конфіденційність і безпека"));
         if (btnUpdates != null)       btnUpdates.setText(tr("menu.updates", "Оновлення"));
         if (btnBots != null)          btnBots.setText(tr("menu.bots", "Мої боти"));
@@ -894,6 +861,7 @@ public class MainController implements Initializable {
         if (lblMenuContactTitle != null)  lblMenuContactTitle.setText(tr("main.menu_add_contact", "Додати контакт"));
         if (lblMenuContactDesc != null)   lblMenuContactDesc.setText(tr("main.menu_add_contact_desc", "Почати особистий чат"));
 
+        if (rail != null) rail.applyTexts();
         // Динамічний вміст будувався старою мовою — перебудовуємо
         if (isPeekOpen) closeProfilePeek();
         if (isNewsOpen) toggleNewsPanel();
@@ -1095,7 +1063,7 @@ public class MainController implements Initializable {
 
         // «Недавні» — окрема картка, щоб читалось як швидкий доступ, а не частина списку
         SVGPath clock = new SVGPath();
-        clock.setContent("M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z");
+        clock.setContent("M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM18 12A0.75 0.75 0 0 1 17.25 12.75L12 12.75A0.75 0.75 0 0 1 11.25 12L11.25 6.75A0.75 0.75 0 0 1 12.75 6.75L12.75 11.25L17.25 11.25A0.75 0.75 0 0 1 18 12Z");
         clock.getStyleClass().add("search-recent-icon");
         clock.setScaleX(0.55);
         clock.setScaleY(0.55);
@@ -1126,7 +1094,7 @@ public class MainController implements Initializable {
 
     /** Кружечок недавнього чату з підписом. */
     private VBox recentChip(edu.linkup.model.ChatHead c) {
-        Circle av = new Circle(22);
+        Squircle av = new Squircle(22);
         applyChatAvatar(av, c);
         StackPane avBox = new StackPane(av);
         if (c.getUnreadCount() > 0) {
@@ -1364,10 +1332,6 @@ public class MainController implements Initializable {
             mainContent.setScaleX(0.96);
             mainContent.setScaleY(0.96);
         }
-
-        if (settingsButton != null) {
-            settingsButton.setOpacity(0);
-        }
     }
 
     @FXML
@@ -1396,17 +1360,7 @@ public class MainController implements Initializable {
         }
 
         // КРОК 2: Скидаємо стан overlay
-        if (settingsOverlay != null) {
-            settingsOverlay.setVisible(false);
-            settingsOverlay.setPickOnBounds(false);
-            settingsOverlay.setOpacity(1);
-        }
-        if (settingsPane != null) {
-            settingsPane.setTranslateX(-350);
-            settingsPane.setCache(false);
-        }
         if (dimLayer != null) dimLayer.hideNow();
-        isSettingsOpen = false;
         if (newsAnim != null) newsAnim.stop();
         if (newsOverlay != null) {
             newsOverlay.setVisible(false);
@@ -1419,9 +1373,6 @@ public class MainController implements Initializable {
             profilePeekOverlay.setOpacity(1);
         }
         isPeekOpen = false;
-        peekMorphing = false;
-        removePeekGhost();
-        if (headerAvatarIsland() != null) headerAvatarIsland().setOpacity(1);
         if (badgePulse != null) badgePulse.stop();
         if (chatIdleAnimation != null) chatIdleAnimation.setActive(false);
 
@@ -2231,7 +2182,6 @@ public class MainController implements Initializable {
     protected void toggleNewsPanel() {
         if (newsOverlay == null || newsPane == null || mainContent == null) return;
 
-        if (!isNewsOpen && isSettingsOpen) toggleSettings();
         if (!isNewsOpen && isPeekOpen) closeProfilePeek();
         isNewsOpen = !isNewsOpen;
         if (newsAnim != null) newsAnim.stop();
@@ -2267,7 +2217,6 @@ public class MainController implements Initializable {
 
             newsOverlay.applyCss();
             newsOverlay.layout();
-            if (newsGlass != null) newsGlass.capture(rootStack);
 
             Point2D anchorInPane = newsPane.sceneToLocal(centerScene);
             newsScale.setPivotX(anchorInPane != null ? anchorInPane.getX() : 40);
@@ -2288,7 +2237,7 @@ public class MainController implements Initializable {
                             new KeyValue(newsScale.yProperty(), 1.0, SETTINGS_SPRING))
             );
             newsAnim = open;
-            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0.15, edu.linkup.utils.Motion.ui(250), edu.linkup.utils.Motion.EASE_OUT);
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0.15, edu.linkup.utils.Motion.ui(250), edu.linkup.utils.Motion.EASE_OUT);
             open.play();
 
             loadNews();
@@ -2308,7 +2257,7 @@ public class MainController implements Initializable {
                 newsScale.setY(1);
             });
             newsAnim = close;
-            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0, edu.linkup.utils.Motion.ui(180), edu.linkup.utils.Motion.EASE_IN);
+            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0, edu.linkup.utils.Motion.ui(180), edu.linkup.utils.Motion.EASE_IN);
             close.play();
         }
     }
@@ -2368,7 +2317,7 @@ public class MainController implements Initializable {
 
         if (items == null || items.isEmpty()) {
             SVGPath icon = new SVGPath();
-            icon.setContent("M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z");
+            icon.setContent("M20.79 16.49C20.27 15.6 19.5 13.06 19.5 9.75A7.5 7.5 0 1 0 4.5 9.75C4.5 13.06 3.73 15.6 3.21 16.49A1.5 1.5 0 0 0 4.5 18.75L8.33 18.75A3.75 3.75 0 0 0 15.67 18.75L19.5 18.75A1.5 1.5 0 0 0 20.79 16.49ZM12 20.25A2.25 2.25 0 0 1 9.88 18.75L14.12 18.75A2.25 2.25 0 0 1 12 20.25ZM4.5 17.25C5.22 16.01 6 13.13 6 9.75A6 6 0 1 1 18 9.75C18 13.13 18.78 16.01 19.5 17.25Z");
             icon.getStyleClass().add("news-empty-icon");
             icon.setScaleX(1.4);
             icon.setScaleY(1.4);
@@ -2433,15 +2382,15 @@ public class MainController implements Initializable {
         switch (type) {
             case "WARNING" -> {
                 typeClass = "news-warning";
-                iconPath = "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z";
+                iconPath = "M22.2 17.63L14 3.4L14 3.4A2.32 2.32 0 0 0 10 3.4L1.8 17.63A2.2 2.2 0 0 0 1.8 19.86A2.28 2.28 0 0 0 3.8 21L20.2 21A2.28 2.28 0 0 0 22.2 19.86A2.2 2.2 0 0 0 22.2 17.63ZM20.9 19.11A0.8 0.8 0 0 1 20.2 19.5L3.8 19.5A0.8 0.8 0 0 1 3.1 19.11A0.71 0.71 0 0 1 3.1 18.38L11.3 4.14A0.82 0.82 0 0 1 12.7 4.14L20.9 18.38A0.71 0.71 0 0 1 20.9 19.11ZM11.25 13.5L11.25 9.75A0.75 0.75 0 0 1 12.75 9.75L12.75 13.5A0.75 0.75 0 0 1 11.25 13.5ZM13.12 16.88A1.12 1.12 0 1 1 12 15.75A1.12 1.12 0 0 1 13.12 16.88Z";
             }
             case "UPDATE" -> {
                 typeClass = "news-update";
-                iconPath = "M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1-2.73 2.71-2.73 7.08 0 9.79s7.15 2.71 9.88 0C18.32 15.65 19 14.08 19 12.1h2c0 2.5-1.06 4.86-2.98 6.78-3.79 3.79-9.92 3.79-13.71 0-3.79-3.79-3.79-9.92 0-13.71 3.79-3.79 9.92-3.79 13.71 0l2.98-2.98v6.78z";
+                iconPath = "M21 4.5L21 9A0.75 0.75 0 0 1 20.25 9.75L15.75 9.75A0.75 0.75 0 0 1 15.75 8.25L18.44 8.25L17.07 6.88A7.46 7.46 0 0 0 11.81 4.68L11.76 4.68A7.46 7.46 0 0 0 6.52 6.82A0.75 0.75 0 0 1 5.48 5.74A9 9 0 0 1 18.13 5.82L19.5 7.19L19.5 4.5A0.75 0.75 0 0 1 21 4.5ZM17.48 17.18A7.5 7.5 0 0 1 6.93 17.12L5.56 15.75L8.25 15.75A0.75 0.75 0 0 0 8.25 14.25L3.75 14.25A0.75 0.75 0 0 0 3 15L3 19.5A0.75 0.75 0 0 0 4.5 19.5L4.5 16.81L5.87 18.18A8.95 8.95 0 0 0 12.19 20.82L12.24 20.82A8.94 8.94 0 0 0 18.52 18.26A0.75 0.75 0 0 0 17.48 17.18Z";
             }
             default -> {
                 typeClass = "news-info";
-                iconPath = "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z";
+                iconPath = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM13.5 16.5A0.75 0.75 0 0 1 12.75 17.25A1.5 1.5 0 0 1 11.25 15.75L11.25 12A0.75 0.75 0 0 1 11.25 10.5A1.5 1.5 0 0 1 12.75 12L12.75 15.75A0.75 0.75 0 0 1 13.5 16.5ZM10.5 7.88A1.12 1.12 0 1 1 11.62 9A1.12 1.12 0 0 1 10.5 7.88Z";
             }
         }
 
@@ -2516,12 +2465,17 @@ public class MainController implements Initializable {
     // Скляний поп-ап у стилі налаштувань: випадає з шапки, закривається кліком поза ним.
     // ==========================================
 
-    private static final double PEEK_W = 320;
-    private static final double PEEK_BANNER_H = 92;
+    private static final double PEEK_W = edu.linkup.utils.Design.PROFILE_W;
+    private static final double PEEK_BANNER_H = 120;
+    private static final double PEEK_AVA = 44;
 
     /** Робить шапку чату клікабельною (аватар + острів з ім'ям). */
     private void bindChatHeaderPeek(edu.linkup.model.ChatHead chat) {
-        if (isPeekOpen) closeProfilePeek();
+        if (isPeekOpen) {
+            // Профіль у третій колонці лишається відкритим і показує вже новий чат
+            if (peekDocked && !peekSelf && chat != null && chat.getChatId() != null) openProfilePeek();
+            else closeProfilePeek();
+        }
 
         Node avatarIsland = chatHeaderAvatar != null ? chatHeaderAvatar.getParent() : null;
         Node[] targets = {chatHeaderInfoIsland, avatarIsland};
@@ -2547,29 +2501,19 @@ public class MainController implements Initializable {
         else openProfilePeek();
     }
 
-    /** Острівець з аватаром у шапці чату — з нього "виростає" картка. */
-    private Region headerAvatarIsland() {
-        if (peekSrcIsland != null) return peekSrcIsland;
-        return (chatHeaderAvatar != null && chatHeaderAvatar.getParent() instanceof Region r) ? r : null;
-    }
+    /** Показано мій власний профіль. */
+    private boolean peekSelf;
+    /** Панель стоїть третьою колонкою, а не поверх чату. */
+    private boolean peekDocked;
 
-    /** Звідки «виростає» картка: шапка чату (null) або власна картка в сайдбарі. */
-    private Region peekSrcIsland;
-    private Circle peekSrcAvatar;
-
-    private Circle peekAvatar() {
-        return peekSrcAvatar != null ? peekSrcAvatar : chatHeaderAvatar;
+    private Squircle peekAvatar() {
+        return peekSelf ? myAvatar : chatHeaderAvatar;
     }
 
     private void openProfilePeek() {
         if (profilePeekOverlay == null || profilePeekPane == null || profilePeekBox == null || currentChatHead == null) return;
-        if (isSettingsOpen) toggleSettings();
         if (isNewsOpen) toggleNewsPanel();
-        if (peekAnim != null) peekAnim.stop();
-        removePeekGhost();
-        isPeekOpen = true;
-        peekSrcIsland = null;
-        peekSrcAvatar = null;
+        peekSelf = false;
 
         // Вміст: спершу те, що вже відомо, потім дозавантажуємо
         edu.linkup.model.ChatHead chat = currentChatHead;
@@ -2580,11 +2524,10 @@ public class MainController implements Initializable {
             tmp.setFirstName(chat.getName());
             currentChatPartner = tmp;
         }
-        peekMorphing = true;
         if ("private".equals(chat.getType())) buildUserPeekSkeleton(currentChatPartner, chat);
         else buildGroupPeek(chat);
 
-        morphPeekOpen();
+        showPeekPanel();
 
         // Дозавантаження свіжих даних
         final long session = ++peekSession;
@@ -2607,127 +2550,40 @@ public class MainController implements Initializable {
         }
     }
 
-    /** Анімація: картка виростає з острівця-джерела, аватар летить у велике коло. */
-    private void morphPeekOpen() {
-        Region island = headerAvatarIsland();
-        Node morphLayer = profilePeekMorph != null ? profilePeekMorph : profilePeekPane;
+    private void showPeekPanel() {
+        boolean fresh = !isPeekOpen;
+        isPeekOpen = true;
+        if (peekAnim != null) peekAnim.stop();
+        placePeekPanel();
+        profilePeekBox.setOpacity(1);
+        if (!fresh) {
+            profilePeekPane.setOpacity(1);
+            profilePeekPane.setTranslateX(0);
+            return;
+        }
+        profilePeekPane.setOpacity(0);
+        profilePeekPane.setTranslateX(32);
+        peekAnim = new Timeline(new KeyFrame(edu.linkup.utils.Motion.T_BASE,
+                new KeyValue(profilePeekPane.opacityProperty(), 1, edu.linkup.utils.Motion.EASE_OUT),
+                new KeyValue(profilePeekPane.translateXProperty(), 0, edu.linkup.utils.Motion.EASE_OUT)));
+        peekAnim.play();
+    }
 
+    /** У широкому вікні профіль стоїть третьою колонкою, у вужчому лягає поверх чату із затемненням. */
+    private void placePeekPanel() {
+        peekDocked = rootStack.getWidth() >= edu.linkup.utils.Design.THREE_COLUMNS;
+        if (peekDocked) {
+            profilePeekOverlay.getChildren().remove(profilePeekPane);
+            if (!mainContent.getChildren().contains(profilePeekPane)) mainContent.getChildren().add(profilePeekPane);
+        } else {
+            mainContent.getChildren().remove(profilePeekPane);
+            if (!profilePeekOverlay.getChildren().contains(profilePeekPane)) profilePeekOverlay.getChildren().add(profilePeekPane);
+            StackPane.setAlignment(profilePeekPane, Pos.TOP_RIGHT);
+            StackPane.setMargin(profilePeekPane, new Insets(customTitleBar != null ? customTitleBar.getHeight() : 0, 0, 0, 0));
+        }
         profilePeekOverlay.setOpacity(1);
-        profilePeekPane.setOpacity(1);
-        profilePeekBox.setOpacity(0);          // спершу лише "тіло" острівця, вміст — потім
-        profilePeekOverlay.setVisible(true);
-
-        // Панель кладемо так, щоб її лівий верхній кут збігався з острівцем аватара
-        javafx.geometry.Bounds islandScene = island != null
-                ? island.localToScene(island.getLayoutBounds())
-                : chatHeaderInfoIsland.localToScene(chatHeaderInfoIsland.getLayoutBounds());
-        Point2D tl = profilePeekOverlay.sceneToLocal(islandScene.getMinX(), islandScene.getMinY());
-        StackPane.setAlignment(profilePeekPane, Pos.TOP_LEFT);
-        if (tl != null) {
-            double maxLeft = Math.max(12, profilePeekOverlay.getWidth() - PEEK_W - 12);
-            double left = Math.min(maxLeft, Math.max(12, tl.getX()));
-            StackPane.setMargin(profilePeekPane, new Insets(Math.max(8, tl.getY()), 0, 0, left));
-        }
-
-        profilePeekOverlay.applyCss();
-        profilePeekOverlay.layout();
-        if (profilePeekGlass != null) profilePeekGlass.capture(rootStack, profilePeekPane);
-
-        // Стартовий прямокутник = острівець аватара (у координатах шару панелі)
-        javafx.geometry.Bounds start = morphLayer.sceneToLocal(islandScene);
-        double fullW = morphLayer.getLayoutBounds().getWidth();
-        double fullH = morphLayer.getLayoutBounds().getHeight();
-        peekFromRect = start;
-
-        Rectangle clip = new Rectangle(start.getMinX(), start.getMinY(), start.getWidth(), start.getHeight());
-        clip.setArcWidth(ISLAND_ARC);
-        clip.setArcHeight(ISLAND_ARC);
-        morphLayer.setClip(clip);
-        peekClip = clip;
-
-        // Аватар-"привид": летить з шапки у велике коло на картці
-        if (peekHeroAvatar != null) peekHeroAvatar.setOpacity(0);
-        Circle ghost = buildPeekGhost(islandScene);
-        Point2D heroCenter = peekHeroCenterInOverlay();
-
-        // Справжній острівець ховаємо — він "перетворюється" на панель
-        if (island != null) island.setOpacity(0);
-
-
-        Interpolator ease = edu.linkup.utils.Motion.EMPHASIZED;
-        Timeline open = new Timeline(
-                new KeyFrame(edu.linkup.utils.Motion.ui(260),
-                        new KeyValue(profilePeekBox.opacityProperty(), 0.0)),
-                new KeyFrame(edu.linkup.utils.Motion.ui(420),
-                        new KeyValue(profilePeekBox.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT)),
-                new KeyFrame(edu.linkup.utils.Motion.ui(460),
-                        new KeyValue(clip.xProperty(), 0, ease),
-                        new KeyValue(clip.yProperty(), 0, ease),
-                        new KeyValue(clip.widthProperty(), fullW, SETTINGS_SPRING),
-                        new KeyValue(clip.heightProperty(), fullH, SETTINGS_SPRING),
-                        new KeyValue(clip.arcWidthProperty(), 44, ease),
-                        new KeyValue(clip.arcHeightProperty(), 44, ease))
-        );
-        if (ghost != null && heroCenter != null) {
-            open.getKeyFrames().add(new KeyFrame(edu.linkup.utils.Motion.ui(480),
-                    new KeyValue(ghost.centerXProperty(), heroCenter.getX(), ease),
-                    new KeyValue(ghost.centerYProperty(), heroCenter.getY(), ease),
-                    new KeyValue(ghost.radiusProperty(), 37, SETTINGS_SPRING)));
-        }
-        open.setOnFinished(e -> {
-            peekMorphing = false;
-            morphLayer.setClip(null);       // повертаємо тінь і заокруглення скла
-            if (peekHeroAvatar != null) {
-                FadeTransition f = new FadeTransition(edu.linkup.utils.Motion.T_FAST, peekHeroAvatar);
-                f.setToValue(1);
-                f.setOnFinished(ev -> removePeekGhost());
-                f.play();
-            } else removePeekGhost();
-        });
-        peekAnim = open;
-        dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0.15, edu.linkup.utils.Motion.ui(260), edu.linkup.utils.Motion.EASE_OUT);
-        open.play();
-        List<Node> rest = new ArrayList<>(profilePeekBox.getChildren());
-        if (!rest.isEmpty()) rest.remove(0);
-        cascadeIn(rest, 300);
-
-    }
-
-    /** Коло з тим самим зображенням, що й аватар у шапці, — у шарі оверлею, поверх панелі. */
-    private Circle buildPeekGhost(javafx.geometry.Bounds islandScene) {
-        if (peekAvatar() == null || profilePeekOverlay == null) return null;
-        javafx.geometry.Bounds av = peekAvatar().localToScene(peekAvatar().getLayoutBounds());
-        Point2D c = profilePeekOverlay.sceneToLocal(av.getCenterX(), av.getCenterY());
-        if (c == null) return null;
-        Circle ghost = new Circle(c.getX(), c.getY(), peekAvatar().getRadius());
-        styleGhostLikeHeader(ghost);
-        ghost.setManaged(false);
-        ghost.setMouseTransparent(true);
-        profilePeekOverlay.getChildren().add(ghost);
-        peekGhost = ghost;
-        peekGhostHome = c;
-        return ghost;
-    }
-
-    private static final double ISLAND_ARC = 36;   // .ui-island має радіус 18px
-
-    /** "Привид" виглядає точно як аватар у шапці — щоб здавалося, що це той самий аватар їде. */
-    private void styleGhostLikeHeader(Circle ghost) {
-        ghost.setFill(peekAvatar().getFill());
-        ghost.setStroke(peekAvatar().getStroke());
-        ghost.setStrokeWidth(peekAvatar().getStrokeWidth());
-        ghost.setEffect(new DropShadow(10, Color.rgb(0, 0, 0, 0.25)));
-    }
-
-    private Point2D peekHeroCenterInOverlay() {
-        if (peekHeroAvatar == null) return null;
-        javafx.geometry.Bounds b = peekHeroAvatar.localToScene(peekHeroAvatar.getLayoutBounds());
-        return profilePeekOverlay.sceneToLocal(b.getCenterX(), b.getCenterY());
-    }
-
-    private void removePeekGhost() {
-        if (peekGhost != null && profilePeekOverlay != null) profilePeekOverlay.getChildren().remove(peekGhost);
-        peekGhost = null;
+        profilePeekOverlay.setVisible(!peekDocked);
+        dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, peekDocked ? 0 : 0.25, edu.linkup.utils.Motion.T_BASE, edu.linkup.utils.Motion.EASE_OUT);
     }
 
     private void closeProfilePeek() {
@@ -2735,78 +2591,15 @@ public class MainController implements Initializable {
         isPeekOpen = false;
         peekSession++;
         if (peekAnim != null) peekAnim.stop();
-
-        Region island = headerAvatarIsland();
-        Node morphLayer = profilePeekMorph != null ? profilePeekMorph : profilePeekPane;
-
-        // Куди згортатися: туди, де острівець зараз (вікно могло змінити розмір)
-        javafx.geometry.Bounds target = island != null
-                ? morphLayer.sceneToLocal(island.localToScene(island.getLayoutBounds()))
-                : peekFromRect;
-        if (target == null) target = new javafx.geometry.BoundingBox(0, 0, 56, 56);
-
-        Rectangle clip = peekClip;
-        if (morphLayer.getClip() == null || clip == null) {
-            clip = new Rectangle(0, 0, morphLayer.getLayoutBounds().getWidth(), morphLayer.getLayoutBounds().getHeight());
-            clip.setArcWidth(44);
-            clip.setArcHeight(44);
-            morphLayer.setClip(clip);
-            peekClip = clip;
-        }
-
-        // Привид повертається з картки назад у шапку
-        Circle ghost = peekGhost;
-        if (ghost == null && peekHeroAvatar != null && peekAvatar() != null) {
-            Point2D hc = peekHeroCenterInOverlay();
-            javafx.geometry.Bounds av = peekAvatar().localToScene(peekAvatar().getLayoutBounds());
-            Point2D home = profilePeekOverlay.sceneToLocal(av.getCenterX(), av.getCenterY());
-            if (hc != null && home != null) {
-                ghost = new Circle(hc.getX(), hc.getY(), 37);
-                styleGhostLikeHeader(ghost);
-                ghost.setManaged(false);
-                ghost.setMouseTransparent(true);
-                profilePeekOverlay.getChildren().add(ghost);
-                peekGhost = ghost;
-                peekGhostHome = home;
-            }
-        }
-        if (peekHeroAvatar != null) peekHeroAvatar.setOpacity(0);
-
-        // Вміст гасне, "тіло" стискається назад в острівець
-        Interpolator easeIn = edu.linkup.utils.Motion.EASE_IN_OUT;
-        double endArc = ISLAND_ARC;
-        Timeline close = new Timeline(
-                new KeyFrame(Duration.ZERO,
-                        new KeyValue(profilePeekBox.opacityProperty(), profilePeekBox.getOpacity())),
-                new KeyFrame(Duration.millis(130),
-                        new KeyValue(profilePeekBox.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN)),
-                new KeyFrame(edu.linkup.utils.Motion.ui(340),
-                        new KeyValue(clip.xProperty(), target.getMinX(), easeIn),
-                        new KeyValue(clip.yProperty(), target.getMinY(), easeIn),
-                        new KeyValue(clip.widthProperty(), target.getWidth(), easeIn),
-                        new KeyValue(clip.heightProperty(), target.getHeight(), easeIn),
-                        new KeyValue(clip.arcWidthProperty(), endArc, easeIn),
-                        new KeyValue(clip.arcHeightProperty(), endArc, easeIn))
-        );
-        if (ghost != null && peekGhostHome != null) {
-            close.getKeyFrames().add(new KeyFrame(edu.linkup.utils.Motion.ui(340),
-                    new KeyValue(ghost.centerXProperty(), peekGhostHome.getX(), easeIn),
-                    new KeyValue(ghost.centerYProperty(), peekGhostHome.getY(), easeIn),
-                    new KeyValue(ghost.radiusProperty(), peekAvatar().getRadius(), easeIn)));
-        }
+        Timeline close = new Timeline(new KeyFrame(edu.linkup.utils.Motion.T_FAST,
+                new KeyValue(profilePeekPane.opacityProperty(), 0, edu.linkup.utils.Motion.EASE_IN),
+                new KeyValue(profilePeekPane.translateXProperty(), 32, edu.linkup.utils.Motion.EASE_IN)));
         close.setOnFinished(e -> {
-            if (island != null) island.setOpacity(1);
-            removePeekGhost();
-            morphLayer.setClip(null);
-            peekClip = null;
-            peekMorphing = false;
+            mainContent.getChildren().remove(profilePeekPane);
             profilePeekOverlay.setVisible(false);
-            profilePeekOverlay.setOpacity(1);
-            profilePeekPane.setOpacity(1);
-            profilePeekBox.setOpacity(1);
         });
         peekAnim = close;
-        dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0, edu.linkup.utils.Motion.ui(340), edu.linkup.utils.Motion.EASE_IN);
+        if (!peekDocked) dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.FULL, 0, edu.linkup.utils.Motion.T_FAST, edu.linkup.utils.Motion.EASE_IN);
         close.play();
     }
 
@@ -2877,7 +2670,7 @@ public class MainController implements Initializable {
         if (user.getLinkTag() != null && !user.getLinkTag().isBlank()) {
             Label tag = new Label("~" + user.getLinkTag());
             tag.getStyleClass().add("peek-tag");
-            String c = aura != null ? aura : "#6c5ce7";
+            String c = aura != null ? aura : edu.linkup.utils.ThemeManager.getInstance().getCurrentAccent();
             tag.setStyle("-fx-text-fill: " + c + "; -fx-background-color: " + c + "26; -fx-border-color: " + c + "66;");
             metaRow.getChildren().add(tag);
         }
@@ -2908,12 +2701,12 @@ public class MainController implements Initializable {
         VBox info = peekSection(tr("user_profile.info_title", "Інформація"));
         if (user.getEmail() != null && !user.getEmail().isBlank()) {
             info.getChildren().add(peekInfoRow(
-                    "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z",
+                    "M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z",
                     user.getEmail(), tr("user_profile.lbl_email", "Електронна пошта"), user.getEmail()));
         }
         if (user.getLinkTag() != null && !user.getLinkTag().isBlank()) {
             info.getChildren().add(peekInfoRow(
-                    "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
+                    "M15.53 8.47A0.75 0.75 0 0 1 15.53 9.53L9.53 15.53A0.75 0.75 0 0 1 8.47 14.47L14.47 8.47A0.75 0.75 0 0 1 15.53 8.47ZM20.21 3.79A5.25 5.25 0 0 0 12.79 3.79L9.97 6.6A0.75 0.75 0 0 0 11.03 7.67L13.85 4.85A3.75 3.75 0 0 1 19.15 10.16L16.33 12.97A0.75 0.75 0 0 0 17.39 14.04L20.21 11.21A5.25 5.25 0 0 0 20.21 3.79ZM12.97 16.33L10.15 19.15A3.75 3.75 0 1 1 4.85 13.85L7.67 11.03A0.75 0.75 0 0 0 6.6 9.97L3.79 12.79A5.25 5.25 0 0 0 11.21 20.21L14.03 17.39A0.75 0.75 0 0 0 12.97 16.33Z",
                     "~" + user.getLinkTag(), tr("user_profile.lbl_tag", "Link-тег"), "~" + user.getLinkTag()));
         }
         if (info.getChildren().size() > 1) profilePeekBox.getChildren().add(info);
@@ -2939,23 +2732,27 @@ public class MainController implements Initializable {
         if (!isMe) {
             HBox actions = new HBox(8);
             actions.setPadding(new Insets(6, 14, 14, 14));
+            if (!withBack && chat != null && btnVoiceCall != null && chatCallIsland.isVisible()) {
+                actions.getChildren().add(peekAction("M20.85 14.86L16.43 12.88L16.42 12.87A1.5 1.5 0 0 0 15 13A0.76 0.76 0 0 0 14.93 13.05L12.64 15C11.2 14.3 9.71 12.82 9 11.39L10.95 9.07C10.97 9.05 10.99 9.03 11.01 9A1.5 1.5 0 0 0 11.13 7.59L11.13 7.58L9.14 3.15A1.5 1.5 0 0 0 7.59 2.26A5.27 5.27 0 0 0 3 7.5C3 14.94 9.06 21 16.5 21A5.27 5.27 0 0 0 21.74 16.41A1.5 1.5 0 0 0 20.85 14.86ZM16.5 19.5A12.01 12.01 0 0 1 4.5 7.5A3.77 3.77 0 0 1 7.77 3.75A0.06 0.06 0 0 0 7.77 3.76L9.74 8.17L7.8 10.49A0.57 0.57 0 0 0 7.75 10.56A1.5 1.5 0 0 0 7.65 12.03C8.5 13.77 10.25 15.51 12.01 16.35A1.5 1.5 0 0 0 13.48 16.25A0.79 0.79 0 0 0 13.55 16.19L15.83 14.25L20.24 16.22L20.24 16.22S20.25 16.22 20.25 16.22A3.77 3.77 0 0 1 16.5 19.5Z", tr("user_profile.action_call", "Дзвінок"), "peek-action-call",
+                        () -> callCurrentChat(false)));
+            }
             if (withBack) {
                 actions.getChildren().add(peekAction(
-                        "M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
+                        "M12 2.25A9.75 9.75 0 0 0 3.39 16.58L2.33 19.77A1.5 1.5 0 0 0 4.23 21.67L7.42 20.61A9.75 9.75 0 1 0 12 2.25ZM12 20.25A8.24 8.24 0 0 1 7.87 19.14A0.75 0.75 0 0 0 7.26 19.08L3.75 20.25L4.92 16.74A0.75 0.75 0 0 0 4.86 16.13A8.25 8.25 0 1 1 12 20.25Z",
                         tr("user_profile.action_message", "Написати"), "peek-action-primary",
                         () -> { closeProfilePeek(); openAddContactDialogWithUser(user); }));
             } else {
                 actions.getChildren().add(peekAction(
-                        "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+                        "M21.53 20.47L16.84 15.78A8.26 8.26 0 1 0 15.78 16.84L20.47 21.53A0.75 0.75 0 0 0 21.53 20.47ZM3.75 10.5A6.75 6.75 0 1 1 10.5 17.25A6.76 6.76 0 0 1 3.75 10.5Z",
                         tr("user_profile.action_search", "Пошук"), "peek-action-primary",
                         () -> { closeProfilePeek(); toggleHeaderSearch(); }));
             }
             actions.getChildren().add(peekAction(
-                    "M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z",
+                    "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM11.25 12.75L11.25 7.5A0.75 0.75 0 0 1 12.75 7.5L12.75 12.75A0.75 0.75 0 0 1 11.25 12.75ZM13.12 16.12A1.12 1.12 0 1 1 12 15A1.12 1.12 0 0 1 13.12 16.12Z",
                     tr("user_profile.action_report", "Скарга"), "peek-action-warn",
                     () -> { closeProfilePeek(); showReportDialogFromProfile(user); }));
             actions.getChildren().add(peekAction(
-                    "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z",
+                    "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM20.25 12A8.21 8.21 0 0 1 18.34 17.28L6.72 5.66A8.25 8.25 0 0 1 20.25 12ZM3.75 12A8.21 8.21 0 0 1 5.66 6.72L17.28 18.34A8.25 8.25 0 0 1 3.75 12Z",
                     tr("user_profile.action_block", "Блок"), "peek-action-danger",
                     () -> { closeProfilePeek(); showBlockConfirmationDialog(user); }));
             for (Node n : actions.getChildren()) HBox.setHgrow(n, Priority.ALWAYS);
@@ -3012,12 +2809,6 @@ public class MainController implements Initializable {
 
     private void revealPeekWith(Runnable build, long session) {
         if (!isPeekOpen || session != peekSession) return;
-        if (peekMorphing) {   // спершу хай доросте панель
-            PauseTransition w = new PauseTransition(Duration.millis(60));
-            w.setOnFinished(e -> revealPeekWith(build, session));
-            w.play();
-            return;
-        }
         List<Node> old = new ArrayList<>(profilePeekBox.getChildren());
         StackPane oldAvatar = peekHeroAvatar;
         build.run();
@@ -3157,27 +2948,22 @@ public class MainController implements Initializable {
         }
         banner.setMinHeight(PEEK_BANNER_H);
         banner.setMaxHeight(PEEK_BANNER_H);
-        Rectangle clip = new Rectangle(PEEK_W, PEEK_BANNER_H + 30);
-        clip.setArcWidth(44);
-        clip.setArcHeight(44);
+        Rectangle clip = new Rectangle(PEEK_W, PEEK_BANNER_H);
         banner.setClip(clip);
         StackPane.setAlignment(banner, Pos.TOP_CENTER);
 
         // Аватар з кільцем
-        Circle ring = new Circle(41);
+        Squircle ring = new Squircle(PEEK_AVA + 4);
         ring.getStyleClass().add("peek-avatar-ring");
         if (aura != null) ring.setStyle("-fx-stroke: " + aura + ";");
         // Заглушка з ініціалами під фото (фото накриває її, коли завантажиться)
-        Circle initialsBg = new Circle(37);
-        String base = aura != null ? aura : "#6c5ce7";
-        initialsBg.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 1, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
-                new javafx.scene.paint.Stop(0, Color.web(base).deriveColor(0, 0.8, 1.25, 1)),
-                new javafx.scene.paint.Stop(1, Color.web(base))));
+        Squircle initialsBg = new Squircle(PEEK_AVA);
+        initialsBg.setFill(edu.linkup.utils.Design.avatarColor(name));
         Label initials = new Label(initialsOf(name));
         initials.getStyleClass().add("peek-initials");
 
         // Фото: БЕЗ css-класу з -fx-fill, інакше стиль перекриває ImagePattern
-        Circle ava = new Circle(37);
+        Squircle ava = new Squircle(PEEK_AVA);
         ava.setFill(Color.TRANSPARENT);
         boolean animated = animatedAllowed && edu.linkup.utils.ProfileDecor.isAnimated(avatarUrl);
         // рухомий аватар: спершу перший кадр (кеш списків), потім живий GIF поверх
@@ -3186,8 +2972,8 @@ public class MainController implements Initializable {
 
         StackPane avatar = new StackPane(ring, initialsBg, initials, ava);
         if (animated) {
-            Image gif = new Image(avatarUrl, 148, 148, false, true, true);
-            javafx.scene.image.ImageView live = edu.linkup.utils.ProfileDecor.animatedAvatar(gif, 37);
+            Image gif = new Image(avatarUrl, PEEK_AVA * 4, PEEK_AVA * 4, false, true, true);
+            javafx.scene.image.ImageView live = edu.linkup.utils.ProfileDecor.animatedAvatar(gif, PEEK_AVA);
             live.getStyleClass().add("peek-anim-avatar");
             live.setOpacity(0);
             avatar.getChildren().add(live);
@@ -3201,7 +2987,7 @@ public class MainController implements Initializable {
             if (gif.getProgress() >= 1.0 && !gif.isError()) live.setOpacity(1);
         }
         if (pstyle != null) {
-            Node fr = edu.linkup.utils.ProfileDecor.frame(pstyle.getFrame(), 38, pal[0], pal[1]);
+            Node fr = edu.linkup.utils.ProfileDecor.frame(pstyle.getFrame(), PEEK_AVA + 1, pal[0], pal[1]);
             if (fr != null) {
                 avatar.getChildren().add(fr);
                 ring.setStyle((ring.getStyle() == null ? "" : ring.getStyle()) + "-fx-stroke: transparent;");
@@ -3211,21 +2997,20 @@ public class MainController implements Initializable {
             Circle dot = new Circle(8);
             dot.getStyleClass().add("peek-online-dot");
             StackPane.setAlignment(dot, Pos.BOTTOM_RIGHT);
-            StackPane.setMargin(dot, new Insets(0, 6, 6, 0));
+            StackPane.setMargin(dot, new Insets(0, 0, 0, 0));
             avatar.getChildren().add(dot);
         }
-        avatar.setMaxSize(84, 84);
+        avatar.setMaxSize(PEEK_AVA * 2 + 8, PEEK_AVA * 2 + 8);
         StackPane.setAlignment(avatar, Pos.BOTTOM_CENTER);
         peekHeroAvatar = avatar;
-        if (peekMorphing) avatar.setOpacity(0);   // поки летить "привид", справжній аватар прихований
 
         StackPane hero = new StackPane(banner, avatar);
-        hero.setMinHeight(PEEK_BANNER_H + 44);
-        hero.setPrefHeight(PEEK_BANNER_H + 44);
+        hero.setMinHeight(PEEK_BANNER_H + PEEK_AVA + 4);
+        hero.setPrefHeight(PEEK_BANNER_H + PEEK_AVA + 4);
 
         if (withBack) {
             SVGPath arrow = new SVGPath();
-            arrow.setContent("M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z");
+            arrow.setContent("M21 12A0.75 0.75 0 0 1 20.25 12.75L5.56 12.75L11.03 18.22A0.75 0.75 0 0 1 9.97 19.28L3.22 12.53A0.75 0.75 0 0 1 3.22 11.47L9.97 4.72A0.75 0.75 0 0 1 11.03 5.78L5.56 11.25L20.25 11.25A0.75 0.75 0 0 1 21 12Z");
             arrow.setScaleX(0.75);
             arrow.setScaleY(0.75);
             arrow.getStyleClass().add("peek-back-icon");
@@ -3236,6 +3021,18 @@ public class MainController implements Initializable {
             StackPane.setMargin(back, new Insets(10, 0, 0, 10));
             hero.getChildren().add(back);
         }
+        SVGPath cross = new SVGPath();
+        cross.setContent(IC_CLOSE);
+        cross.setScaleX(0.62);
+        cross.setScaleY(0.62);
+        cross.getStyleClass().add("peek-back-icon");
+        StackPane shut = new StackPane(cross);
+        shut.getStyleClass().add("peek-back-btn");
+        shut.setMaxSize(30, 30);
+        shut.setOnMouseClicked(e -> closeProfilePeek());
+        StackPane.setAlignment(shut, Pos.TOP_RIGHT);
+        StackPane.setMargin(shut, new Insets(10, 10, 0, 0));
+        hero.getChildren().add(shut);
         return hero;
     }
 
@@ -3267,7 +3064,7 @@ public class MainController implements Initializable {
         HBox.setHgrow(texts, Priority.ALWAYS);
 
         SVGPath copy = new SVGPath();
-        copy.setContent("M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z");
+        copy.setContent("M20.25 3L8.25 3A0.75 0.75 0 0 0 7.5 3.75L7.5 7.5L3.75 7.5A0.75 0.75 0 0 0 3 8.25L3 20.25A0.75 0.75 0 0 0 3.75 21L15.75 21A0.75 0.75 0 0 0 16.5 20.25L16.5 16.5L20.25 16.5A0.75 0.75 0 0 0 21 15.75L21 3.75A0.75 0.75 0 0 0 20.25 3ZM15 19.5L4.5 19.5L4.5 9L15 9ZM19.5 15L16.5 15L16.5 8.25A0.75 0.75 0 0 0 15.75 7.5L9 7.5L9 4.5L19.5 4.5Z");
         copy.getStyleClass().add("peek-copy-icon");
         copy.setScaleX(0.62);
         copy.setScaleY(0.62);
@@ -3326,8 +3123,8 @@ public class MainController implements Initializable {
     // 👥 ГРУПИ ТА КАНАЛИ
     // ==========================================
 
-    private static final String ICON_TYPE_GROUP = "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z";
-    private static final String ICON_TYPE_CHANNEL = "M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z";
+    private static final String ICON_TYPE_GROUP = "M10.99 14.8A5.62 5.62 0 1 0 4.76 14.8A8.98 8.98 0 0 0 0.33 18.34A0.75 0.75 0 1 0 1.59 19.16A7.5 7.5 0 0 1 14.16 19.16A0.75 0.75 0 0 0 15.42 18.34A8.98 8.98 0 0 0 10.99 14.8ZM3.75 10.12A4.12 4.12 0 1 1 7.88 14.25A4.13 4.13 0 0 1 3.75 10.12ZM23.45 19.38A0.75 0.75 0 0 1 22.41 19.16A7.48 7.48 0 0 0 16.12 15.75A0.75 0.75 0 0 1 16.12 14.25A4.12 4.12 0 1 0 14.59 6.29A0.75 0.75 0 1 1 14.04 4.9A5.62 5.62 0 0 1 19.24 14.8A8.98 8.98 0 0 1 23.67 18.34A0.75 0.75 0 0 1 23.45 19.38Z";
+    private static final String ICON_TYPE_CHANNEL = "M23.25 11.25A4.5 4.5 0 0 0 18.75 6.75L15.02 6.75C14.75 6.73 9.99 6.4 5.46 2.6A1.5 1.5 0 0 0 3 3.75L3 18.75A1.5 1.5 0 0 0 5.46 19.9C9.01 16.93 12.68 16.08 14.25 15.84L14.25 18.81A1.5 1.5 0 0 0 14.92 20.06L15.95 20.75A1.5 1.5 0 0 0 18.23 19.88L19.34 15.72A4.51 4.51 0 0 0 23.25 11.25ZM4.5 18.74L4.5 3.75L4.5 3.75C8.51 7.12 12.62 7.97 14.25 8.18L14.25 14.32C12.62 14.53 8.52 15.38 4.5 18.74ZM16.78 19.49L16.78 19.5L15.75 18.82L15.75 15.75L17.77 15.75ZM18.75 14.25L15.75 14.25L15.75 8.25L18.75 8.25A3 3 0 1 1 18.75 14.25Z";
 
     private final Map<String, ImagePattern> initialsCache = new HashMap<>();
 
@@ -3337,13 +3134,9 @@ public class MainController implements Initializable {
         ImagePattern cached = initialsCache.get(cacheKey);
         if (cached != null) return cached;
 
-        Color base = CreateChatController.colorFor(key);
-        Circle bg = new Circle(48);
-        bg.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 1, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
-                new javafx.scene.paint.Stop(0, base.deriveColor(0, 0.75, 1.25, 1)),
-                new javafx.scene.paint.Stop(1, base)));
+        Rectangle bg = new Rectangle(96, 96, edu.linkup.utils.Design.avatarColor(key));
         Label l = new Label(CreateChatController.initials(name == null ? "" : name));
-        l.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 34px; -fx-font-family: 'Segoe UI';");
+        l.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 36px; -fx-font-family: 'Onest';");
         StackPane sp = new StackPane(bg, l);
         sp.setStyle("-fx-background-color: transparent;");
         new Scene(new javafx.scene.Group(sp), Color.TRANSPARENT);
@@ -3358,7 +3151,7 @@ public class MainController implements Initializable {
     }
 
     /** Аватар чату: фото або ініціали. */
-    private void applyChatAvatar(Circle target, edu.linkup.model.ChatHead chat) {
+    private void applyChatAvatar(Squircle target, edu.linkup.model.ChatHead chat) {
         if (target == null || chat == null) return;
         if (chat.isNotes()) { target.setFill(notesAvatarPattern()); return; }
         target.setFill(initialsPattern(chat.getChatId() != null ? chat.getChatId() : chat.getName(), chat.getName()));
@@ -3459,7 +3252,6 @@ public class MainController implements Initializable {
     private void openCreateChat(CreateChatController.Mode mode, edu.linkup.model.ChatHead target, Collection<String> exclude) {
         if (isCreateOpen) closeCreateMenu();
         if (isPeekOpen) closeProfilePeek();
-        if (isSettingsOpen) toggleSettings();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/edu/linkup/create-chat-view.fxml"));
             StackPane view = loader.load();
@@ -3487,7 +3279,6 @@ public class MainController implements Initializable {
             });
 
             rootStack.getChildren().add(view);
-            controller.captureGlass(rootStack);
         } catch (Exception e) {
             System.err.println("Не вдалося відкрити вікно створення:");
             e.printStackTrace();
@@ -3523,7 +3314,6 @@ public class MainController implements Initializable {
 
     private void openCreateMenu() {
         if (createOverlay == null || createPane == null || createMorph == null || btnCreateMenu == null) return;
-        if (isSettingsOpen) toggleSettings();
         if (isNewsOpen) toggleNewsPanel();
         if (isPeekOpen) closeProfilePeek();
         if (createAnim != null) createAnim.stop();
@@ -3542,7 +3332,6 @@ public class MainController implements Initializable {
         createOverlay.applyCss();
         createOverlay.layout();
         // host = сама панель: на час знімка вона прозора, інакше скло розмиває саме себе
-        if (createGlass != null) createGlass.capture(rootStack, createPane);
 
         javafx.geometry.Bounds start = createMorph.sceneToLocal(btn);
         double fullW = createMorph.getLayoutBounds().getWidth();
@@ -3610,11 +3399,6 @@ public class MainController implements Initializable {
 
     @FXML
     protected void closeCreateMenu() {
-        // старе випадаюче меню (якщо десь лишилось видимим)
-        if (createMenu != null && createMenu.isVisible()) {
-            createMenu.setVisible(false);
-            if (menuOverlay != null) menuOverlay.setVisible(false);
-        }
         if (!isCreateOpen || createOverlay == null) return;
         isCreateOpen = false;
         if (createAnim != null) createAnim.stop();
@@ -3727,7 +3511,7 @@ public class MainController implements Initializable {
         item.setPadding(new Insets(10));
         item.getStyleClass().addAll("chat-item", "channel-search-item");
 
-        Circle avatar = new Circle(22);
+        Squircle avatar = new Squircle(22);
         applyChatAvatar(avatar, ch);
 
         SVGPath typeIcon = new SVGPath();
@@ -3781,7 +3565,7 @@ public class MainController implements Initializable {
         // Заглушка з ініціалами чату замість кольору аури
         if (peekHeroAvatar != null && (chat.getAvatarUrl() == null || chat.getAvatarUrl().isBlank())) {
             for (Node n : peekHeroAvatar.getChildren()) {
-                if (n instanceof Circle c && c.getRadius() == 37 && c.getFill() == Color.TRANSPARENT) {
+                if (n instanceof Squircle c && c.getRadius() == PEEK_AVA && c.getFill() == Color.TRANSPARENT) {
                     c.setFill(initialsPattern(chat.getChatId(), chat.getName()));
                 }
             }
@@ -3850,16 +3634,16 @@ public class MainController implements Initializable {
         boolean canAdd = chat.isGroup() || chat.canManage();
         if (canAdd) {
             actions.getChildren().add(peekAction(
-                    "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+                    "M24 12.75A0.75 0.75 0 0 1 23.25 13.5L21.75 13.5L21.75 15A0.75 0.75 0 0 1 20.25 15L20.25 13.5L18.75 13.5A0.75 0.75 0 0 1 18.75 12L20.25 12L20.25 10.5A0.75 0.75 0 0 1 21.75 10.5L21.75 12L23.25 12A0.75 0.75 0 0 1 24 12.75ZM18.57 18.27A0.75 0.75 0 0 1 17.43 19.23C15.54 16.99 12.95 15.75 10.12 15.75S4.71 16.99 2.82 19.23A0.75 0.75 0 0 1 1.68 18.27C3.08 16.6 4.82 15.42 6.75 14.78A6.38 6.38 0 1 1 13.5 14.78C15.43 15.42 17.17 16.6 18.57 18.27ZM10.12 14.25A4.88 4.88 0 1 0 5.25 9.38A4.88 4.88 0 0 0 10.12 14.25Z",
                     tr("chat_info.add", "Додати"), "peek-action-primary",
                     () -> openCreateChat(CreateChatController.Mode.ADD_MEMBERS, chat, new ArrayList<>(memberIds))));
         }
         actions.getChildren().add(peekAction(
-                "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+                "M21.53 20.47L16.84 15.78A8.26 8.26 0 1 0 15.78 16.84L20.47 21.53A0.75 0.75 0 0 0 21.53 20.47ZM3.75 10.5A6.75 6.75 0 1 1 10.5 17.25A6.76 6.76 0 0 1 3.75 10.5Z",
                 tr("user_profile.action_search", "Пошук"), canAdd ? "peek-action-warn" : "peek-action-primary",
                 () -> { closeProfilePeek(); toggleHeaderSearch(); }));
         Button leave = peekAction(
-                "M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z",
+                "M11.25 20.25A0.75 0.75 0 0 1 10.5 21L4.5 21A0.75 0.75 0 0 1 3.75 20.25L3.75 3.75A0.75 0.75 0 0 1 4.5 3L10.5 3A0.75 0.75 0 0 1 10.5 4.5L5.25 4.5L5.25 19.5L10.5 19.5A0.75 0.75 0 0 1 11.25 20.25ZM21.53 11.47L17.78 7.72A0.75 0.75 0 0 0 16.72 8.78L19.19 11.25L10.5 11.25A0.75 0.75 0 0 0 10.5 12.75L19.19 12.75L16.72 15.22A0.75 0.75 0 0 0 17.78 16.28L21.53 12.53A0.75 0.75 0 0 0 21.53 11.47Z",
                 tr("chat_info.leave", "Покинути"), "peek-action-danger", () -> { });
         final boolean[] armed = {false};
         leave.setOnAction(e -> {
@@ -3917,7 +3701,7 @@ public class MainController implements Initializable {
                 double w = scroll.getViewportBounds().getWidth() > 0 ? scroll.getViewportBounds().getWidth() : PEEK_W - 28;
                 double target = 0;
                 for (Node n : list.getChildren()) if (!skel.contains(n)) target += n.prefHeight(w) + 2;
-                target = Math.min(240, Math.max(target, 40));
+                target = Math.min(360, Math.max(target, 40));
                 new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(300),
                         new KeyValue(scroll.prefViewportHeightProperty(), target, edu.linkup.utils.Motion.EASE_OUT))).play();
                 List<Node> real = new ArrayList<>(list.getChildren());
@@ -3946,7 +3730,7 @@ public class MainController implements Initializable {
 
     private HBox peekMemberRow(User u, boolean online, edu.linkup.model.ChatHead chat) {
         String memberName = u.getFullName() != null && !u.getFullName().isBlank() ? u.getFullName() : u.getEmail();
-        Circle ava = new Circle(17);
+        Squircle ava = new Squircle(17);
         ava.setFill(initialsPattern(u.getId() != null ? u.getId() : memberName, memberName));
         if (u.getAvatarUrl() != null && !u.getAvatarUrl().isBlank()) loadAvatarAsync(u.getAvatarUrl(), ava);
         StackPane avaBox = new StackPane(ava);
@@ -3984,7 +3768,7 @@ public class MainController implements Initializable {
         row.getStyleClass().add("peek-member-row");
         if (!isMe) {
             SVGPath chevron = new SVGPath();
-            chevron.setContent("M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z");
+            chevron.setContent("M17.03 12.53L9.53 20.03A0.75 0.75 0 0 1 8.47 18.97L15.44 12L8.47 5.03A0.75 0.75 0 0 1 9.53 3.97L17.03 11.47A0.75 0.75 0 0 1 17.03 12.53Z");
             chevron.getStyleClass().add("peek-chevron");
             row.getChildren().add(chevron);
             row.setOnMouseClicked(e -> {
@@ -4079,7 +3863,6 @@ public class MainController implements Initializable {
                     if (m == isMaximized) return;
                     isMaximized = m;
                     if (iconMaximize != null) iconMaximize.setContent(m ? ICON_WIN_RESTORE : ICON_WIN_MAXIMIZE);
-                    refreshPanelGlass();
                 };
                 stage.maximizedProperty().addListener((o, a, b) -> Platform.runLater(sync));
                 stage.widthProperty().addListener((o, a, b) -> Platform.runLater(sync));
@@ -4100,6 +3883,7 @@ public class MainController implements Initializable {
             edu.linkup.utils.AnimGuard.setWindowVisible(visible);
         };
         stage.focusedProperty().addListener((o, a, b) -> {
+            if (b) new Thread(() -> edu.linkup.utils.ThemeManager.getInstance().syncWithSystem(), "system-theme").start();
             activity.run();
             if (b) edu.linkup.utils.ScreenGuard.capture(stage);
         });
@@ -4788,7 +4572,7 @@ public class MainController implements Initializable {
         edu.linkup.utils.LanguageManager lang = edu.linkup.utils.LanguageManager.getInstance();
         // 🔥 Визначаємо колір іконок залежно від теми
         boolean isDark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
-        javafx.scene.paint.Color iconColor = isDark ? javafx.scene.paint.Color.WHITE : javafx.scene.paint.Color.valueOf("#2d3436");
+        javafx.scene.paint.Color iconColor = isDark ? javafx.scene.paint.Color.WHITE : javafx.scene.paint.Color.valueOf("#000000");
 
         // 1. ПУНКТ: Копіювати текст
         javafx.scene.control.MenuItem copyItem = new javafx.scene.control.MenuItem(lang.getString("context.copy"));
@@ -4861,7 +4645,7 @@ public class MainController implements Initializable {
 
             javafx.scene.control.MenuItem deleteItem = new javafx.scene.control.MenuItem(lang.getString("context.delete"));
             deleteItem.getStyleClass().add("delete-menu-item");
-            deleteItem.setGraphic(createMenuIcon(SVG_DELETE, javafx.scene.paint.Color.valueOf("#ff4757")));
+            deleteItem.setGraphic(createMenuIcon(SVG_DELETE, javafx.scene.paint.Color.valueOf("#FF453A")));
 
             deleteItem.setOnAction(e -> animateMessagesRefresh(messageNode, msg));
 
@@ -4875,9 +4659,9 @@ public class MainController implements Initializable {
 
             javafx.scene.control.MenuItem reportItem = new javafx.scene.control.MenuItem(reportText);
 
-            String SVG_REPORT = "M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z";
-            reportItem.setGraphic(createMenuIcon(SVG_REPORT, javafx.scene.paint.Color.valueOf("#ff7675")));
-            reportItem.setStyle("-fx-text-fill: #ff7675; -fx-font-weight: bold;");
+            String SVG_REPORT = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM11.25 12.75L11.25 7.5A0.75 0.75 0 0 1 12.75 7.5L12.75 12.75A0.75 0.75 0 0 1 11.25 12.75ZM13.12 16.12A1.12 1.12 0 1 1 12 15A1.12 1.12 0 0 1 13.12 16.12Z";
+            reportItem.setGraphic(createMenuIcon(SVG_REPORT, javafx.scene.paint.Color.web(edu.linkup.utils.Design.of(isDark).danger())));
+            reportItem.setStyle("-fx-text-fill: -fx-danger; -fx-font-weight: bold;");
 
             reportItem.setOnAction(e -> showReportDialog(msg.getChatId(), msg.getId()));
 
@@ -5025,7 +4809,7 @@ public class MainController implements Initializable {
 
         // 🔥 АДАПТАЦІЯ ТЕКСТУ: Перевіряємо тему
         boolean isDark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
-        String subTextColor = isDark ? "#dfe6e9" : "#636e72";
+        String subTextColor = edu.linkup.utils.Design.of(isDark).secondary();
 
         VBox line = new VBox();
         line.setPrefWidth(3);
@@ -5048,7 +4832,7 @@ public class MainController implements Initializable {
 
         Button closeBtn = new Button();
         SVGPath closeIcon = new SVGPath();
-        closeIcon.setContent("M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z");
+        closeIcon.setContent("M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z");
         // Застосовуємо адаптивний колір до хрестика
         closeIcon.setFill(Color.valueOf(subTextColor));
         closeIcon.setScaleX(0.8); closeIcon.setScaleY(0.8);
@@ -5073,7 +4857,7 @@ public class MainController implements Initializable {
 
         // 🔥 АДАПТАЦІЯ ТЕКСТУ: Перевіряємо тему
         boolean isDark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
-        String subTextColor = isDark ? "#dfe6e9" : "#636e72";
+        String subTextColor = edu.linkup.utils.Design.of(isDark).secondary();
 
         VBox line = new VBox();
         line.setPrefWidth(3);
@@ -5104,7 +4888,7 @@ public class MainController implements Initializable {
 
         Button closeBtn = new Button();
         SVGPath closeIcon = new SVGPath();
-        closeIcon.setContent("M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z");
+        closeIcon.setContent("M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z");
         // Застосовуємо адаптивний колір до хрестика
         closeIcon.setFill(Color.valueOf(subTextColor));
         closeIcon.setScaleX(0.8); closeIcon.setScaleY(0.8);
@@ -5382,8 +5166,8 @@ public class MainController implements Initializable {
             @Override public boolean isFromMe(Message m) { return isMessageFromMe(m); }
             @Override public Message findShown(String id) { return loadedMessagesMap.get(id); }
 
-            @Override public void applyChatAvatar(Circle target, ChatHead chat) { MainController.this.applyChatAvatar(target, chat); }
-            @Override public void loadAvatar(String url, Circle target) { loadAvatarAsync(url, target); }
+            @Override public void applyChatAvatar(Squircle target, ChatHead chat) { MainController.this.applyChatAvatar(target, chat); }
+            @Override public void loadAvatar(String url, Squircle target) { loadAvatarAsync(url, target); }
             @Override public javafx.scene.paint.Paint initialsAvatar(String key, String name) { return initialsPattern(key, name); }
             @Override public String safeColor(String hex, String fallback) { return MainController.safeColor(hex, fallback); }
             @Override public boolean isBot(Message m) { return isBotSender(m); }
@@ -5782,7 +5566,7 @@ public class MainController implements Initializable {
 
         // Кнопка розгортання
         SVGPath chevron = new SVGPath();
-        chevron.setContent("M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z");
+        chevron.setContent("M11.47 17.03L3.97 9.53A0.75 0.75 0 0 1 5.03 8.47L12 15.44L18.97 8.47A0.75 0.75 0 0 1 20.03 9.53L12.53 17.03A0.75 0.75 0 0 1 11.47 17.03Z");
         chevron.getStyleClass().add("reaction-expand-icon");
         StackPane expand = new StackPane(chevron);
         expand.getStyleClass().add("reaction-expand");
@@ -5914,7 +5698,7 @@ public class MainController implements Initializable {
         // Кнопка-хрестик для скасування відповіді
         Label closeBtn = new Label("✕");
         closeBtn.setStyle("-fx-text-fill: rgba(255,255,255,0.4); -fx-cursor: hand; -fx-font-size: 12px; -fx-padding: 0 5 0 0;");
-        closeBtn.setOnMouseEntered(e -> closeBtn.setStyle("-fx-text-fill: #ff4757; -fx-cursor: hand; -fx-font-size: 12px; -fx-padding: 0 5 0 0;"));
+        closeBtn.setOnMouseEntered(e -> closeBtn.setStyle("-fx-text-fill: -fx-danger; -fx-cursor: hand; -fx-font-size: 12px; -fx-padding: 0 5 0 0;"));
         closeBtn.setOnMouseExited(e -> closeBtn.setStyle("-fx-text-fill: rgba(255,255,255,0.4); -fx-cursor: hand; -fx-font-size: 12px; -fx-padding: 0 5 0 0;"));
         closeBtn.setOnMouseClicked(e -> {
             replyPreviewPane.setVisible(false);
@@ -6334,8 +6118,8 @@ public class MainController implements Initializable {
     /** Текст повідомлення з клікабельними ~тегами й посиланнями. */
     private javafx.scene.text.TextFlow buildRichMessageText(String content, boolean mine) {
         boolean dark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
-        Color text = mine || dark ? Color.WHITE : Color.web("#2d3436");
-        Color accent = edu.linkup.utils.ProfileDecor.parse(edu.linkup.utils.ThemeManager.getInstance().getCurrentAccent(), Color.web("#6c5ce7"));
+        Color text = mine || dark ? Color.WHITE : Color.web("#000000");
+        Color accent = edu.linkup.utils.ProfileDecor.parse(edu.linkup.utils.ThemeManager.getInstance().getCurrentAccent(), Color.web(edu.linkup.utils.Design.ACCENT));
         Color link = dark ? accent.deriveColor(0, 0.75, 1.45, 1) : accent;
         String myTag = currentUser != null ? currentUser.getLinkTag() : null;
         return edu.linkup.utils.Mentions.richText(content, 14, text, link, mine,
@@ -6601,7 +6385,7 @@ public class MainController implements Initializable {
         playBtn.getStyleClass().add("audio-play-btn");
 
         SVGPath playIcon = new SVGPath();
-        playIcon.setContent("M8 5v14l11-7z");
+        playIcon.setContent("M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z");
         playIcon.getStyleClass().add("audio-play-icon");
         playBtn.setGraphic(playIcon);
 
@@ -6655,9 +6439,9 @@ public class MainController implements Initializable {
 
         mediaPlayer.statusProperty().addListener((obs, oldStatus, newStatus) -> {
             if (newStatus == MediaPlayer.Status.PLAYING) {
-                playIcon.setContent("M6 19h4V5H6v14zm8-14v14h4V5h-4z");
+                playIcon.setContent("M20.25 4.5L20.25 19.5A1.5 1.5 0 0 1 18.75 21L15 21A1.5 1.5 0 0 1 13.5 19.5L13.5 4.5A1.5 1.5 0 0 1 15 3L18.75 3A1.5 1.5 0 0 1 20.25 4.5ZM9 3L5.25 3A1.5 1.5 0 0 0 3.75 4.5L3.75 19.5A1.5 1.5 0 0 0 5.25 21L9 21A1.5 1.5 0 0 0 10.5 19.5L10.5 4.5A1.5 1.5 0 0 0 9 3Z");
             } else {
-                playIcon.setContent("M8 5v14l11-7z");
+                playIcon.setContent("M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z");
                 if (newStatus == MediaPlayer.Status.STOPPED) {
                     slider.setValue(0);
                     Platform.runLater(() -> timeLabel.setText("00:00"));
@@ -6737,9 +6521,9 @@ public class MainController implements Initializable {
 
     private void updateGlobalPlayIcon(MediaPlayer.Status status) {
         if (status == MediaPlayer.Status.PLAYING) {
-            globalPlayIcon.setContent("M6 19h4V5H6v14zm8-14v14h4V5h-4z");
+            globalPlayIcon.setContent("M20.25 4.5L20.25 19.5A1.5 1.5 0 0 1 18.75 21L15 21A1.5 1.5 0 0 1 13.5 19.5L13.5 4.5A1.5 1.5 0 0 1 15 3L18.75 3A1.5 1.5 0 0 1 20.25 4.5ZM9 3L5.25 3A1.5 1.5 0 0 0 3.75 4.5L3.75 19.5A1.5 1.5 0 0 0 5.25 21L9 21A1.5 1.5 0 0 0 10.5 19.5L10.5 4.5A1.5 1.5 0 0 0 9 3Z");
         } else {
-            globalPlayIcon.setContent("M8 5v14l11-7z");
+            globalPlayIcon.setContent("M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z");
         }
     }
 
@@ -7055,7 +6839,7 @@ public class MainController implements Initializable {
     // імг і аватар кечінг
 
     /** Аватар з ім'ям: якщо фото не завантажиться — коло з першою літерою імені. */
-    private void loadAvatarAsync(String rawUrl, Circle targetCircle, String name) {
+    private void loadAvatarAsync(String rawUrl, Squircle targetCircle, String name) {
         if (targetCircle == null) return;
         if (name != null && !name.isBlank()) targetCircle.getProperties().put(AVATAR_NAME, name.trim());
         loadAvatarAsync(rawUrl, targetCircle);
@@ -7066,7 +6850,7 @@ public class MainController implements Initializable {
     private final java.util.Set<String> avatarFailed = new java.util.HashSet<>();
 
     /** Фото не завантажилось: коло з першою літерою імені (якщо ім'я відоме й іншої заглушки ще немає). */
-    private void avatarFallback(Circle c) {
+    private void avatarFallback(Squircle c) {
         if (c.getFill() instanceof ImagePattern && !c.getProperties().containsKey(AVATAR_NAME)) return;   // уже є ініціали/своя заглушка
         Object n = c.getProperties().get(AVATAR_NAME);
         if (!(n instanceof String name) || name.isBlank()) return;
@@ -7074,7 +6858,7 @@ public class MainController implements Initializable {
         c.setFill(initialsPattern(name, first));
     }
 
-    private void loadAvatarAsync(String rawUrl, Circle targetCircle) {
+    private void loadAvatarAsync(String rawUrl, Squircle targetCircle) {
         if (rawUrl == null || rawUrl.isEmpty() || targetCircle == null) return;
         // Маленькі кружечки — завжди перший кадр (ImagePattern GIF не анімує, а декодувати всі кадри дорого)
         String url = edu.linkup.utils.ProfileDecor.staticUrl(rawUrl);
@@ -7132,190 +6916,6 @@ public class MainController implements Initializable {
     // налаштування і анімки
 
     @FXML
-    protected void toggleSettings() {
-        if (settingsOverlay == null || settingsPane == null || mainContent == null) return;
-
-        if (!isSettingsOpen && isNewsOpen) toggleNewsPanel();
-        if (!isSettingsOpen && isPeekOpen) closeProfilePeek();
-        isSettingsOpen = !isSettingsOpen;
-
-        // Зупиняємо попередню анімацію при швидкому кліку
-        if (settingsAnim != null) settingsAnim.stop();
-
-        // Ініціалізація Scale-трансформації
-        if (settingsScale == null) {
-            settingsScale = new javafx.scene.transform.Scale(1, 1, 0, 0);
-            settingsPane.getTransforms().add(settingsScale);
-        }
-
-        Node icon = (settingsIconSvg != null) ? settingsIconSvg : settingsIcon;
-
-        // Збираємо всі інтерактивні пункти для каскадної анімації
-        List<Node> items = new ArrayList<>();
-        if (settingsMenuBox != null) {
-            for (Node child : settingsMenuBox.getChildren()) {
-                if (child instanceof VBox) {
-                    items.addAll(((VBox) child).getChildren());
-                } else if (child instanceof Button) {
-                    items.add(child);
-                }
-            }
-        }
-
-        if (isSettingsOpen) {
-            // ───────────────────────── ВІДКРИТТЯ (iOS Pop-out) ─────────────────────────
-            settingsPane.setTranslateX(0);
-            settingsPane.setTranslateY(0);
-            settingsPane.setOpacity(0);
-
-            settingsOverlay.setOpacity(0);
-            settingsOverlay.setVisible(true);
-
-            Node anchor = (settingsButton != null) ? settingsButton : settingsPane;
-            javafx.geometry.Bounds lb = anchor.getLayoutBounds();
-
-            // Вирівнюємо меню по верхньому лівому куту оверлею для точного розрахунку позиції
-            StackPane.setAlignment(settingsPane, Pos.TOP_LEFT);
-
-            Point2D centerScene = anchor.localToScene(lb.getCenterX(), lb.getCenterY());
-            Point2D c = settingsOverlay.sceneToLocal(centerScene);
-
-            if (c != null) {
-                double panelW = settingsPane.getPrefWidth() > 0 ? settingsPane.getPrefWidth() : 230;
-                // Правий край панелі припасовується до центру кнопки шестерні
-                double left = Math.max(10, c.getX() + lb.getWidth() / 2.0 - panelW + 15);
-                double top = c.getY() + lb.getHeight() / 2.0 + 8;
-                StackPane.setMargin(settingsPane, new Insets(top, 0, 0, left));
-            }
-
-            settingsOverlay.applyCss();
-            settingsOverlay.layout();
-
-            if (settingsGlass != null) {
-                settingsGlass.capture(rootStack);
-            }
-
-            // Точка відліку масштабування (Pivot) = верхній правий кут меню (звідки випадає кнопка)
-            Point2D anchorInPane = settingsPane.sceneToLocal(centerScene);
-            double pivotX = (anchorInPane != null) ? anchorInPane.getX() : settingsPane.getPrefWidth() - 20;
-            double pivotY = (anchorInPane != null) ? anchorInPane.getY() : 0;
-
-            settingsScale.setPivotX(pivotX);
-            settingsScale.setPivotY(pivotY);
-            settingsScale.setX(0.92);
-            settingsScale.setY(0.92);
-
-            // Готуємо пункти до ефекту випливання
-            for (Node n : items) {
-                if (!(n instanceof Label)) {
-                    n.setOpacity(0);
-                    n.setTranslateY(-6);
-                }
-            }
-
-            // Пружинний інтерполятор iOS (запобігаємо null, якщо SETTINGS_SPRING ще не ініціалізовано)
-            Interpolator springInterp = (SETTINGS_SPRING != null)
-                    ? SETTINGS_SPRING
-                    : Interpolator.SPLINE(0.175, 0.885, 0.32, 1.275);
-
-            Timeline main = new Timeline(
-                    new KeyFrame(Duration.millis(0),
-                            new KeyValue(settingsPane.opacityProperty(), 0.0),
-                            new KeyValue(settingsScale.xProperty(), 0.92),
-                            new KeyValue(settingsScale.yProperty(), 0.92)
-                    ),
-                    new KeyFrame(Duration.millis(140),
-                            new KeyValue(settingsPane.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT),
-                            new KeyValue(settingsOverlay.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT)
-                    ),
-                    new KeyFrame(edu.linkup.utils.Motion.ui(340),
-                            new KeyValue(settingsScale.xProperty(), 1.0, springInterp),
-                            new KeyValue(settingsScale.yProperty(), 1.0, springInterp)
-                    )
-            );
-
-            ParallelTransition all = new ParallelTransition(main);
-
-            // Каскадна поява пунктів з мікро-затримкою
-            int animIdx = 0;
-            for (Node n : items) {
-                if (n instanceof Label) continue;
-
-                FadeTransition fade = new FadeTransition(edu.linkup.utils.Motion.T_FAST, n);
-                fade.setToValue(1);
-
-                TranslateTransition slide = new TranslateTransition(edu.linkup.utils.Motion.T_BASE, n);
-                slide.setToY(0);
-                slide.setInterpolator(springInterp);
-
-                ParallelTransition itemAnim = new ParallelTransition(fade, slide);
-                itemAnim.setDelay(Duration.millis(50 + (animIdx++) * 25));
-                all.getChildren().add(itemAnim);
-            }
-
-            if (icon != null) {
-                RotateTransition rotateIn = new RotateTransition(edu.linkup.utils.Motion.T_MEDIUM, icon);
-                rotateIn.setByAngle(90);
-                rotateIn.setInterpolator(edu.linkup.utils.Motion.EASE_OUT);
-                rotateIn.play();
-            }
-
-            settingsAnim = all;
-            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0.15, edu.linkup.utils.Motion.ui(250), edu.linkup.utils.Motion.EASE_OUT);
-            all.play();
-
-        } else {
-            // ───────────────────────── ЗАКРИТТЯ ─────────────────────────
-            Timeline close = new Timeline(
-                    new KeyFrame(edu.linkup.utils.Motion.ui(180),
-                            new KeyValue(settingsScale.xProperty(), 0.95, edu.linkup.utils.Motion.EASE_IN),
-                            new KeyValue(settingsScale.yProperty(), 0.95, edu.linkup.utils.Motion.EASE_IN),
-                            new KeyValue(settingsPane.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN),
-                            new KeyValue(settingsOverlay.opacityProperty(), 0.0, edu.linkup.utils.Motion.EASE_IN)
-                    )
-            );
-
-            if (icon != null) {
-                RotateTransition rotateOut = new RotateTransition(edu.linkup.utils.Motion.T_BASE, icon);
-                rotateOut.setToAngle(0);
-                rotateOut.setInterpolator(edu.linkup.utils.Motion.EASE_IN);
-                rotateOut.play();
-            }
-
-            close.setOnFinished(e -> {
-                settingsOverlay.setVisible(false);
-                settingsOverlay.setOpacity(1);
-                settingsPane.setOpacity(1);
-                settingsScale.setX(1);
-                settingsScale.setY(1);
-            });
-
-            settingsAnim = close;
-            dimLayer().animateTo(edu.linkup.utils.DimLayer.Mode.ISLANDS, 0, edu.linkup.utils.Motion.ui(180), edu.linkup.utils.Motion.EASE_IN);
-            close.play();
-        }
-    }
-
-    /** Знімок застосунку під панеллю: його розмиває GaussianBlur на ImageView. */
-    private void captureSettingsBackdrop() {
-        if (settingsGlassImage == null) return;
-        SnapshotParameters sp = new SnapshotParameters();
-        sp.setFill(Color.TRANSPARENT);
-        WritableImage snap = rootStack.snapshot(sp, null);
-
-        settingsGlassImage.setImage(snap);
-        settingsGlassImage.setFitWidth(snap.getWidth());
-        settingsGlassImage.setFitHeight(snap.getHeight());
-
-        // зміщуємо знімок так, щоб у панелі опинилась саме та ділянка, що під нею
-        Point2D p = rootStack.sceneToLocal(settingsPane.localToScene(0, 0));
-        if (p != null) {
-            settingsGlassImage.setLayoutX(-p.getX());
-            settingsGlassImage.setLayoutY(-p.getY());
-        }
-    }
-
-    @FXML
     protected void openSecuritySettings() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/edu/linkup/security-settings-view.fxml"));
@@ -7323,7 +6923,6 @@ public class MainController implements Initializable {
             SecuritySettingsController controller = loader.getController();
             Runnable close = showGlassSettings(securityView);
             controller.setup(currentUser, close, this::showLockScreen);
-            controller.captureGlass(rootStack);
         } catch (Exception e) {
             System.err.println("Не вдалося відкрити налаштування безпеки:");
             e.printStackTrace();
@@ -7337,7 +6936,6 @@ public class MainController implements Initializable {
     /** Показує екран блокування (якщо код-пароль увімкнено). */
     public void showLockScreen() {
         if (lockOverlay != null || currentUser == null || !currentUser.isAppLockEnabled() || rootStack == null) return;
-        if (isSettingsOpen) toggleSettings();
         if (isNewsOpen) toggleNewsPanel();
         if (isPeekOpen) closeProfilePeek();
         if (isCreateOpen) closeCreateMenu();
@@ -7408,121 +7006,16 @@ public class MainController implements Initializable {
         });
     }
 
-    private void setupSoftSettingsAnimation() {
-        if (settingsButton == null) return;
-
-        Interpolator SOFT_EASE = edu.linkup.utils.Motion.EASE_OUT;
-
-        // крутимо ТІЛЬКИ іконку, а не саму кнопку
-        Node spinTarget = (settingsIcon != null) ? settingsIcon : settingsButton;
-
-        DropShadow glow = new DropShadow(0, Color.valueOf("#6c5ce7"));
-        settingsButton.setEffect(glow);
-
-        ScaleTransition scaleUp = new ScaleTransition(edu.linkup.utils.Motion.T_SLOW, settingsButton);
-        scaleUp.setToX(1.08);
-        scaleUp.setToY(1.08);
-        scaleUp.setInterpolator(SOFT_EASE);
-
-        ScaleTransition scaleDown = new ScaleTransition(edu.linkup.utils.Motion.T_SLOW, settingsButton);
-        scaleDown.setToX(1.0);
-        scaleDown.setToY(1.0);
-        scaleDown.setInterpolator(SOFT_EASE);
-
-        // поворот іконки відносно поточного стану (щоб не конфліктувати з відкриттям меню)
-        RotateTransition rotateUp = new RotateTransition(edu.linkup.utils.Motion.T_SLOW, spinTarget);
-        rotateUp.setByAngle(25);
-        rotateUp.setInterpolator(SOFT_EASE);
-
-        RotateTransition rotateDown = new RotateTransition(edu.linkup.utils.Motion.T_SLOW, spinTarget);
-        rotateDown.setByAngle(-25);
-        rotateDown.setInterpolator(SOFT_EASE);
-
-        Timeline showGlow = new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(450),
-                new KeyValue(glow.radiusProperty(), 14, SOFT_EASE),
-                new KeyValue(glow.colorProperty(), Color.valueOf("#a29bfe"), SOFT_EASE)
-        ));
-        Timeline hideGlow = new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(450),
-                new KeyValue(glow.radiusProperty(), 0, SOFT_EASE)
-        ));
-
-        final boolean[] hovered = {false};
-
-        settingsButton.setOnMouseEntered(e -> {
-            if (hovered[0]) return;
-            hovered[0] = true;
-
-            scaleDown.stop();
-            hideGlow.stop();
-            rotateDown.stop();
-
-            edu.linkup.utils.Motion.playExclusive(scaleUp);
-            edu.linkup.utils.Motion.playExclusive(showGlow);
-            edu.linkup.utils.Motion.playExclusive(rotateUp);
-        });
-
-        settingsButton.setOnMouseExited(e -> {
-            if (!hovered[0]) return;
-            hovered[0] = false;
-
-            scaleUp.stop();
-            showGlow.stop();
-            rotateUp.stop();
-
-            edu.linkup.utils.Motion.playExclusive(scaleDown);
-            edu.linkup.utils.Motion.playExclusive(hideGlow);
-            edu.linkup.utils.Motion.playExclusive(rotateDown);
-        });
-    }
-
-    private void setupSmoothMenuButtons() {
-        javafx.scene.Parent target = (settingsMenuBox != null) ? settingsMenuBox : settingsPane;
-        if (target == null) return;
-
-        for (Node node : target.lookupAll(".settings-menu-item")) {
-            if (node instanceof Button btn) {
-                applyMenuButtonAnimation(btn);
-                // Стан "поточний пункт" лише перемикає псевдоклас, кольори підхопить CSS
-                btn.pseudoClassStateChanged(MENU_CURRENT, btn == activeMenuButton);
-            }
-        }
-    }
-
-    private void applyMenuButtonAnimation(Button btn) {
-        Interpolator ease = edu.linkup.utils.Motion.EASE_OUT;
-
-        TranslateTransition slideIn = new TranslateTransition(edu.linkup.utils.Motion.T_BASE, btn);
-        slideIn.setToX(8);
-        slideIn.setInterpolator(ease);
-
-        TranslateTransition slideOut = new TranslateTransition(edu.linkup.utils.Motion.T_BASE, btn);
-        slideOut.setToX(0);
-        slideOut.setInterpolator(ease);
-
-        btn.setOnMouseEntered(e -> {
-            slideOut.stop();
-            edu.linkup.utils.Motion.playExclusive(slideIn);
-        });
-
-        btn.setOnMouseExited(e -> {
-            slideIn.stop();
-            edu.linkup.utils.Motion.playExclusive(slideOut);
-        });
-    }
-
     // підпункти та оновлення профілю
 
     @FXML
     protected void openAppearanceSettings() {
-        this.activeMenuButton = btnAppearance;
-        setupSmoothMenuButtons();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/edu/linkup/themes-view.fxml"));
             StackPane view = loader.load();
             edu.linkup.controller.ThemesController controller = loader.getController();
             Runnable close = showGlassSettings(view);
             controller.setup(this, close);
-            controller.captureGlass(rootStack);
         } catch (Exception e) {
             System.err.println("Помилка завантаження вікна оформлення: " + e.getMessage());
             e.printStackTrace();
@@ -7534,7 +7027,6 @@ public class MainController implements Initializable {
      * кладе вікно під екран блокування. Повертає дію, яку вікно викликає після своєї анімації закриття.
      */
     private Runnable showGlassSettings(StackPane view) {
-        if (isSettingsOpen) toggleSettings();
         if (isPeekOpen) closeProfilePeek();
         if (isNewsOpen) toggleNewsPanel();
         if (isCreateOpen) closeCreateMenu();
@@ -7571,14 +7063,6 @@ public class MainController implements Initializable {
 
     @FXML
     protected void openEditProfile() {
-        if (isSettingsOpen) {
-            isSettingsOpen = false;
-            settingsOverlay.setVisible(false);
-            settingsPane.setTranslateX(-350);
-        }
-
-        this.activeMenuButton = btnEditProfile;
-        setupSmoothMenuButtons();
 
         // 🔥 FXML у фоновому потоці
         CompletableFuture.supplyAsync(() -> {
@@ -7610,7 +7094,6 @@ public class MainController implements Initializable {
 
 
             rootStack.getChildren().add(editView);
-            controller.captureGlass(rootStack);
 
             FadeTransition fadeIn = new FadeTransition(edu.linkup.utils.Motion.T_BASE, editView);
             fadeIn.setToValue(1);
@@ -7639,7 +7122,6 @@ public class MainController implements Initializable {
             edu.linkup.controller.LanguageController controller = loader.getController();
             Runnable close = showGlassSettings(view);
             controller.setup(this, close);
-            controller.captureGlass(rootStack);
         } catch (Exception e) {
             System.err.println("Помилка завантаження вікна мов: " + e.getMessage());
             e.printStackTrace();
@@ -7654,7 +7136,6 @@ public class MainController implements Initializable {
             NotificationSettingsController controller = loader.getController();
             Runnable close = showGlassSettings(view);
             controller.setup(close);
-            controller.captureGlass(rootStack);
         } catch (Exception e) {
             System.err.println("Не вдалося відкрити налаштування сповіщень: " + e.getMessage());
             e.printStackTrace();
@@ -8009,10 +7490,6 @@ public class MainController implements Initializable {
         // 🔥 Сет для відстеження унікальних ID чатів, щоб уникати дублікатів
         java.util.Set<String> addedChatIds = new java.util.HashSet<>();
 
-        Label title = new Label(tr("search.my_chats", "Мої чати"));
-        title.getStyleClass().add("search-section-title");
-        nodes.add(title);
-
         // Рядки, що вже на екрані: якщо відбиток не змінився — беремо готовий вузол, а не будуємо новий
         // (без повторного завантаження аватарки, CSS і розкладки — оновлення списку майже безкоштовне)
         java.util.Map<String, Node> onScreen = new java.util.HashMap<>();
@@ -8022,21 +7499,24 @@ public class MainController implements Initializable {
 
         if (myChats != null && !myChats.isEmpty()) {
             for (edu.linkup.model.ChatHead chat : myChats) {
+                if ("private".equals(chat.getType()) && chat.getPartnerId() != null) {
+                    existingPrivateChats.put(chat.getPartnerId(), chat.getChatId());
+                }
+            }
+            for (edu.linkup.model.ChatHead chat : rail.arrange(myChats)) {
                 // Додаємо чат тільки якщо його ще не було в списку!
                 if (!addedChatIds.contains(chat.getChatId())) {
                     Node ready = onScreen.get(chat.getChatId());
                     Object readySig = ready != null ? ready.getProperties().get("sig") : null;
-                    nodes.add(readySig != null && readySig.equals(chatRowSignature(chat)) ? ready : createChatHeadItem(chat));
+                    boolean person = rail.tab() == edu.linkup.controller.chat.SideRail.Tab.CONTACTS;
+                    String sig = person ? personRowSignature(chat) : chatRowSignature(chat);
+                    nodes.add(sig.equals(readySig) ? ready : person ? createPersonRow(chat) : createChatHeadItem(chat));
                     addedChatIds.add(chat.getChatId());
-
-                    if ("private".equals(chat.getType()) && chat.getPartnerId() != null) {
-                        existingPrivateChats.put(chat.getPartnerId(), chat.getChatId());
-                    }
                 }
             }
         }
 
-        if (allUsers != null && !allUsers.isEmpty() && (myChats == null || myChats.size() <= 4)) {
+        if (rail.showsEverything() && allUsers != null && !allUsers.isEmpty() && (myChats == null || myChats.size() <= 4)) {
             java.util.Set<String> existingPartnerIds = new java.util.HashSet<>();
             if (myChats != null) {
                 for (edu.linkup.model.ChatHead c : myChats) {
@@ -8063,6 +7543,12 @@ public class MainController implements Initializable {
                 }
             }
         }
+        if (nodes.isEmpty() && myChats != null) {
+            Label empty = new Label(tr("filter.empty", "Тут поки порожньо"));
+            empty.getStyleClass().addAll("search-section-title", "list-empty");
+            empty.setMaxWidth(Double.MAX_VALUE);
+            nodes.add(empty);
+        }
         return nodes;
     }
 
@@ -8082,7 +7568,9 @@ public class MainController implements Initializable {
                         int insertIndex = 0;
                         while (insertIndex < chatListContainer.getChildren().size()) {
                             Node first = chatListContainer.getChildren().get(insertIndex);
-                            if (first instanceof Label || "search-idle-head".equals(first.getId())) insertIndex++;
+                            boolean above = first.getUserData() instanceof ChatHead fc && (fc.isPinned() || fc.isNotes())
+                                    && !(node.getUserData() instanceof ChatHead me && (me.isPinned() || me.isNotes()));
+                            if (above || first instanceof Label || "search-idle-head".equals(first.getId())) insertIndex++;
                             else break;
                         }
                         chatListContainer.getChildren().add(insertIndex, node);
@@ -8102,7 +7590,7 @@ public class MainController implements Initializable {
         if (icon == null) return;
 
         animateStatusIcon(icon,
-                "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z",
+                "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM11.25 12.75L11.25 7.5A0.75 0.75 0 0 1 12.75 7.5L12.75 12.75A0.75 0.75 0 0 1 11.25 12.75ZM13.12 16.12A1.12 1.12 0 1 1 12 15A1.12 1.12 0 0 1 13.12 16.12Z",
                 TICK_FAILED);
 
         // легка "відмова": коротка тряска після появи іконки
@@ -8187,16 +7675,51 @@ public class MainController implements Initializable {
 
     // сайдбар
 
+    /** Іконка 24×24 займає в рядку стільки, скільки видно, а не повну комірку. */
+    private static StackPane smallIcon(Node icon) {
+        StackPane box = new StackPane(icon);
+        box.setMinSize(15, 15);
+        box.setMaxSize(15, 15);
+        return box;
+    }
+
+    private String personRowSignature(edu.linkup.model.ChatHead c) {
+        return "c|" + c.getChatId() + "|" + c.getName() + "|" + c.getAvatarUrl() + "|" + presenceById.get(c.getPartnerId())
+                + "|" + edu.linkup.utils.LanguageManager.getInstance().getCurrentLang();
+    }
+
+    /** Рядок вкладки «Контакти»: людина й чи вона в мережі. */
+    private HBox createPersonRow(edu.linkup.model.ChatHead chat) {
+        HBox item = new HBox(12);
+        item.setUserData(chat);
+        item.getProperties().put("sig", personRowSignature(chat));
+        item.setAlignment(Pos.CENTER_LEFT);
+        item.getStyleClass().addAll("chat-item", "contact-row");
+        Squircle avatar = new Squircle(23);
+        applyChatAvatar(avatar, chat);
+        boolean on = Boolean.TRUE.equals(presenceById.get(chat.getPartnerId()));
+        Label name = new Label(chat.getName());
+        name.getStyleClass().add("chat-item-name");
+        name.setMinWidth(0);
+        Label status = new Label(on ? tr("user_profile.status_online", "У мережі") : tr("user_profile.status_offline", "Не в мережі"));
+        status.getStyleClass().add("chat-item-message");
+        if (on) status.getStyleClass().add("contact-online");
+        VBox info = new VBox(3, name, status);
+        info.setMinWidth(0);
+        item.getChildren().addAll(avatar, info);
+        item.setOnMouseClicked(e -> { if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) openChat(chat, item); });
+        return item;
+    }
+
     private HBox createChatHeadItem(edu.linkup.model.ChatHead chat) {
         HBox item = new HBox(12);
 
         item.setUserData(chat);
         item.getProperties().put("sig", chatRowSignature(chat));
         item.setAlignment(Pos.CENTER_LEFT);
-        item.setPadding(new Insets(10));
         item.getStyleClass().add("chat-item");
 
-        Circle avatar = new Circle(22);
+        Squircle avatar = new Squircle(23);
         applyChatAvatar(avatar, chat);
         Node avatarNode = avatar;
         if ("private".equals(chat.getType()) && chat.getPartnerId() != null) {
@@ -8212,8 +7735,8 @@ public class MainController implements Initializable {
             dot.setTranslateX(1);
             dot.setTranslateY(1);
             StackPane avWrap = new StackPane(avatar, dot);
-            avWrap.setMinSize(44, 44);
-            avWrap.setMaxSize(44, 44);
+            avWrap.setMinSize(46, 46);
+            avWrap.setMaxSize(46, 46);
             avatarNode = avWrap;
         }
 
@@ -8245,22 +7768,13 @@ public class MainController implements Initializable {
         if (botChat) nameBox.getChildren().add(botBadge(false));
         else if (chat.getStreak() != null && chat.getStreak().visible()) nameBox.getChildren().add(streakBadge(chat.getStreak()));
 
-        // Якщо чат вже закріплений при завантаженні (без анімації)
-        if (chat.isPinned()) {
-            SVGPath pinIcon = new SVGPath();
-            pinIcon.setContent("M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z");
-            pinIcon.getStyleClass().add("svg-path-muted");
-            pinIcon.setScaleX(0.7); pinIcon.setScaleY(0.7); pinIcon.setTranslateY(1);
-            pinIcon.setId("pin-icon");
-            nameBox.getChildren().add(pinIcon);
-        }
         if (chat.isMuted()) {
             SVGPath muteIcon = new SVGPath();
             muteIcon.setContent(IC_BELL_OFF);
             muteIcon.getStyleClass().add("svg-path-muted");
             muteIcon.setScaleX(0.62); muteIcon.setScaleY(0.62); muteIcon.setTranslateY(1);
             muteIcon.setId("mute-icon");
-            nameBox.getChildren().add(muteIcon);
+            nameBox.getChildren().add(smallIcon(muteIcon));
         }
 
         Label typeLabel = new Label(chatPreviewText(chat));
@@ -8290,6 +7804,15 @@ public class MainController implements Initializable {
                     edu.linkup.utils.I18n.f("mention.badge_tip", "Вас згадали: {0}", chat.getUnreadMentions())));
             badges.getChildren().add(0, mention);
         }
+        // Якщо чат вже закріплений при завантаженні (без анімації)
+        if (chat.isPinned()) {
+            SVGPath pinIcon = new SVGPath();
+            pinIcon.setContent("M22.06 7.63L16.37 1.94A1.5 1.5 0 0 0 14.25 1.94L9.22 6.98C8.22 6.67 5.94 6.29 3.56 8.22A1.5 1.5 0 0 0 3.44 10.44L7.97 14.97L3.97 18.97A0.75 0.75 0 0 0 5.03 20.03L9.03 16.03L13.55 20.56A1.5 1.5 0 0 0 14.62 21C14.65 21 14.69 21 14.72 21A1.49 1.49 0 0 0 15.81 20.41C17.65 17.96 17.48 15.97 17.05 14.78L22.06 9.75A1.5 1.5 0 0 0 22.06 7.63ZM21 8.69L21 8.69L15.63 14.08A0.75 0.75 0 0 0 15.49 14.94C16.38 16.72 15.32 18.56 14.62 19.5L4.5 9.38C5.63 8.47 6.72 8.23 7.54 8.23A3.76 3.76 0 0 1 9.08 8.53A0.75 0.75 0 0 0 9.94 8.39L15.31 3L21 8.69Z");
+            pinIcon.getStyleClass().add("svg-path-muted");
+            pinIcon.setScaleX(0.6); pinIcon.setScaleY(0.6);
+            pinIcon.setId("pin-icon");
+            badges.getChildren().add(smallIcon(pinIcon));
+        }
         VBox right = new VBox(5, timeLbl, badges);
         right.setAlignment(Pos.TOP_RIGHT);
         right.setMinWidth(Region.USE_PREF_SIZE);
@@ -8305,7 +7828,7 @@ public class MainController implements Initializable {
         pinItem.getStyleClass().add("menu-item");
 
         SVGPath pinMenuIcon = new SVGPath();
-        pinMenuIcon.setContent("M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z");
+        pinMenuIcon.setContent("M22.06 7.63L16.37 1.94A1.5 1.5 0 0 0 14.25 1.94L9.22 6.98C8.22 6.67 5.94 6.29 3.56 8.22A1.5 1.5 0 0 0 3.44 10.44L7.97 14.97L3.97 18.97A0.75 0.75 0 0 0 5.03 20.03L9.03 16.03L13.55 20.56A1.5 1.5 0 0 0 14.62 21C14.65 21 14.69 21 14.72 21A1.49 1.49 0 0 0 15.81 20.41C17.65 17.96 17.48 15.97 17.05 14.78L22.06 9.75A1.5 1.5 0 0 0 22.06 7.63ZM21 8.69L21 8.69L15.63 14.08A0.75 0.75 0 0 0 15.49 14.94C16.38 16.72 15.32 18.56 14.62 19.5L4.5 9.38C5.63 8.47 6.72 8.23 7.54 8.23A3.76 3.76 0 0 1 9.08 8.53A0.75 0.75 0 0 0 9.94 8.39L15.31 3L21 8.69Z");
         pinMenuIcon.getStyleClass().add("svg-path-secondary");
 
         StackPane pinIconPane = new StackPane(pinMenuIcon);
@@ -8321,7 +7844,7 @@ public class MainController implements Initializable {
             if (isNowPinned) {
                 // 🔥 АНІМАЦІЯ ВСТРОМЛЯННЯ СКРІПКИ
                 SVGPath pinIcon = new SVGPath();
-                pinIcon.setContent("M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z");
+                pinIcon.setContent("M22.06 7.63L16.37 1.94A1.5 1.5 0 0 0 14.25 1.94L9.22 6.98C8.22 6.67 5.94 6.29 3.56 8.22A1.5 1.5 0 0 0 3.44 10.44L7.97 14.97L3.97 18.97A0.75 0.75 0 0 0 5.03 20.03L9.03 16.03L13.55 20.56A1.5 1.5 0 0 0 14.62 21C14.65 21 14.69 21 14.72 21A1.49 1.49 0 0 0 15.81 20.41C17.65 17.96 17.48 15.97 17.05 14.78L22.06 9.75A1.5 1.5 0 0 0 22.06 7.63ZM21 8.69L21 8.69L15.63 14.08A0.75 0.75 0 0 0 15.49 14.94C16.38 16.72 15.32 18.56 14.62 19.5L4.5 9.38C5.63 8.47 6.72 8.23 7.54 8.23A3.76 3.76 0 0 1 9.08 8.53A0.75 0.75 0 0 0 9.94 8.39L15.31 3L21 8.69Z");
                 pinIcon.getStyleClass().add("svg-path-muted");
                 pinIcon.setId("pin-icon");
 
@@ -8331,12 +7854,12 @@ public class MainController implements Initializable {
                 pinIcon.setTranslateY(-12);
                 pinIcon.setTranslateX(8);
                 pinIcon.setRotate(45);
-                nameBox.getChildren().add(pinIcon);
+                badges.getChildren().add(smallIcon(pinIcon));
 
                 ScaleTransition st = new ScaleTransition(edu.linkup.utils.Motion.T_MEDIUM, pinIcon);
-                st.setToX(0.7); st.setToY(0.7); st.setInterpolator(ELASTIC_POP);
+                st.setToX(0.6); st.setToY(0.6); st.setInterpolator(ELASTIC_POP);
                 TranslateTransition tt = new TranslateTransition(edu.linkup.utils.Motion.T_MEDIUM, pinIcon);
-                tt.setToY(1); tt.setToX(0); tt.setInterpolator(ELASTIC_POP);
+                tt.setToY(0); tt.setToX(0); tt.setInterpolator(ELASTIC_POP);
                 RotateTransition rt = new RotateTransition(edu.linkup.utils.Motion.T_MEDIUM, pinIcon);
                 rt.setToAngle(0); rt.setInterpolator(edu.linkup.utils.Motion.EASE_OUT);
                 FadeTransition ft = new FadeTransition(edu.linkup.utils.Motion.T_BASE, pinIcon);
@@ -8345,7 +7868,7 @@ public class MainController implements Initializable {
                 new ParallelTransition(ft, st, tt, rt).play();
             } else {
                 // 🔥 АНІМАЦІЯ ВИСМИКУВАННЯ СКРІПКИ
-                Node pinIcon = nameBox.lookup("#pin-icon");
+                Node pinIcon = badges.lookup("#pin-icon");
                 if (pinIcon != null) {
                     ScaleTransition st = new ScaleTransition(edu.linkup.utils.Motion.T_BASE, pinIcon);
                     st.setToX(0); st.setToY(0);
@@ -8357,7 +7880,7 @@ public class MainController implements Initializable {
                     ft.setToValue(0);
 
                     ParallelTransition outAnim = new ParallelTransition(ft, st, tt, rt);
-                    outAnim.setOnFinished(ev -> nameBox.getChildren().remove(pinIcon));
+                    outAnim.setOnFinished(ev -> badges.getChildren().remove(pinIcon.getParent()));
                     outAnim.play();
                 }
             }
@@ -8392,12 +7915,12 @@ public class MainController implements Initializable {
         deleteItem.getStyleClass().addAll("menu-item", "delete-menu-item");
 
         SVGPath trashLid = new SVGPath();
-        trashLid.setContent("M19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z");
-        trashLid.setStyle("-fx-fill: #ff4757;");
+        trashLid.setContent("M20.25 4.5L16.5 4.5L16.5 3.75A2.25 2.25 0 0 0 14.25 1.5L9.75 1.5A2.25 2.25 0 0 0 7.5 3.75L7.5 4.5L3.75 4.5A0.75 0.75 0 0 0 3.75 6L20.25 6A0.75 0.75 0 0 0 20.25 4.5ZM9 3.75A0.75 0.75 0 0 1 9.75 3L14.25 3A0.75 0.75 0 0 1 15 3.75L15 4.5L9 4.5Z");
+        trashLid.setStyle("-fx-fill: -fx-danger;");
 
         SVGPath trashBin = new SVGPath();
-        trashBin.setContent("M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12z");
-        trashBin.setStyle("-fx-fill: #ff4757;");
+        trashBin.setContent("M4.5 6L4.5 19.5A1.5 1.5 0 0 0 6 21L18 21A1.5 1.5 0 0 0 19.5 19.5L19.5 6L18 6L18 19.5L6 19.5L6 6ZM10.5 9.75L10.5 15.75A0.75 0.75 0 0 1 9 15.75L9 9.75A0.75 0.75 0 0 1 10.5 9.75ZM15 9.75L15 15.75A0.75 0.75 0 0 1 13.5 15.75L13.5 9.75A0.75 0.75 0 0 1 15 9.75Z");
+        trashBin.setStyle("-fx-fill: -fx-danger;");
 
         javafx.scene.Group trashGroup = new javafx.scene.Group(trashBin, trashLid);
         StackPane deleteIconPane = new StackPane(trashGroup);
@@ -8477,7 +8000,11 @@ public class MainController implements Initializable {
             if (e.getButton() != javafx.scene.input.MouseButton.PRIMARY) return;
             // Повторний клік по вже відкритому чату не перезавантажує його
             if (currentChatHead != null && chat.getChatId() != null && chat.getChatId().equals(currentChatHead.getChatId())
-                    && chatContainer != null && chatContainer.isVisible()) return;
+                    && chatContainer != null && chatContainer.isVisible()) {
+                chatOnScreen = true;
+                applyColumns();
+                return;
+            }
             openChat(chat, item);
         });
 
@@ -8495,9 +8022,7 @@ public class MainController implements Initializable {
         item.getStyleClass().add("chat-item");
 
         StackPane avatarContainer = new StackPane();
-        Circle avatar = new Circle(22, Color.valueOf("#f1f2f6"));
-        avatar.setStroke(Color.valueOf("#dfe6e9"));
-        avatar.setStrokeWidth(1);
+        Squircle avatar = new Squircle(22, Color.valueOf("#8E8E93"));
 
         if (user.getAvatarUrl() != null) {
             loadAvatarAsync(user.getAvatarUrl(), avatar, user.getFullName());
@@ -8620,44 +8145,6 @@ public class MainController implements Initializable {
 
     // анімка ведення тексту
 
-    private void setupInputAnimation() {
-        if (inputField == null || inputField.getParent() == null) return;
-
-        HBox capsule = (HBox) inputField.getParent();
-
-        ScaleTransition scaleUp = new ScaleTransition(edu.linkup.utils.Motion.T_MEDIUM, capsule);
-        scaleUp.setToX(1.02);
-        scaleUp.setToY(1.02);
-        scaleUp.setInterpolator(ELASTIC_POP);
-
-        ScaleTransition scaleDown = new ScaleTransition(edu.linkup.utils.Motion.T_BASE, capsule);
-        scaleDown.setToX(1.0);
-        scaleDown.setToY(1.0);
-        scaleDown.setInterpolator(SMOOTH_CURVE);
-
-        capsule.setOnMouseEntered(e -> {
-            scaleDown.stop();
-            edu.linkup.utils.Motion.playExclusive(scaleUp); // типу желейка :)
-        });
-
-        capsule.setOnMouseExited(e -> {
-            if (!inputField.isFocused()) {
-                scaleUp.stop();
-                edu.linkup.utils.Motion.playExclusive(scaleDown);
-            }
-        });
-
-        // 🔥 ФІКС: Прибрано додавання старого конфліктного класу "input-capsule-focused".
-        // Залишаємо виключно анімацію розміру.
-        inputField.focusedProperty().addListener((obs, oldVal, isFocused) -> {
-            if (isFocused) {
-                scaleUp.playFromStart();
-            } else {
-                scaleDown.play();
-            }
-        });
-    }
-
     // анімка входу
 
     /** Анімацію входу вже показано (наприклад, під час показу з кешу) — вдруге не граємо. */
@@ -8692,14 +8179,6 @@ public class MainController implements Initializable {
         scaleMain.setInterpolator(SMOOTH_CURVE);
 
         entryAnim.getChildren().addAll(fadeMain, scaleMain);
-
-        if (settingsButton != null) {
-            FadeTransition fadeSettings = new FadeTransition(edu.linkup.utils.Motion.T_SLOW, settingsButton);
-            fadeSettings.setFromValue(0);
-            fadeSettings.setToValue(1);
-            fadeSettings.setDelay(Duration.millis(80));
-            entryAnim.getChildren().add(fadeSettings);
-        }
 
         entryAnim.play();
         System.out.println("Entry animation started successfully");
@@ -8804,7 +8283,6 @@ public class MainController implements Initializable {
         javafx.stage.Stage stage = (javafx.stage.Stage) rootStack.getScene().getWindow();
         if (nativeMode) {
             // Рідна анімація Windows — як у будь-якого вікна
-            if (isSettingsOpen) toggleSettings();
             if (reactionPopup != null) reactionPopup.hide();
             edu.linkup.utils.NativeWindow.toggleMaximize(stage);
             return;
@@ -8840,7 +8318,6 @@ public class MainController implements Initializable {
     private void animateWindow(javafx.stage.Stage stage, javafx.geometry.Rectangle2D from,
                                javafx.geometry.Rectangle2D to, boolean maximize) {
         windowAnimating = true;
-        if (isSettingsOpen) toggleSettings();
         if (reactionPopup != null) reactionPopup.hide();
 
         javafx.geometry.Rectangle2D big = maximize ? to : from;
@@ -8882,7 +8359,6 @@ public class MainController implements Initializable {
                 setupRoundedCorners();
                 iconMaximize.setContent(maximize ? ICON_WIN_RESTORE : ICON_WIN_MAXIMIZE);
                 windowAnimating = false;
-                refreshPanelGlass();
             };
             if (maximize) {
                 finish.run();
@@ -9018,7 +8494,6 @@ public class MainController implements Initializable {
         iconMaximize.setContent(ICON_WIN_MAXIMIZE);
         xOffset = stage.getX() - event.getScreenX();
         yOffset = stage.getY() - event.getScreenY();
-        refreshPanelGlass();
     }
 
     /**
@@ -9060,40 +8535,6 @@ public class MainController implements Initializable {
         }
     }
 
-    /**
-     * Тінь великих скляних панелей (список чатів і чат) — окремим кешованим шаром під склом.
-     * Раніше тінь стояла на самій панелі, і JavaFX на кожну зміну всередині (прокрутка, анімація,
-     * нове повідомлення) перемальовував увесь вміст панелі в буфер і заново рахував тінь.
-     */
-    private void installIslandShadows() {
-        for (GlassPane g : new GlassPane[]{sidebarGlass, chatGlass}) {
-            if (g == null || !(g.getParent() instanceof StackPane island)) continue;
-            if (island.getChildren().stream().anyMatch(n -> n.getStyleClass().contains("island-shadow"))) continue;
-            Region shadow = new Region();
-            shadow.getStyleClass().add("island-shadow");
-            shadow.setMouseTransparent(true);
-            shadow.setCache(true);
-            shadow.setCacheHint(CacheHint.QUALITY);
-            island.getChildren().add(0, shadow);
-        }
-    }
-
-    /** Ширина списку чатів: на широкому вікні — трохи ширша, щоб довші імена й прев'ю влазили. */
-    private double sidebarWidth = 290;
-
-    private void applyAdaptiveSidebar(double windowWidth) {
-        if (sidebarGlass == null || !(sidebarGlass.getParent() instanceof Region island)) return;
-        double target = windowWidth >= 1800 ? 340 : windowWidth >= 1500 ? 320 : 290;
-        if (target == sidebarWidth) return;
-        sidebarWidth = target;
-        island.setMinWidth(target);
-        island.setPrefWidth(target);
-        island.setMaxWidth(target);
-        for (Node c : island.getChildrenUnmodifiable()) {
-            if (c instanceof VBox v) { v.setMinWidth(target); v.setPrefWidth(target); }
-        }
-        refreshPanelGlass();
-    }
 
     private void applyBubbleWidth(Node n, int depth) {
         if (depth > 4 || n == null) return;
@@ -9202,10 +8643,6 @@ public class MainController implements Initializable {
     }
 
     private void setupOverlayFix() {
-        if (settingsOverlay != null) {
-            settingsOverlay.setPickOnBounds(false);
-            settingsOverlay.visibleProperty().addListener((o, old, val) -> settingsOverlay.setPickOnBounds(val));
-        }
         if (newsOverlay != null) {
             newsOverlay.setPickOnBounds(false);
             newsOverlay.visibleProperty().addListener((o, old, val) -> newsOverlay.setPickOnBounds(val));
@@ -9279,12 +8716,11 @@ public class MainController implements Initializable {
 
     // статус
     private SVGPath findStatusIcon(VBox bubble) {
-        if (bubble == null || bubble.getChildren().isEmpty()) return null;
-        Node last = bubble.getChildren().get(bubble.getChildren().size() - 1);
-        if (last instanceof HBox meta) {
-            for (Node n : meta.getChildren()) {
-                if (n instanceof SVGPath p && "status-icon".equals(n.getId())) return p;
-            }
+        if (bubble == null) return null;
+        // Після рядка часу можуть стояти реакції та кнопки бота
+        for (Node child : bubble.getChildren()) {
+            if (!(child instanceof HBox meta)) continue;
+            for (Node n : meta.getChildren()) if (n instanceof SVGPath p && "status-icon".equals(n.getId())) return p;
         }
         return null;
     }
@@ -9346,7 +8782,7 @@ public class MainController implements Initializable {
         if (dot == null) return;
 
         if (isOnline) {
-            dot.setFill(Color.valueOf("#00ffaa"));
+            dot.setFill(Color.web("#34C759"));
             dot.setStroke(Color.WHITE);
         } else {
             dot.setFill(Color.TRANSPARENT);
@@ -9477,18 +8913,13 @@ public class MainController implements Initializable {
                 if (!path.equals(wallpaperImagePath) || wallpaperImage == null || wallpaperImage.isError()) {
                     wallpaperImagePath = path;
                     wallpaperImage = new javafx.scene.image.Image(file.toURI().toString(), true);
-                    // Картинка вантажиться у фоні: скло панелей треба перезняти, коли вона з'явиться
                     javafx.scene.image.Image img = wallpaperImage;
-                    img.progressProperty().addListener((o, a, b) -> {
-                        if (b.doubleValue() >= 1.0 && img == wallpaperImage) Platform.runLater(this::refreshPanelGlass);
-                    });
                     img.errorProperty().addListener((o, a, b) -> {
                         if (b && img == wallpaperImage) Platform.runLater(() -> {
                             System.err.println("[UI SYSTEM] Не вдалося завантажити шпалери: " + path);
                             wallpaperImage = null;
                             wallpaperImagePath = null;
                             edu.linkup.utils.WallpaperBuilder.applyAuroraBackground(bgImage);
-                            refreshPanelGlass();
                         });
                     });
                 }
@@ -9534,7 +8965,6 @@ public class MainController implements Initializable {
     public void refreshWallpaper() {
         Platform.runLater(() -> {
             applyWallpaper();
-            refreshPanelGlass();
         });
     }
 
@@ -9547,12 +8977,10 @@ public class MainController implements Initializable {
     public void refreshBackground() {
         Platform.runLater(() -> {
             applyWallpaper();
-            setupSmoothMenuButtons();
             if (rootStack != null) {
                 rootStack.applyCss();
                 rootStack.layout();
             }
-            refreshPanelGlass();
         });
     }
 
@@ -10632,12 +10060,12 @@ public class MainController implements Initializable {
 
                             // 🔥 ХАК СТИЛІВ: Заокруглюємо рамку та фон, щоб вони ідеально лягли у форму капсули
                             inputField.setStyle(
-                                    "-fx-border-color: #ff4757; " +
-                                            "-fx-background-color: rgba(255,71,87,0.04); " +
-                                            "-fx-prompt-text-fill: #ff7675; " +
+                                    "-fx-border-color: -fx-danger; " +
+                                            "-fx-background-color: -lu-danger-soft; " +
+                                            "-fx-prompt-text-fill: -fx-danger; " +
                                             "-fx-opacity: 1.0; " +
-                                            "-fx-border-radius: 20; " +
-                                            "-fx-background-radius: 20;"
+                                            "-fx-border-radius: 12; " +
+                                            "-fx-background-radius: 12;"
                             );
 
                             // Повністю ховаємо ліву кнопку скріпки (файли)
@@ -10715,11 +10143,11 @@ public class MainController implements Initializable {
         card.setMaxWidth(350);
         card.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         card.setAlignment(javafx.geometry.Pos.TOP_CENTER);
-        card.setStyle("-fx-background-color: -fx-bg-primary; -fx-background-radius: 16; -fx-padding: 25; " +
+        card.setStyle("-fx-background-color: -fx-bg-elevated; -fx-background-radius: 22; -fx-padding: 25; " +
                 "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 20, 0, 0, 5); " +
-                "-fx-border-color: rgba(128,128,128,0.2); -fx-border-radius: 16; -fx-border-width: 1;");
+                "-fx-border-color: -fx-divider-color; -fx-border-radius: 22; -fx-border-width: 1;");
 
-        javafx.scene.control.Label title = new javafx.scene.control.Label("🚨 " + tr("report.msg_title", "Скарга на повідомлення"));
+        javafx.scene.control.Label title = new javafx.scene.control.Label(tr("report.msg_title", "Скарга на повідомлення"));
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary;");
 
         javafx.scene.control.Label desc = new javafx.scene.control.Label(tr("report.msg_desc", "Оберіть причину скарги:"));
@@ -10737,10 +10165,10 @@ public class MainController implements Initializable {
             tb.setMaxWidth(Double.MAX_VALUE);
             tb.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
-            String normalStyle = "-fx-background-color: transparent; -fx-border-color: rgba(128,128,128,0.3); " +
-                    "-fx-border-radius: 8; -fx-text-fill: -fx-text-primary; -fx-padding: 10 15; -fx-cursor: hand;";
-            String selectedStyle = "-fx-background-color: rgba(255, 118, 117, 0.15); -fx-border-color: #ff7675; " +
-                    "-fx-border-radius: 8; -fx-text-fill: #ff7675; -fx-font-weight: bold; -fx-padding: 10 15; -fx-cursor: hand;";
+            String normalStyle = "-fx-background-color: -lu-field; -fx-background-radius: 12; -fx-border-color: transparent; " +
+                    "-fx-border-radius: 12; -fx-text-fill: -fx-text-primary; -fx-padding: 10 15; -fx-cursor: hand;";
+            String selectedStyle = "-fx-background-color: -lu-danger-soft; -fx-background-radius: 12; -fx-border-color: -fx-danger; " +
+                    "-fx-border-radius: 12; -fx-text-fill: -fx-danger; -fx-font-weight: bold; -fx-padding: 10 15; -fx-cursor: hand;";
 
             tb.setStyle(normalStyle);
 
@@ -10759,12 +10187,12 @@ public class MainController implements Initializable {
         actions.setPadding(new javafx.geometry.Insets(10, 0, 0, 0));
 
         javafx.scene.control.Button btnCancel = new javafx.scene.control.Button(tr("common.cancel", "Скасувати"));
-        btnCancel.setStyle("-fx-background-color: transparent; -fx-border-color: rgba(128,128,128,0.4); " +
-                "-fx-border-radius: 8; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 20; -fx-font-weight: bold;");
+        btnCancel.setStyle("-fx-background-color: -lu-field; " +
+                "-fx-background-radius: 12; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 20; -fx-font-weight: bold;");
 
         javafx.scene.control.Button btnSubmit = new javafx.scene.control.Button(tr("common.send", "Надіслати"));
-        btnSubmit.setStyle("-fx-background-color: #ff7675; -fx-text-fill: white; -fx-font-weight: bold; " +
-                "-fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 20;");
+        btnSubmit.setStyle("-fx-background-color: -fx-danger; -fx-text-fill: white; -fx-font-weight: bold; " +
+                "-fx-background-radius: 12; -fx-cursor: hand; -fx-padding: 8 20;");
 
         actions.getChildren().addAll(btnCancel, btnSubmit);
         card.getChildren().addAll(title, desc, optionsBox, actions);
@@ -10861,11 +10289,11 @@ public class MainController implements Initializable {
         VBox card = new VBox(15);
         card.setMaxWidth(350);
         card.setAlignment(Pos.TOP_CENTER);
-        card.setStyle("-fx-background-color: -fx-bg-primary; -fx-background-radius: 16; -fx-padding: 25; " +
+        card.setStyle("-fx-background-color: -fx-bg-elevated; -fx-background-radius: 22; -fx-padding: 25; " +
                 "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 20, 0, 0, 5); " +
-                "-fx-border-color: rgba(128,128,128,0.2); -fx-border-radius: 16; -fx-border-width: 1;");
+                "-fx-border-color: -fx-divider-color; -fx-border-radius: 22; -fx-border-width: 1;");
 
-        Label title = new Label("🚨 " + tr("report.user_title", "Скарга на профіль користувача"));
+        Label title = new Label(tr("report.user_title", "Скарга на профіль користувача"));
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary;");
 
         Label desc = new Label(edu.linkup.utils.I18n.f("report.user_desc", "Оберіть причину скарги на акаунт {0}:", user.getFirstName()));
@@ -10884,10 +10312,10 @@ public class MainController implements Initializable {
             tb.setMaxWidth(Double.MAX_VALUE);
             tb.setAlignment(Pos.CENTER_LEFT);
 
-            String normalStyle = "-fx-background-color: transparent; -fx-border-color: rgba(128,128,128,0.3); " +
-                    "-fx-border-radius: 8; -fx-text-fill: -fx-text-primary; -fx-padding: 10 15; -fx-cursor: hand;";
-            String selectedStyle = "-fx-background-color: rgba(255, 118, 117, 0.15); -fx-border-color: #ff7675; " +
-                    "-fx-border-radius: 8; -fx-text-fill: #ff7675; -fx-font-weight: bold; -fx-padding: 10 15; -fx-cursor: hand;";
+            String normalStyle = "-fx-background-color: -lu-field; -fx-background-radius: 12; -fx-border-color: transparent; " +
+                    "-fx-border-radius: 12; -fx-text-fill: -fx-text-primary; -fx-padding: 10 15; -fx-cursor: hand;";
+            String selectedStyle = "-fx-background-color: -lu-danger-soft; -fx-background-radius: 12; -fx-border-color: -fx-danger; " +
+                    "-fx-border-radius: 12; -fx-text-fill: -fx-danger; -fx-font-weight: bold; -fx-padding: 10 15; -fx-cursor: hand;";
 
             tb.setStyle(normalStyle);
             tb.selectedProperty().addListener((obs, oldV, newV) -> tb.setStyle(newV ? selectedStyle : normalStyle));
@@ -10900,10 +10328,10 @@ public class MainController implements Initializable {
         actions.setPadding(new Insets(10, 0, 0, 0));
 
         Button btnCancel = new Button(tr("common.cancel", "Скасувати"));
-        btnCancel.setStyle("-fx-background-color: transparent; -fx-border-color: rgba(128,128,128,0.4); -fx-border-radius: 8; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 20; -fx-font-weight: bold;");
+        btnCancel.setStyle("-fx-background-color: -lu-field; -fx-background-radius: 12; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 20; -fx-font-weight: bold;");
 
         Button btnSubmit = new Button(tr("common.send", "Надіслати"));
-        btnSubmit.setStyle("-fx-background-color: #ff7675; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 20;");
+        btnSubmit.setStyle("-fx-background-color: -fx-danger; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 12; -fx-cursor: hand; -fx-padding: 8 20;");
 
         actions.getChildren().addAll(btnCancel, btnSubmit);
         card.getChildren().addAll(title, desc, optionsBox, actions);
@@ -10948,10 +10376,10 @@ public class MainController implements Initializable {
         VBox card = new VBox(15);
         card.setMaxWidth(340);
         card.setAlignment(Pos.CENTER);
-        card.setStyle("-fx-background-color: -fx-bg-primary; -fx-background-radius: 16; -fx-padding: 25; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 20, 0, 0, 8); -fx-border-color: rgba(255, 71, 87, 0.2); -fx-border-radius: 16; -fx-border-width: 1.5;");
+        card.setStyle("-fx-background-color: -fx-bg-elevated; -fx-background-radius: 22; -fx-padding: 25; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 20, 0, 0, 8); -fx-border-color: rgba(255, 71, 87, 0.2); -fx-border-radius: 16; -fx-border-width: 1.5;");
 
         Label title = new Label("🚫 " + tr("block.title", "Блокування користувача"));
-        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #ff4757;");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -fx-danger;");
 
         Label desc = new Label(edu.linkup.utils.I18n.f("block.desc", "Заблокувати {0}? Ви не отримуватимете від нього повідомлень.", user.getFirstName()));
         desc.setWrapText(true);
@@ -10962,10 +10390,10 @@ public class MainController implements Initializable {
         actions.setPadding(new Insets(10, 0, 0, 0));
 
         Button btnCancel = new Button(tr("common.cancel", "Скасувати"));
-        btnCancel.setStyle("-fx-background-color: transparent; -fx-border-color: rgba(128,128,128,0.4); -fx-border-radius: 8; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 18; -fx-font-weight: bold;");
+        btnCancel.setStyle("-fx-background-color: -lu-field; -fx-background-radius: 12; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 18; -fx-font-weight: bold;");
 
         Button btnConfirm = new Button(tr("block.confirm", "Заблокувати"));
-        btnConfirm.setStyle("-fx-background-color: #ff4757; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 18;");
+        btnConfirm.setStyle("-fx-background-color: -fx-danger; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-cursor: hand; -fx-padding: 8 18;");
 
         actions.getChildren().addAll(btnCancel, btnConfirm);
         card.getChildren().addAll(title, desc, actions);
@@ -11224,9 +10652,9 @@ public class MainController implements Initializable {
                 new KeyFrame(edu.linkup.utils.Motion.ui(240),
                         new KeyValue(chatHeaderInfoIsland.opacityProperty(), 1.0, liveCurve),
 
-                        new KeyValue(chatSearchIsland.minWidthProperty(), 48.0, liveCurve),
-                        new KeyValue(chatSearchIsland.prefWidthProperty(), 48.0, liveCurve),
-                        new KeyValue(chatSearchIsland.maxWidthProperty(), 48.0, liveCurve),
+                        new KeyValue(chatSearchIsland.minWidthProperty(), 40.0, liveCurve),
+                        new KeyValue(chatSearchIsland.prefWidthProperty(), 40.0, liveCurve),
+                        new KeyValue(chatSearchIsland.maxWidthProperty(), 40.0, liveCurve),
 
                         new KeyValue(chatSearchField.opacityProperty(), 0.0, liveCurve),
                         new KeyValue(chatSearchField.translateXProperty(), 20.0, liveCurve)
@@ -11518,7 +10946,7 @@ public class MainController implements Initializable {
 
         boolean isDark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
         // У темній темі колір трохи світліший за фон, у світлій - світло-сірий
-        String skeletonColor = isDark ? "#2d3436" : "#dfe6e9";
+        String skeletonColor = isDark ? "#25252E" : "#E9E9EB";
 
         Region bubble = edu.linkup.utils.Skeleton.bar(width, height, 18);
 
@@ -11536,37 +10964,22 @@ public class MainController implements Initializable {
         return row;
     }
 
-    /** Перезйомка скла вже запланована — повторні виклики в тому ж кадрі об'єднуються в одну. */
-    private volatile boolean glassRefreshPending = false;
-
-    private void refreshPanelGlass() {
-        if (glassRefreshPending) return;
-        glassRefreshPending = true;
-        Platform.runLater(() -> {
-            glassRefreshPending = false;
-            if (bgImage == null || rootStack == null || rootStack.getScene() == null) return;
-            rootStack.applyCss();
-            rootStack.layout();
-            if (sidebarGlass != null) sidebarGlass.capture(bgImage);
-            if (chatGlass != null)    chatGlass.capture(bgImage);
-        });
-    }
     // ==========================================
     // ⋮ МЕНЮ ЧАТУ: вибір повідомлень, сповіщення, поділитися, очистити, видалити
     // ==========================================
 
-    private static final String IC_SELECT = "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z";
-    private static final String IC_BELL = "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z";
-    private static final String IC_BELL_OFF = "M20 18.69L7.84 6.14 5.27 3.49 4 4.76l2.8 2.8v.01c-.52.99-.8 2.16-.8 3.42v5l-2 2v1h13.73l2 2L21 19.72l-1-1.03zM12 22c1.11 0 2-.89 2-2h-4c0 1.11.89 2 2 2zm6-7.32V11c0-3.08-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68c-.15.03-.29.08-.42.12-.1.03-.2.07-.3.11h-.01c-.01 0-.01 0-.02.01-.23.09-.46.2-.68.31 0 0-.01 0-.01.01L18 14.68z";
-    private static final String IC_SHARE = "M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z";
-    private static final String IC_CLEAR = "M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z";
-    private static final String IC_TRASH = "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z";
-    private static final String IC_LEAVE = "M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z";
-    private static final String IC_COPY = "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z";
-    private static final String IC_CLOSE = "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
-    private static final String IC_BACK = "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z";
-    private static final String IC_CLOCK = "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z";
-    private static final String IC_INFINITY = "M18.6 6.62c-1.44 0-2.8.56-3.77 1.53L12 10.66 10.48 12h.01L7.8 14.39c-.64.64-1.49.99-2.4.99-1.87 0-3.39-1.51-3.39-3.38S3.53 8.62 5.4 8.62c.91 0 1.76.35 2.44 1.03l1.13 1 1.51-1.34L9.22 8.2C8.2 7.18 6.84 6.62 5.4 6.62 2.42 6.62 0 9.04 0 12s2.42 5.38 5.4 5.38c1.44 0 2.8-.56 3.77-1.53l2.83-2.5.01.01L13.52 12h-.01l2.69-2.39c.64-.64 1.49-.99 2.4-.99 1.87 0 3.39 1.51 3.39 3.38s-1.52 3.38-3.39 3.38c-.9 0-1.76-.35-2.44-1.03l-1.14-1.01-1.51 1.34 1.27 1.12c1.02 1.01 2.37 1.57 3.82 1.57 2.98 0 5.4-2.41 5.4-5.38s-2.42-5.37-5.4-5.37z";
+    private static final String IC_SELECT = "M16.28 9.22A0.75 0.75 0 0 1 16.28 10.28L11.03 15.53A0.75 0.75 0 0 1 9.97 15.53L7.72 13.28A0.75 0.75 0 0 1 8.78 12.22L10.5 13.94L15.22 9.22A0.75 0.75 0 0 1 16.28 9.22ZM21 4.5L21 19.5A1.5 1.5 0 0 1 19.5 21L4.5 21A1.5 1.5 0 0 1 3 19.5L3 4.5A1.5 1.5 0 0 1 4.5 3L19.5 3A1.5 1.5 0 0 1 21 4.5ZM19.5 19.5L19.5 4.5L4.5 4.5L4.5 19.5L19.5 19.5Z";
+    private static final String IC_BELL = "M20.79 16.49C20.27 15.6 19.5 13.06 19.5 9.75A7.5 7.5 0 1 0 4.5 9.75C4.5 13.06 3.73 15.6 3.21 16.49A1.5 1.5 0 0 0 4.5 18.75L8.33 18.75A3.75 3.75 0 0 0 15.67 18.75L19.5 18.75A1.5 1.5 0 0 0 20.79 16.49ZM12 20.25A2.25 2.25 0 0 1 9.88 18.75L14.12 18.75A2.25 2.25 0 0 1 12 20.25ZM4.5 17.25C5.22 16.01 6 13.13 6 9.75A6 6 0 1 1 18 9.75C18 13.13 18.78 16.01 19.5 17.25Z";
+    private static final String IC_BELL_OFF = "M5.05 3.25A0.75 0.75 0 1 0 3.94 4.25L5.51 5.98A7.46 7.46 0 0 0 4.5 9.75C4.5 13.06 3.73 15.6 3.21 16.49A1.5 1.5 0 0 0 4.5 18.75L8.32 18.75A3.75 3.75 0 0 0 15.67 18.75L17.12 18.75L18.95 20.75A0.75 0.75 0 1 0 20.05 19.75ZM12 20.25A2.25 2.25 0 0 1 9.88 18.75L14.12 18.75A2.25 2.25 0 0 1 12 20.25ZM4.5 17.25C5.22 16.01 6 13.13 6 9.75A5.97 5.97 0 0 1 6.59 7.16L15.76 17.25ZM20.06 16.81A0.76 0.76 0 0 1 19.79 16.86A0.75 0.75 0 0 1 19.09 16.38C18.41 14.64 18 12.16 18 9.75A6 6 0 0 0 9.04 4.53A0.75 0.75 0 0 1 8.3 3.23A7.5 7.5 0 0 1 19.5 9.75C19.5 13.06 20.25 15.24 20.49 15.83A0.75 0.75 0 0 1 20.06 16.8Z";
+    private static final String IC_SHARE = "M16.5 15A3.74 3.74 0 0 0 13.82 16.13L9.5 13.36A3.73 3.73 0 0 0 9.5 10.64L13.82 7.87A3.75 3.75 0 1 0 13 6.61L8.68 9.38A3.75 3.75 0 1 0 8.68 14.62L13 17.39A3.75 3.75 0 1 0 16.5 15ZM16.5 3A2.25 2.25 0 1 1 14.25 5.25A2.25 2.25 0 0 1 16.5 3ZM6 14.25A2.25 2.25 0 1 1 8.25 12A2.25 2.25 0 0 1 6 14.25ZM16.5 21A2.25 2.25 0 1 1 18.75 18.75A2.25 2.25 0 0 1 16.5 21Z";
+    private static final String IC_CLEAR = "M21.09 7.54L17.21 3.66A2.25 2.25 0 0 0 14.03 3.66L2.91 14.78A2.25 2.25 0 0 0 2.91 17.96L5.72 20.78A0.75 0.75 0 0 0 6.26 21L20.25 21A0.75 0.75 0 0 0 20.25 19.5L12.31 19.5L21.09 10.72A2.25 2.25 0 0 0 21.09 7.54ZM10.19 19.5L6.57 19.5L3.97 16.9A0.75 0.75 0 0 1 3.97 15.84L9 10.81L13.94 15.75ZM20.03 9.66L15 14.69L10.06 9.75L15.09 4.72A0.75 0.75 0 0 1 16.16 4.72L20.03 8.6A0.75 0.75 0 0 1 20.03 9.66Z";
+    private static final String IC_TRASH = "M20.25 4.5L16.5 4.5L16.5 3.75A2.25 2.25 0 0 0 14.25 1.5L9.75 1.5A2.25 2.25 0 0 0 7.5 3.75L7.5 4.5L3.75 4.5A0.75 0.75 0 0 0 3.75 6L4.5 6L4.5 19.5A1.5 1.5 0 0 0 6 21L18 21A1.5 1.5 0 0 0 19.5 19.5L19.5 6L20.25 6A0.75 0.75 0 0 0 20.25 4.5ZM9 3.75A0.75 0.75 0 0 1 9.75 3L14.25 3A0.75 0.75 0 0 1 15 3.75L15 4.5L9 4.5ZM18 19.5L6 19.5L6 6L18 6ZM10.5 9.75L10.5 15.75A0.75 0.75 0 0 1 9 15.75L9 9.75A0.75 0.75 0 0 1 10.5 9.75ZM15 9.75L15 15.75A0.75 0.75 0 0 1 13.5 15.75L13.5 9.75A0.75 0.75 0 0 1 15 9.75Z";
+    private static final String IC_LEAVE = "M11.25 20.25A0.75 0.75 0 0 1 10.5 21L4.5 21A0.75 0.75 0 0 1 3.75 20.25L3.75 3.75A0.75 0.75 0 0 1 4.5 3L10.5 3A0.75 0.75 0 0 1 10.5 4.5L5.25 4.5L5.25 19.5L10.5 19.5A0.75 0.75 0 0 1 11.25 20.25ZM21.53 11.47L17.78 7.72A0.75 0.75 0 0 0 16.72 8.78L19.19 11.25L10.5 11.25A0.75 0.75 0 0 0 10.5 12.75L19.19 12.75L16.72 15.22A0.75 0.75 0 0 0 17.78 16.28L21.53 12.53A0.75 0.75 0 0 0 21.53 11.47Z";
+    private static final String IC_COPY = "M20.25 3L8.25 3A0.75 0.75 0 0 0 7.5 3.75L7.5 7.5L3.75 7.5A0.75 0.75 0 0 0 3 8.25L3 20.25A0.75 0.75 0 0 0 3.75 21L15.75 21A0.75 0.75 0 0 0 16.5 20.25L16.5 16.5L20.25 16.5A0.75 0.75 0 0 0 21 15.75L21 3.75A0.75 0.75 0 0 0 20.25 3ZM15 19.5L4.5 19.5L4.5 9L15 9ZM19.5 15L16.5 15L16.5 8.25A0.75 0.75 0 0 0 15.75 7.5L9 7.5L9 4.5L19.5 4.5Z";
+    private static final String IC_CLOSE = "M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z";
+    private static final String IC_BACK = "M21 12A0.75 0.75 0 0 1 20.25 12.75L5.56 12.75L11.03 18.22A0.75 0.75 0 0 1 9.97 19.28L3.22 12.53A0.75 0.75 0 0 1 3.22 11.47L9.97 4.72A0.75 0.75 0 0 1 11.03 5.78L5.56 11.25L20.25 11.25A0.75 0.75 0 0 1 21 12Z";
+    private static final String IC_CLOCK = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM18 12A0.75 0.75 0 0 1 17.25 12.75L12 12.75A0.75 0.75 0 0 1 11.25 12L11.25 6.75A0.75 0.75 0 0 1 12.75 6.75L12.75 11.25L17.25 11.25A0.75 0.75 0 0 1 18 12Z";
+    private static final String IC_INFINITY = "M23.25 12A5.25 5.25 0 0 1 14.29 15.71L14.26 15.68L8.64 9.33A3.75 3.75 0 1 0 8.64 14.67L9.44 13.77A0.75 0.75 0 1 1 10.56 14.76L9.75 15.68L9.71 15.71A5.25 5.25 0 1 1 9.71 8.29L9.75 8.32L15.37 14.67A3.75 3.75 0 1 0 15.37 9.33L14.57 10.23A0.75 0.75 0 1 1 13.44 9.24L14.26 8.32L14.29 8.29A5.25 5.25 0 0 1 23.25 12Z";
 
     /** Чати з вимкненими сповіщеннями (оновлюється разом зі списком чатів). */
     private final java.util.Set<String> mutedChatIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -11591,6 +11004,7 @@ public class MainController implements Initializable {
     private void rememberSidebarChats(List<edu.linkup.model.ChatHead> chats, boolean fresh) {
         if (chats == null) return;
         lastSidebarChats = new ArrayList<>(chats);
+        Platform.runLater(() -> { if (rail != null) rail.countUnread(chats); });
         mutedChatIds.clear();
         mutedUntilById.clear();
         for (edu.linkup.model.ChatHead c : chats) {
@@ -11820,7 +11234,6 @@ public class MainController implements Initializable {
     /** Меню «виростає» з острівця з трьома крапками (як меню «+»). */
     private void openChatMenu() {
         if (currentChatHead == null || chatOptionsIsland == null || rootStack == null) return;
-        if (isSettingsOpen) toggleSettings();
         if (isNewsOpen) toggleNewsPanel();
         if (isPeekOpen) closeProfilePeek();
         if (isCreateOpen) closeCreateMenu();
@@ -11840,7 +11253,6 @@ public class MainController implements Initializable {
 
         GlassPane glass = new GlassPane();
         glass.setCornerRadius(20);
-        glass.setBlurRadius(30);
         StackPane morph = new StackPane(glass, host);
         morph.setAlignment(Pos.TOP_CENTER);
         chatMenuCard = new StackPane(morph);
@@ -11865,7 +11277,6 @@ public class MainController implements Initializable {
         StackPane.setMargin(chatMenuCard, new Insets(top, 0, 0, left));
         chatMenuOverlay.applyCss();
         chatMenuOverlay.layout();
-        glass.capture(rootStack, chatMenuCard);
         chatMenuOverlay.requestFocus();
 
         double fullW = morph.getLayoutBounds().getWidth(), fullH = morph.getLayoutBounds().getHeight();
@@ -11998,7 +11409,6 @@ public class MainController implements Initializable {
 
         GlassPane glass = new GlassPane();
         glass.setCornerRadius(24);
-        glass.setBlurRadius(32);
         body.setPadding(new Insets(24, 24, 20, 24));
         StackPane card = new StackPane(glass, body);
         card.getStyleClass().addAll("settings-panel", "lu-dialog-card");
@@ -12027,7 +11437,6 @@ public class MainController implements Initializable {
         if (idx >= 0) rootStack.getChildren().add(idx, overlay); else rootStack.getChildren().add(overlay);
         overlay.applyCss();
         overlay.layout();
-        glass.capture(rootStack, card);
 
         overlay.setOpacity(0);
         card.setScaleX(0.88);
@@ -12193,7 +11602,6 @@ public class MainController implements Initializable {
         body.setPadding(new Insets(22, 20, 18, 20));
         GlassPane glass = new GlassPane();
         glass.setCornerRadius(24);
-        glass.setBlurRadius(32);
         StackPane card = new StackPane(glass, body);
         card.getStyleClass().addAll("settings-panel", "lu-dialog-card");
         card.setMaxSize(380, Region.USE_PREF_SIZE);
@@ -12222,7 +11630,7 @@ public class MainController implements Initializable {
                 if ("private".equals(c.getType()) && what.getPartnerId() != null && what.getPartnerId().equals(c.getPartnerId())) continue;
                 String name = c.getName() != null ? c.getName() : "";
                 if (!q.isEmpty() && !name.toLowerCase().contains(q)) continue;
-                Circle av = new Circle(18);
+                Squircle av = new Squircle(18);
                 applyChatAvatar(av, c);
                 Label n = new Label(name);
                 n.getStyleClass().add("create-item-title");
@@ -12256,7 +11664,6 @@ public class MainController implements Initializable {
         if (idx >= 0) rootStack.getChildren().add(idx, overlay); else rootStack.getChildren().add(overlay);
         overlay.applyCss();
         overlay.layout();
-        glass.capture(rootStack, card);
         overlay.setOpacity(0);
         card.setScaleX(0.9);
         card.setScaleY(0.9);
@@ -12278,7 +11685,7 @@ public class MainController implements Initializable {
         String email = p.length > 2 ? dec(p[2]) : "";
         String avatar = p.length > 3 ? dec(p[3]) : "";
 
-        Circle av = new Circle(22);
+        Squircle av = new Squircle(22);
         if (!avatar.isBlank()) loadAvatarAsync(avatar, av, name);
         else av.setFill(initialsPattern(userId, name.isBlank() ? "?" : name));
         Label n = new Label(name.isBlank() ? tr("common.user", "Користувач") : name);
@@ -12371,7 +11778,7 @@ public class MainController implements Initializable {
     };
 
     private StackPane selectionCheck() {
-        SVGPath tick = GlassModal.icon("M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z", "sel-check-tick", 0.62);
+        SVGPath tick = GlassModal.icon("M21.53 7.28L9.53 19.28A0.75 0.75 0 0 1 8.47 19.28L3.22 14.03A0.75 0.75 0 0 1 4.28 12.97L9 17.69L20.47 6.22A0.75 0.75 0 0 1 21.53 7.28Z", "sel-check-tick", 0.62);
         StackPane c = new StackPane(tick);
         c.setId("sel-check");
         c.getStyleClass().add("sel-check");
@@ -12557,6 +11964,70 @@ public class MainController implements Initializable {
 
     // ───────────────────────── шапка сайдбару ─────────────────────────
 
+    private void setupRail() {
+        rail = new edu.linkup.controller.chat.SideRail(railTabs, filterChips, lblSideTitle, chatListPage, settingsPage,
+                new edu.linkup.controller.chat.SideRail.Host() {
+                    @Override public void rebuildList() { rebuildSidebar(); }
+                    @Override public void beforeTabChange() {
+                        if (searchExpanded) exitSearch();
+                        if (isNewsOpen) toggleNewsPanel();
+                        if (isCreateOpen) closeCreateMenu();
+                        if (isPeekOpen && !peekDocked) closeProfilePeek();
+                        // У широкому вікні чат лишається поруч зі списком — тож і після звуження видно його
+                        if (rootStack.getWidth() < edu.linkup.utils.Design.ONE_COLUMN) chatOnScreen = false;
+                        applyColumns();
+                    }
+                });
+        if (settingsMeCard != null) settingsMeCard.setOnMouseClicked(e -> toggleSelfPeek());
+        chatListContainer.getChildren().addListener((javafx.collections.ListChangeListener<Node>) c ->
+                edu.linkup.controller.chat.SideRail.decorateRows(chatListContainer.getChildren()));
+        chatContainer.visibleProperty().addListener((o, a, b) -> { chatOnScreen = b; applyColumns(); });
+        Platform.runLater(this::applyColumns);
+    }
+
+    /** Показати список наново з уже відомих даних (зміна вкладки або фільтра). */
+    private void rebuildSidebar() {
+        List<Node> nodes = buildSidebarNodesList(lastSidebarChats, otherUsersCache);
+        for (Node n : nodes) {
+            n.setOpacity(1);
+            n.setTranslateY(0);
+            if (n.getUserData() instanceof edu.linkup.model.ChatHead c && currentChatHead != null
+                    && c.getChatId() != null && c.getChatId().equals(currentChatHead.getChatId())
+                    && !n.getStyleClass().contains("active-chat-item")) n.getStyleClass().add("active-chat-item");
+        }
+        chatListContainer.getChildren().setAll(nodes);
+        ensureSidebarBots();
+    }
+
+    /** Вузьке вікно: зараз на екрані чат, а не список. */
+    private boolean chatOnScreen;
+
+    /** Розкладка за шириною вікна: одна колонка, дві або три (з профілем праворуч). */
+    private void applyColumns() {
+        double w = rootStack != null ? rootStack.getWidth() : 0;
+        if (w <= 0 || sidebarColumn == null || rightPaneArea == null) return;
+        boolean one = w < edu.linkup.utils.Design.ONE_COLUMN;
+        boolean list = !one || !chatOnScreen;
+        sidebarColumn.setVisible(list);
+        sidebarColumn.setManaged(list);
+        rightPaneArea.setVisible(!one || chatOnScreen);
+        rightPaneArea.setManaged(!one || chatOnScreen);
+        double side = w >= 1500 ? edu.linkup.utils.Design.SIDEBAR_W_WIDE : edu.linkup.utils.Design.SIDEBAR_W;
+        sidebarColumn.setMinWidth(side);
+        sidebarColumn.setPrefWidth(side);
+        sidebarColumn.setMaxWidth(one ? Double.MAX_VALUE : side);
+        HBox.setHgrow(sidebarColumn, one ? Priority.ALWAYS : Priority.NEVER);
+        btnChatBack.setVisible(one);
+        btnChatBack.setManaged(one);
+        if (isPeekOpen && peekDocked != (w >= edu.linkup.utils.Design.THREE_COLUMNS)) placePeekPanel();
+    }
+
+    @FXML
+    protected void onChatBack() {
+        chatOnScreen = false;
+        applyColumns();
+    }
+
     private void setupSidebarHeader() {
         if (meCard != null) {
             meCard.setOnMouseClicked(e -> {
@@ -12649,19 +12120,12 @@ public class MainController implements Initializable {
     /** Картка «як мене бачать інші» виростає з власної картки в сайдбарі. */
     private void openSelfPeek() {
         if (profilePeekOverlay == null || profilePeekPane == null || profilePeekBox == null || currentUser == null || meCard == null) return;
-        if (isSettingsOpen) toggleSettings();
         if (isNewsOpen) toggleNewsPanel();
         if (isCreateOpen) closeCreateMenu();
         if (isChatMenuOpen) closeChatMenu();
-        if (peekAnim != null) peekAnim.stop();
-        removePeekGhost();
-        isPeekOpen = true;
-        peekSrcIsland = meCard;
-        peekSrcAvatar = myAvatar;
-
-        peekMorphing = true;
+        peekSelf = true;
         buildSelfPeek(currentUser);
-        morphPeekOpen();
+        showPeekPanel();
 
         // Свіжа версія профілю з сервера (раптом змінили на іншому пристрої)
         final long session = ++peekSession;
@@ -12684,7 +12148,7 @@ public class MainController implements Initializable {
         Label hint = new Label(tr("self_peek.hint", "Так ваш профіль бачать інші"));
         hint.getStyleClass().add("self-peek-hint");
         SVGPath eye = new SVGPath();
-        eye.setContent("M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z");
+        eye.setContent("M23.19 11.7C23.15 11.62 22.36 9.86 20.59 8.1C18.24 5.74 15.27 4.5 12 4.5S5.76 5.74 3.41 8.1C1.64 9.86 0.84 11.62 0.81 11.7A0.75 0.75 0 0 0 0.81 12.31C0.85 12.38 1.64 14.14 3.41 15.91C5.76 18.26 8.73 19.5 12 19.5S18.24 18.26 20.59 15.91C22.36 14.14 23.15 12.38 23.19 12.31A0.75 0.75 0 0 0 23.19 11.7ZM12 18C9.11 18 6.59 16.95 4.51 14.88A12.51 12.51 0 0 1 2.34 12A12.5 12.5 0 0 1 4.51 9.12C6.59 7.05 9.11 6 12 6S17.41 7.05 19.49 9.12A12.51 12.51 0 0 1 21.66 12C20.98 13.26 18.04 18 12 18ZM12 7.5A4.5 4.5 0 1 0 16.5 12A4.5 4.5 0 0 0 12 7.5ZM12 15A3 3 0 1 1 15 12A3 3 0 0 1 12 15Z");
         eye.getStyleClass().add("self-peek-hint-icon");
         eye.setScaleX(0.6);
         eye.setScaleY(0.6);
@@ -12704,12 +12168,12 @@ public class MainController implements Initializable {
         HBox actions = new HBox(8);
         actions.setPadding(new Insets(6, 14, 14, 14));
         actions.getChildren().add(peekAction(
-                "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+                "M21.31 6.88L17.12 2.69A1.5 1.5 0 0 0 15 2.69L3.44 14.25A1.49 1.49 0 0 0 3 15.31L3 19.5A1.5 1.5 0 0 0 4.5 21L8.69 21A1.49 1.49 0 0 0 9.75 20.56L21.31 9A1.5 1.5 0 0 0 21.31 6.88ZM8.69 19.5L4.5 19.5L4.5 15.31L12.75 7.06L16.94 11.25ZM18 10.19L13.81 6L16.06 3.75L20.25 7.94Z",
                 tr("menu.edit_profile", "Редагувати профіль"), "self-peek-edit",
                 () -> { closeProfilePeek(); PauseTransition w = new PauseTransition(Duration.millis(320)); w.setOnFinished(e -> openEditProfile()); w.play(); }));
         if (me.getLinkTag() != null && !me.getLinkTag().isBlank()) {
             actions.getChildren().add(peekAction(
-                    "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+                    "M20.25 3L8.25 3A0.75 0.75 0 0 0 7.5 3.75L7.5 7.5L3.75 7.5A0.75 0.75 0 0 0 3 8.25L3 20.25A0.75 0.75 0 0 0 3.75 21L15.75 21A0.75 0.75 0 0 0 16.5 20.25L16.5 16.5L20.25 16.5A0.75 0.75 0 0 0 21 15.75L21 3.75A0.75 0.75 0 0 0 20.25 3ZM15 19.5L4.5 19.5L4.5 9L15 9ZM19.5 15L16.5 15L16.5 8.25A0.75 0.75 0 0 0 15.75 7.5L9 7.5L9 4.5L19.5 4.5Z",
                     tr("self_peek.copy_tag", "Копіювати тег"), "peek-action-warn",
                     () -> {
                         javafx.scene.input.ClipboardContent cc = new javafx.scene.input.ClipboardContent();
@@ -12728,7 +12192,7 @@ public class MainController implements Initializable {
     /** «Нічого не знайдено» — з іконкою і підказкою. */
     private Node buildSearchEmpty(String query) {
         SVGPath icon = new SVGPath();
-        icon.setContent("M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z");
+        icon.setContent("M21.53 20.47L16.84 15.78A8.26 8.26 0 1 0 15.78 16.84L20.47 21.53A0.75 0.75 0 0 0 21.53 20.47ZM3.75 10.5A6.75 6.75 0 1 1 10.5 17.25A6.76 6.76 0 0 1 3.75 10.5Z");
         icon.getStyleClass().add("search-empty-icon");
         icon.setScaleX(1.2);
         icon.setScaleY(1.2);
@@ -12794,7 +12258,6 @@ public class MainController implements Initializable {
             @Override public Node glass(double radius) {
                 GlassPane g = new GlassPane();
                 g.setCornerRadius(radius);
-                g.setBlurRadius(32);
                 return g;
             }
         });
@@ -12911,12 +12374,12 @@ public class MainController implements Initializable {
 
     // ═════════════════════════ нагадування · відкладене надсилання · «Мої нотатки» ═════════════════════════
 
-    private static final String IC_ALARM = "M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z";
-    private static final String IC_BOOKMARK = "M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z";
-    private static final String IC_SUN = "M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z";
-    private static final String IC_MOON = "M9.37 5.51c-.18.64-.27 1.31-.27 1.99 0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27C17.45 17.19 14.93 19 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49zM12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z";
-    private static final String IC_CALENDAR = "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7z";
-    private static final String IC_SEND_LATER = "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z";
+    private static final String IC_ALARM = "M21 6.67A0.75 0.75 0 0 1 19.99 6.34A8.82 8.82 0 0 0 16.85 2.88A0.75 0.75 0 1 1 17.65 1.62A10.45 10.45 0 0 1 21.32 5.65A0.75 0.75 0 0 1 21 6.67ZM3.35 6.75A0.75 0.75 0 0 0 4.01 6.35A8.82 8.82 0 0 1 7.15 2.88A0.75 0.75 0 1 0 6.35 1.62A10.45 10.45 0 0 0 2.68 5.65A0.75 0.75 0 0 0 3.35 6.75ZM20.79 16.49A1.5 1.5 0 0 1 19.5 18.75L15.67 18.75A3.75 3.75 0 0 1 8.32 18.75L4.5 18.75A1.5 1.5 0 0 1 3.21 16.49C4.05 15.04 4.5 12.96 4.5 10.5A7.5 7.5 0 0 1 19.5 10.5C19.5 12.96 19.95 15.04 20.79 16.49ZM14.12 18.75L9.88 18.75A2.25 2.25 0 0 0 14.12 18.75ZM19.5 17.25C18.5 15.54 18 13.27 18 10.5A6 6 0 0 0 6 10.5C6 13.27 5.5 15.54 4.5 17.25Z";
+    private static final String IC_BOOKMARK = "M17.25 3L6.75 3A1.5 1.5 0 0 0 5.25 4.5L5.25 21A0.75 0.75 0 0 0 6.4 21.64L12 18.13L17.6 21.64A0.75 0.75 0 0 0 18.75 21L18.75 4.5A1.5 1.5 0 0 0 17.25 3Z";
+    private static final String IC_SUN = "M11.25 3.75L11.25 1.5A0.75 0.75 0 0 1 12.75 1.5L12.75 3.75A0.75 0.75 0 0 1 11.25 3.75ZM18 12A6 6 0 1 1 12 6A6.01 6.01 0 0 1 18 12ZM16.5 12A4.5 4.5 0 1 0 12 16.5A4.5 4.5 0 0 0 16.5 12ZM5.47 6.53A0.75 0.75 0 0 0 6.53 5.47L5.03 3.97A0.75 0.75 0 0 0 3.97 5.03ZM5.47 17.47L3.97 18.97A0.75 0.75 0 0 0 5.03 20.03L6.53 18.53A0.75 0.75 0 0 0 5.47 17.47ZM18 6.75A0.75 0.75 0 0 0 18.53 6.53L20.03 5.03A0.75 0.75 0 0 0 18.97 3.97L17.47 5.47A0.75 0.75 0 0 0 18 6.75ZM18.53 17.47A0.75 0.75 0 0 0 17.47 18.53L18.97 20.03A0.75 0.75 0 0 0 20.03 18.97ZM4.5 12A0.75 0.75 0 0 0 3.75 11.25L1.5 11.25A0.75 0.75 0 0 0 1.5 12.75L3.75 12.75A0.75 0.75 0 0 0 4.5 12ZM12 19.5A0.75 0.75 0 0 0 11.25 20.25L11.25 22.5A0.75 0.75 0 0 0 12.75 22.5L12.75 20.25A0.75 0.75 0 0 0 12 19.5ZM22.5 11.25L20.25 11.25A0.75 0.75 0 0 0 20.25 12.75L22.5 12.75A0.75 0.75 0 0 0 22.5 11.25Z";
+    private static final String IC_MOON = "M21.89 13.33A0.75 0.75 0 0 0 21.14 13.15A8.26 8.26 0 0 1 10.85 2.85A0.75 0.75 0 0 0 9.91 1.92A9.83 9.83 0 0 0 4.95 5.38A9.75 9.75 0 0 0 12.75 21A9.66 9.66 0 0 0 18.61 19.04A9.83 9.83 0 0 0 22.08 14.08A0.75 0.75 0 0 0 21.89 13.33ZM17.71 17.84A8.25 8.25 0 0 1 6.16 6.29A8.34 8.34 0 0 1 9.1 3.85A9.94 9.94 0 0 0 9 5.25A9.76 9.76 0 0 0 18.75 15A9.94 9.94 0 0 0 20.15 14.9A8.34 8.34 0 0 1 17.71 17.84Z";
+    private static final String IC_CALENDAR = "M19.5 3L17.25 3L17.25 2.25A0.75 0.75 0 0 0 15.75 2.25L15.75 3L8.25 3L8.25 2.25A0.75 0.75 0 0 0 6.75 2.25L6.75 3L4.5 3A1.5 1.5 0 0 0 3 4.5L3 19.5A1.5 1.5 0 0 0 4.5 21L19.5 21A1.5 1.5 0 0 0 21 19.5L21 4.5A1.5 1.5 0 0 0 19.5 3ZM6.75 4.5L6.75 5.25A0.75 0.75 0 0 0 8.25 5.25L8.25 4.5L15.75 4.5L15.75 5.25A0.75 0.75 0 0 0 17.25 5.25L17.25 4.5L19.5 4.5L19.5 7.5L4.5 7.5L4.5 4.5ZM19.5 19.5L4.5 19.5L4.5 9L19.5 9L19.5 19.5Z";
+    private static final String IC_SEND_LATER = "M22.5 11.99A1.5 1.5 0 0 1 21.73 13.3L5.99 22.3A1.51 1.51 0 0 1 5.25 22.5A1.5 1.5 0 0 1 3.84 20.5L6.38 13.01A0.38 0.38 0 0 1 6.72 12.75L13.5 12.75A0.75 0.75 0 0 0 14.25 11.95A0.77 0.77 0 0 0 13.48 11.25L6.73 11.25A0.38 0.38 0 0 1 6.37 11L3.84 3.5A1.5 1.5 0 0 1 5.99 1.69L21.73 10.68A1.5 1.5 0 0 1 22.5 11.99Z";
 
     private ImagePattern notesAvatar;
     private HBox scheduledStrip;
@@ -12930,7 +12393,7 @@ public class MainController implements Initializable {
         if (send != null) {
             javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu();
             boolean isDark = edu.linkup.utils.ThemeManager.getInstance().isDarkMode();
-            Color ic = isDark ? Color.WHITE : Color.valueOf("#2d3436");
+            Color ic = isDark ? Color.WHITE : Color.valueOf("#000000");
             javafx.scene.control.MenuItem later = new javafx.scene.control.MenuItem(tr("planner.send_later", "Надіслати пізніше"));
             later.setGraphic(createMenuIcon(IC_SEND_LATER, ic));
             later.setOnAction(e -> scheduleCurrentInput());
@@ -12990,7 +12453,7 @@ public class MainController implements Initializable {
     /** Аватар «Мої нотатки»: градієнтне коло з закладкою (малюється один раз). */
     private ImagePattern notesAvatarPattern() {
         if (notesAvatar != null) return notesAvatar;
-        Circle bg = new Circle(48);
+        Squircle bg = new Squircle(48);
         bg.setFill(new javafx.scene.paint.LinearGradient(0, 0, 1, 1, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
                 new javafx.scene.paint.Stop(0, Color.web("#8e7cf8")), new javafx.scene.paint.Stop(1, Color.web("#4E6FB8"))));
         SVGPath mark = new SVGPath();
@@ -13060,13 +12523,11 @@ public class MainController implements Initializable {
 
     @FXML
     private void openBots() {
-        if (isSettingsOpen) toggleSettings();
         BotsSheet.open(sheetHost);
     }
 
     @FXML
     private void openUpdates() {
-        if (isSettingsOpen) toggleSettings();
         SettingsSheets.openUpdates(sheetHost);
     }
 
@@ -13074,7 +12535,7 @@ public class MainController implements Initializable {
     private void setupUpdatesUi() {
         if (btnUpdates != null && updatesDot == null) {
             SVGPath icon = new SVGPath();
-            icon.setContent("M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z");
+            icon.setContent("M21 4.5L21 9A0.75 0.75 0 0 1 20.25 9.75L15.75 9.75A0.75 0.75 0 0 1 15.75 8.25L18.44 8.25L17.07 6.88A7.46 7.46 0 0 0 11.81 4.68L11.76 4.68A7.46 7.46 0 0 0 6.52 6.82A0.75 0.75 0 0 1 5.48 5.74A9 9 0 0 1 18.13 5.82L19.5 7.19L19.5 4.5A0.75 0.75 0 0 1 21 4.5ZM17.48 17.18A7.5 7.5 0 0 1 6.93 17.12L5.56 15.75L8.25 15.75A0.75 0.75 0 0 0 8.25 14.25L3.75 14.25A0.75 0.75 0 0 0 3 15L3 19.5A0.75 0.75 0 0 0 4.5 19.5L4.5 16.81L5.87 18.18A8.95 8.95 0 0 0 12.19 20.82L12.24 20.82A8.94 8.94 0 0 0 18.52 18.26A0.75 0.75 0 0 0 17.48 17.18Z");
             icon.getStyleClass().add("svg-path");
             updatesDot = new Circle(4);
             updatesDot.getStyleClass().add("settings-update-dot");
@@ -13107,7 +12568,6 @@ public class MainController implements Initializable {
         overlay.getStyleClass().add("lu-dialog-overlay");
         GlassPane glass = new GlassPane();
         glass.setCornerRadius(24);
-        glass.setBlurRadius(32);
         body.setPadding(new Insets(20, 18, 16, 18));
         StackPane card = new StackPane(glass, body);
         card.getStyleClass().addAll("settings-panel", "lu-dialog-card");
@@ -13136,7 +12596,6 @@ public class MainController implements Initializable {
             card.setScaleX(1);
             card.setScaleY(1);
             overlay.setOpacity(1);
-            glass.capture(rootStack, card);
             card.setScaleX(sx);
             card.setScaleY(sy);
             overlay.setOpacity(op);
@@ -13356,7 +12815,6 @@ public class MainController implements Initializable {
         content.setPadding(new Insets(14, 14, 12, 14));
         GlassPane glass = new GlassPane();
         glass.setCornerRadius(20);
-        glass.setBlurRadius(30);
         StackPane card = new StackPane(glass, content);
         card.getStyleClass().addAll("settings-panel", "reminder-card");
         card.setPrefWidth(340);
@@ -13396,7 +12854,6 @@ public class MainController implements Initializable {
         t.setToX(0);
         t.setInterpolator(SETTINGS_SPRING);
         new ParallelTransition(f, t).play();
-        Platform.runLater(() -> glass.capture(bgImage));
         return card;
     }
 
@@ -13500,8 +12957,8 @@ public class MainController implements Initializable {
     // Секретні чати: E2EE + самознищення + захист від скріншотів
     // ══════════════════════════════════════════════════════════
 
-    private static final String IC_LOCK = "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z";
-    private static final String IC_TIMER = "M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z";
+    private static final String IC_LOCK = "M19.5 7.5L16.5 7.5L16.5 5.25A4.5 4.5 0 0 0 7.5 5.25L7.5 7.5L4.5 7.5A1.5 1.5 0 0 0 3 9L3 19.5A1.5 1.5 0 0 0 4.5 21L19.5 21A1.5 1.5 0 0 0 21 19.5L21 9A1.5 1.5 0 0 0 19.5 7.5ZM9 5.25A3 3 0 0 1 15 5.25L15 7.5L9 7.5ZM19.5 19.5L4.5 19.5L4.5 9L19.5 9L19.5 19.5Z";
+    private static final String IC_TIMER = "M18.75 7.09L18.75 3.75A1.5 1.5 0 0 0 17.25 2.25L6.75 2.25A1.5 1.5 0 0 0 5.25 3.75L5.25 7.12A1.51 1.51 0 0 0 5.85 8.32L10.75 12L5.85 15.67A1.51 1.51 0 0 0 5.25 16.88L5.25 20.25A1.5 1.5 0 0 0 6.75 21.75L17.25 21.75A1.5 1.5 0 0 0 18.75 20.25L18.75 16.91A1.51 1.51 0 0 0 18.15 15.71L13.24 12L18.15 8.29A1.5 1.5 0 0 0 18.75 7.09ZM17.25 20.25L6.75 20.25L6.75 16.88L12 12.94L17.25 16.91ZM17.25 7.09L12 11.06L6.75 7.12L6.75 3.75L17.25 3.75Z";
     private static final int[] SECRET_TTLS = {0, 5, 30, 60, 3600, 86400};
 
     private Timeline secretTicker, secretWaitPoll;
@@ -13898,7 +13355,7 @@ public class MainController implements Initializable {
     // Режим фокусу: тиша для всіх, крім винятків; вручну або за розкладом
     // ══════════════════════════════════════════════════════════
 
-    private static final String IC_FOCUS = "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z";
+    private static final String IC_FOCUS = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM12 6.75A5.25 5.25 0 1 0 17.25 12A5.26 5.26 0 0 0 12 6.75ZM12 15.75A3.75 3.75 0 1 1 15.75 12A3.75 3.75 0 0 1 12 15.75ZM12 10.5A1.5 1.5 0 1 0 13.5 12A1.5 1.5 0 0 0 12 10.5Z";
 
     private Button focusBtn;
     private Label focusLabel;
@@ -14257,10 +13714,10 @@ public class MainController implements Initializable {
     // Голосові повідомлення: запис, відтворення з хвилею, розпізнавання в текст
     // ══════════════════════════════════════════════════════════
 
-    private static final String IC_MIC = "M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z";
-    private static final String IC_TRANSCRIBE = "M2.5 4v3h5v12h3V7h5V4h-13zm19 5h-9v3h3v7h3v-7h3V9z";
-    private static final String IC_PLAY = "M8 5v14l11-7z";
-    private static final String IC_PAUSE = "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+    private static final String IC_MIC = "M12 16.5A4.5 4.5 0 0 0 16.5 12L16.5 6A4.5 4.5 0 0 0 7.5 6L7.5 12A4.5 4.5 0 0 0 12 16.5ZM9 6A3 3 0 0 1 15 6L15 12A3 3 0 0 1 9 12ZM12.75 19.46L12.75 22.5A0.75 0.75 0 0 1 11.25 22.5L11.25 19.46A7.51 7.51 0 0 1 4.5 12A0.75 0.75 0 0 1 6 12A6 6 0 0 0 18 12A0.75 0.75 0 0 1 19.5 12A7.51 7.51 0 0 1 12.75 19.46Z";
+    private static final String IC_TRANSCRIBE = "M8.18 4.93A0.75 0.75 0 0 0 6.82 4.93L0.82 17.68A0.75 0.75 0 1 0 2.18 18.32L3.74 15L11.26 15L12.82 18.32A0.75 0.75 0 1 0 14.18 17.68ZM4.45 13.5L7.5 7.01L10.55 13.5ZM18.75 9C17.55 9 16.62 9.33 15.97 9.97A0.75 0.75 0 0 0 17.03 11.03C17.38 10.68 17.97 10.5 18.75 10.5C19.99 10.5 21 11.34 21 12.38L21 12.68A4.01 4.01 0 0 0 18.75 12C16.68 12 15 13.51 15 15.38S16.68 18.75 18.75 18.75A4.01 4.01 0 0 0 21 18.07A0.75 0.75 0 0 0 22.5 18L22.5 12.38C22.5 10.51 20.82 9 18.75 9ZM18.75 17.25C17.51 17.25 16.5 16.41 16.5 15.38S17.51 13.5 18.75 13.5S21 14.34 21 15.38S19.99 17.25 18.75 17.25Z";
+    private static final String IC_PLAY = "M22.5 12A1.48 1.48 0 0 1 21.79 13.27L8.28 21.53A1.5 1.5 0 0 1 6.76 21.56A1.49 1.49 0 0 1 6 20.26L6 3.74A1.49 1.49 0 0 1 6.76 2.44A1.5 1.5 0 0 1 8.28 2.47L21.79 10.73A1.48 1.48 0 0 1 22.5 12Z";
+    private static final String IC_PAUSE = "M20.25 4.5L20.25 19.5A1.5 1.5 0 0 1 18.75 21L15 21A1.5 1.5 0 0 1 13.5 19.5L13.5 4.5A1.5 1.5 0 0 1 15 3L18.75 3A1.5 1.5 0 0 1 20.25 4.5ZM9 3L5.25 3A1.5 1.5 0 0 0 3.75 4.5L3.75 19.5A1.5 1.5 0 0 0 5.25 21L9 21A1.5 1.5 0 0 0 10.5 19.5L10.5 4.5A1.5 1.5 0 0 0 9 3Z";
 
     private Button micBtn;
     private edu.linkup.utils.VoiceRecorder voiceRec;
@@ -14728,7 +14185,7 @@ public class MainController implements Initializable {
     // ══════════════════════════════════════════════════════════
 
     /** Ланка ланцюжка (цілком) — для меню й статистики. */
-    private static final String IC_LINK = "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z";
+    private static final String IC_LINK = "M15.53 8.47A0.75 0.75 0 0 1 15.53 9.53L9.53 15.53A0.75 0.75 0 0 1 8.47 14.47L14.47 8.47A0.75 0.75 0 0 1 15.53 8.47ZM20.21 3.79A5.25 5.25 0 0 0 12.79 3.79L9.97 6.6A0.75 0.75 0 0 0 11.03 7.67L13.85 4.85A3.75 3.75 0 0 1 19.15 10.16L16.33 12.97A0.75 0.75 0 0 0 17.39 14.04L20.21 11.21A5.25 5.25 0 0 0 20.21 3.79ZM12.97 16.33L10.15 19.15A3.75 3.75 0 1 1 4.85 13.85L7.67 11.03A0.75 0.75 0 0 0 6.6 9.97L3.79 12.79A5.25 5.25 0 0 0 11.21 20.21L14.03 17.39A0.75 0.75 0 0 0 12.97 16.33Z";
     private static final String IC_LINK_LEFT = "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1z";
     private static final String IC_LINK_BAR = "M8 13h8v-2H8v2z";
     private static final String IC_LINK_RIGHT = "M17 7h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z";
@@ -15066,10 +14523,10 @@ public class MainController implements Initializable {
         f.play();
     }
 
-    private static final String IC_TROPHY = "M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z";
-    private static final String IC_PEOPLE = "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z";
-    private static final String IC_CHECK_CIRCLE = "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z";
-    private static final String IC_EMPTY_CIRCLE = "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z";
+    private static final String IC_TROPHY = "M21.75 6L19.5 6L19.5 4.5A0.75 0.75 0 0 0 18.75 3.75L5.25 3.75A0.75 0.75 0 0 0 4.5 4.5L4.5 6L2.25 6A1.5 1.5 0 0 0 0.75 7.5L0.75 9A3.75 3.75 0 0 0 4.5 12.75L4.84 12.75A7.51 7.51 0 0 0 11.25 17.96L11.25 20.25L9 20.25A0.75 0.75 0 0 0 9 21.75L15 21.75A0.75 0.75 0 0 0 15 20.25L12.75 20.25L12.75 17.96C15.74 17.66 18.23 15.56 19.13 12.75L19.5 12.75A3.75 3.75 0 0 0 23.25 9L23.25 7.5A1.5 1.5 0 0 0 21.75 6ZM4.5 11.25A2.25 2.25 0 0 1 2.25 9L2.25 7.5L4.5 7.5L4.5 10.5Q4.5 10.88 4.54 11.25ZM18 10.42C18 13.75 15.28 16.48 12 16.5A6 6 0 0 1 6 10.5L6 5.25L18 5.25ZM21.75 9A2.25 2.25 0 0 1 19.5 11.25L19.45 11.25A7.67 7.67 0 0 0 19.5 10.42L19.5 7.5L21.75 7.5Z";
+    private static final String IC_PEOPLE = "M10.99 14.8A5.62 5.62 0 1 0 4.76 14.8A8.98 8.98 0 0 0 0.33 18.34A0.75 0.75 0 1 0 1.59 19.16A7.5 7.5 0 0 1 14.16 19.16A0.75 0.75 0 0 0 15.42 18.34A8.98 8.98 0 0 0 10.99 14.8ZM3.75 10.12A4.12 4.12 0 1 1 7.88 14.25A4.13 4.13 0 0 1 3.75 10.12ZM23.45 19.38A0.75 0.75 0 0 1 22.41 19.16A7.48 7.48 0 0 0 16.12 15.75A0.75 0.75 0 0 1 16.12 14.25A4.12 4.12 0 1 0 14.59 6.29A0.75 0.75 0 1 1 14.04 4.9A5.62 5.62 0 0 1 19.24 14.8A8.98 8.98 0 0 1 23.67 18.34A0.75 0.75 0 0 1 23.45 19.38Z";
+    private static final String IC_CHECK_CIRCLE = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM16.28 9.22A0.75 0.75 0 0 1 16.28 10.28L11.03 15.53A0.75 0.75 0 0 1 9.97 15.53L7.72 13.28A0.75 0.75 0 0 1 8.78 12.22L10.5 13.94L15.22 9.22A0.75 0.75 0 0 1 16.28 9.22Z";
+    private static final String IC_EMPTY_CIRCLE = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25Z";
 
     private HBox todayPill(String who, boolean done) {
         SVGPath ic = new SVGPath();
@@ -15312,7 +14769,7 @@ public class MainController implements Initializable {
                 javafx.geometry.Point2D c = edu.linkup.utils.Celebrate.center(layer, chip);
                 edu.linkup.utils.Celebrate.burst(layer, c.getX(), c.getY(), edu.linkup.utils.Celebrate.LINKS, 26, 70);
                 edu.linkup.utils.Celebrate.ring(layer, c.getX(), c.getY(), Color.web("#7f6bff"), 46, 520);
-                edu.linkup.utils.Celebrate.floatUp(layer, c.getX(), c.getY() - 14, "+1", Color.web("#6c5ce7"), 15);
+                edu.linkup.utils.Celebrate.floatUp(layer, c.getX(), c.getY() - 14, "+1", Color.web(edu.linkup.utils.Design.ACCENT), 15);
                 ScaleTransition pop = new ScaleTransition(edu.linkup.utils.Motion.T_MEDIUM, chip);
                 pop.setFromX(1.25);
                 pop.setFromY(1.25);

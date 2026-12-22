@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <StackPane fx:id="rootPane" style="-fx-background-color: transparent;" pickOnBounds="false"
-           stylesheets="@styles/theme.css, @styles/styles_global.css"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/design.css, @styles/dialogs.css"
            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="edu.linkup.controller.CropController">
 

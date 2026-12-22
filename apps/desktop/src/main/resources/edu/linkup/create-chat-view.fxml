@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import edu.linkup.utils.Squircle?>
 <?import edu.linkup.utils.GlassPane?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -18,12 +19,12 @@
 
 <!-- Створення групи / каналу / додавання учасників — одна скляна картка -->
 <StackPane fx:id="rootPane" styleClass="cc-root"
-           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/create_chat.css"
+           stylesheets="@styles/theme.css, @styles/styles_global.css, @styles/create_chat.css, @styles/design.css, @styles/dialogs.css"
            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="edu.linkup.controller.CreateChatController">
 
     <StackPane fx:id="card" maxWidth="460" prefWidth="460" maxHeight="-Infinity" styleClass="cc-card">
-        <GlassPane fx:id="glass" cornerRadius="26" blurRadius="34" />
+        <GlassPane fx:id="glass" cornerRadius="26" />
 
         <VBox fx:id="content" spacing="14" styleClass="cc-content">
 
@@ -31,14 +32,14 @@
             <HBox alignment="CENTER_LEFT" spacing="12">
                 <StackPane fx:id="headerChip" styleClass="cc-header-chip">
                     <SVGPath fx:id="headerIcon" scaleX="0.8" scaleY="0.8" styleClass="cc-header-icon"
-                             content="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                             content="M10.99 14.8A5.62 5.62 0 1 0 4.76 14.8A8.98 8.98 0 0 0 0.33 18.34A0.75 0.75 0 1 0 1.59 19.16A7.5 7.5 0 0 1 14.16 19.16A0.75 0.75 0 0 0 15.42 18.34A8.98 8.98 0 0 0 10.99 14.8ZM3.75 10.12A4.12 4.12 0 1 1 7.88 14.25A4.13 4.13 0 0 1 3.75 10.12ZM23.45 19.38A0.75 0.75 0 0 1 22.41 19.16A7.48 7.48 0 0 0 16.12 15.75A0.75 0.75 0 0 1 16.12 14.25A4.12 4.12 0 1 0 14.59 6.29A0.75 0.75 0 1 1 14.04 4.9A5.62 5.62 0 0 1 19.24 14.8A8.98 8.98 0 0 1 23.67 18.34A0.75 0.75 0 0 1 23.45 19.38Z" />
                 </StackPane>
                 <VBox spacing="1" HBox.hgrow="ALWAYS">
                     <Label fx:id="lblTitle" styleClass="cc-title" text="Нова група" />
                     <Label fx:id="lblSubtitle" styleClass="cc-subtitle" text="Чат для кількох людей" />
                 </VBox>
                 <StackPane fx:id="btnClose" onMouseClicked="#onCancel" styleClass="cc-close-btn">
-                    <SVGPath content="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                    <SVGPath content="M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z"
                              scaleX="0.62" scaleY="0.62" styleClass="cc-close-icon" />
                 </StackPane>
             </HBox>
@@ -47,15 +48,15 @@
             <HBox fx:id="identityRow" alignment="TOP_LEFT" spacing="16">
                 <StackPane fx:id="avatarBox" onMouseClicked="#onChooseAvatar" styleClass="cc-avatar-box"
                            minWidth="76" maxWidth="76" minHeight="76" maxHeight="76">
-                    <Circle fx:id="avatarBg" radius="36" />
+                    <Squircle fx:id="avatarBg" radius="36" />
                     <Label fx:id="avatarInitials" styleClass="cc-avatar-initials" text="" />
-                    <Circle fx:id="avatarImage" radius="36" fill="TRANSPARENT" />
+                    <Squircle fx:id="avatarImage" radius="36" fill="TRANSPARENT" />
                     <StackPane fx:id="avatarHover" styleClass="cc-avatar-hover" opacity="0" maxWidth="72" maxHeight="72">
-                        <SVGPath content="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"
+                        <SVGPath content="M19.5 5.25L16.9 5.25L15.62 3.33A0.75 0.75 0 0 0 15 3L9 3A0.75 0.75 0 0 0 8.38 3.33L7.1 5.25L4.5 5.25A2.25 2.25 0 0 0 2.25 7.5L2.25 18A2.25 2.25 0 0 0 4.5 20.25L19.5 20.25A2.25 2.25 0 0 0 21.75 18L21.75 7.5A2.25 2.25 0 0 0 19.5 5.25ZM20.25 18A0.75 0.75 0 0 1 19.5 18.75L4.5 18.75A0.75 0.75 0 0 1 3.75 18L3.75 7.5A0.75 0.75 0 0 1 4.5 6.75L7.5 6.75A0.75 0.75 0 0 0 8.12 6.42L9.4 4.5L14.6 4.5L15.88 6.42A0.75 0.75 0 0 0 16.5 6.75L19.5 6.75A0.75 0.75 0 0 1 20.25 7.5ZM12 8.25A4.12 4.12 0 1 0 16.12 12.38A4.13 4.13 0 0 0 12 8.25ZM12 15A2.62 2.62 0 1 1 14.62 12.38A2.62 2.62 0 0 1 12 15Z"
                                  fill="WHITE" scaleX="0.95" scaleY="0.95" />
                     </StackPane>
                     <StackPane styleClass="cc-avatar-badge" maxWidth="24" maxHeight="24" StackPane.alignment="BOTTOM_RIGHT" mouseTransparent="true">
-                        <SVGPath content="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" scaleX="0.6" scaleY="0.6" fill="WHITE" />
+                        <SVGPath content="M21 12A0.75 0.75 0 0 1 20.25 12.75L12.75 12.75L12.75 20.25A0.75 0.75 0 0 1 11.25 20.25L11.25 12.75L3.75 12.75A0.75 0.75 0 0 1 3.75 11.25L11.25 11.25L11.25 3.75A0.75 0.75 0 0 1 12.75 3.75L12.75 11.25L20.25 11.25A0.75 0.75 0 0 1 21 12Z" scaleX="0.6" scaleY="0.6" fill="WHITE" />
                     </StackPane>
                 </StackPane>
 
@@ -69,7 +70,7 @@
             <VBox fx:id="channelBox" spacing="8" managed="false" visible="false">
                 <HBox fx:id="publicRow" alignment="CENTER_LEFT" spacing="12" styleClass="cc-option-row" onMouseClicked="#onTogglePublic">
                     <StackPane styleClass="cc-option-chip">
-                        <SVGPath content="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"
+                        <SVGPath content="M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM20.25 12A8.21 8.21 0 0 1 19.94 14.25L16.33 14.25A14.76 14.76 0 0 0 16.33 9.75L19.94 9.75A8.21 8.21 0 0 1 20.25 12ZM9.56 15.75L14.44 15.75A10.79 10.79 0 0 1 12 19.97A10.81 10.81 0 0 1 9.56 15.75ZM9.2 14.25A13.2 13.2 0 0 1 9.2 9.75L14.81 9.75A13.2 13.2 0 0 1 14.81 14.25ZM3.75 12A8.21 8.21 0 0 1 4.06 9.75L7.67 9.75A14.76 14.76 0 0 0 7.67 14.25L4.06 14.25A8.21 8.21 0 0 1 3.75 12ZM14.44 8.25L9.56 8.25A10.79 10.79 0 0 1 12 4.03A10.81 10.81 0 0 1 14.44 8.25ZM19.34 8.25L16 8.25A12.68 12.68 0 0 0 13.91 3.98A8.28 8.28 0 0 1 19.35 8.25ZM10.09 3.98A12.68 12.68 0 0 0 8 8.25L4.65 8.25A8.28 8.28 0 0 1 10.09 3.98ZM4.65 15.75L8 15.75A12.68 12.68 0 0 0 10.09 20.02A8.28 8.28 0 0 1 4.65 15.75ZM13.91 20.02A12.68 12.68 0 0 0 16 15.75L19.35 15.75A8.28 8.28 0 0 1 13.91 20.02Z"
                                  scaleX="0.7" scaleY="0.7" styleClass="cc-option-icon" />
                     </StackPane>
                     <VBox spacing="1" HBox.hgrow="ALWAYS">
@@ -102,7 +103,7 @@
                 <FlowPane fx:id="chipsPane" hgap="6" vgap="6" styleClass="cc-chips" />
 
                 <HBox alignment="CENTER_LEFT" spacing="8" styleClass="cc-capsule" fx:id="searchCapsule">
-                    <SVGPath content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                    <SVGPath content="M21.53 20.47L16.84 15.78A8.26 8.26 0 1 0 15.78 16.84L20.47 21.53A0.75 0.75 0 0 0 21.53 20.47ZM3.75 10.5A6.75 6.75 0 1 1 10.5 17.25A6.76 6.76 0 0 1 3.75 10.5Z"
                              scaleX="0.75" scaleY="0.75" styleClass="cc-search-icon" />
                     <TextField fx:id="searchField" promptText="Пошук людей" styleClass="cc-inner-field" HBox.hgrow="ALWAYS" />
                 </HBox>

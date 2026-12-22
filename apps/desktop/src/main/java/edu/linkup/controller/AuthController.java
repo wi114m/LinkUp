@@ -25,7 +25,6 @@ import javafx.scene.image.Image;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.ImagePattern;
-import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
@@ -55,7 +54,6 @@ public class AuthController implements Initializable {
     @FXML private AnchorPane rootPane;
     @FXML private StackPane formsContainer;
     @FXML private StackPane roundedContainer;
-    @FXML private Pane dynamicBgPane;
     @FXML private HBox customTitleBar;
     @FXML private Label logoLabel;
 
@@ -85,7 +83,7 @@ public class AuthController implements Initializable {
     @FXML private TextField regEmail;
     @FXML private Button btnRegister;
     @FXML private Button btnAvatar;
-    @FXML private Circle avatarCircle;
+    @FXML private Squircle avatarCircle;
 
     @FXML private Button btnWindowMin;
     @FXML private Button btnWindowClose;
@@ -291,8 +289,6 @@ public class AuthController implements Initializable {
 
         formsContainer.setCache(true);
         formsContainer.setCacheHint(CacheHint.SPEED);
-        dynamicBgPane.setCache(true);
-        dynamicBgPane.setCacheHint(CacheHint.SPEED);
     }
 
     @FXML
@@ -593,18 +589,6 @@ public class AuthController implements Initializable {
             loginError.setManaged(false);
         }
         if (loginEmailCapsule != null) loginEmailCapsule.getStyleClass().remove("capsule-error");
-    }
-
-    /** Робить знімок фону під скляними картками (викликати після зміни розміру/теми/анімації). */
-    private void refreshGlass() {
-        Platform.runLater(() -> {
-            if (bgImage == null || roundedContainer == null || roundedContainer.getScene() == null) return;
-            roundedContainer.applyCss();
-            roundedContainer.layout();
-            for (GlassPane g : new GlassPane[]{loginGlass, registerGlass, qrGlass, twoFactorGlass}) {
-                if (g != null) g.capture(bgImage);
-            }
-        });
     }
 
     public void handleVerificationSuccess(String email) {
@@ -912,7 +896,6 @@ public class AuthController implements Initializable {
             twoFactorField.textProperty().addListener((o, a, b) -> clearTwoFactorError());
         }
         switchForms(loginForm, twoFactorForm);
-        refreshGlass();
         Platform.runLater(twoFactorField::requestFocus);
     }
 
@@ -1063,7 +1046,6 @@ public class AuthController implements Initializable {
     }
 
     private void playEntryAnimation() {
-        dynamicBgPane.setOpacity(0);
         formsContainer.setOpacity(0);
         formsContainer.setTranslateY(50);
         formsContainer.setScaleX(0.9); formsContainer.setScaleY(0.9);
@@ -1073,9 +1055,6 @@ public class AuthController implements Initializable {
             logoLabel.setTranslateY(-30);
             logoLabel.setScaleX(0.8); logoLabel.setScaleY(0.8);
         }
-
-        FadeTransition bgFade = new FadeTransition(Duration.millis(600), dynamicBgPane);
-        bgFade.setToValue(1);
 
         FadeTransition formFade = new FadeTransition(edu.linkup.utils.Motion.T_SLOW, formsContainer);
         formFade.setToValue(1);
@@ -1101,9 +1080,6 @@ public class AuthController implements Initializable {
         }
         logoAnim.setDelay(Duration.millis(220));
 
-        formAnim.setOnFinished(e -> refreshGlass());
-
-        bgFade.play();
         formAnim.play();
         logoAnim.play();
     }
@@ -1112,15 +1088,13 @@ public class AuthController implements Initializable {
         Platform.runLater(() -> {
             if (rootPane.getScene() != null) {
                 ThemeManager.getInstance().setScene(rootPane.getScene());
-                ThemeManager.getInstance().setDarkMode(ThemeManager.getInstance().isDarkMode());
+                ThemeManager.getInstance().reapply();
                 if (bgImage != null) {
                     bgImage.prefWidthProperty().bind(roundedContainer.widthProperty());
                     bgImage.prefHeightProperty().bind(roundedContainer.heightProperty());
                     WallpaperBuilder.applyAuroraBackground(bgImage);
                 }
-                setupAuroraBackground();
-                refreshGlass();
-
+        
                 String existingStyle = rootPane.getStyle();
                 if (existingStyle == null) existingStyle = "";
                 rootPane.setStyle(existingStyle + "; -fx-background-color: transparent !important;");
@@ -1145,63 +1119,6 @@ public class AuthController implements Initializable {
         });
     }
 
-    private void setupAuroraBackground() {
-        if (dynamicBgPane == null) return;
-        dynamicBgPane.getChildren().clear();
-
-        String accentHex = ThemeManager.getInstance().getCurrentAccent();
-        Color accentColor = Color.web(accentHex);
-        Color secondaryColor = accentColor.deriveColor(20, 1.0, 1.0, 1.0);
-
-        double width = rootPane.getWidth();
-        double height = rootPane.getHeight();
-
-        createBlob(width * 0.2, height * 0.3, 300, accentColor, 0.4, 15);
-        createBlob(width * 0.8, height * 0.8, 350, secondaryColor, 0.3, 20);
-        createBlob(width * 0.5, height * 0.5, 200, accentColor.brighter(), 0.5, 12);
-    }
-
-    private void createBlob(double x, double y, double radius, Color color, double opacity, double durationSeconds) {
-        javafx.scene.shape.Circle blob = new javafx.scene.shape.Circle(radius);
-
-        javafx.scene.paint.RadialGradient gradient = new javafx.scene.paint.RadialGradient(
-                0, 0, 0.5, 0.5, 0.5, true,
-                javafx.scene.paint.CycleMethod.NO_CYCLE,
-                new javafx.scene.paint.Stop(0, color.deriveColor(0, 1, 1, opacity)),
-                new javafx.scene.paint.Stop(1, javafx.scene.paint.Color.TRANSPARENT)
-        );
-
-        blob.setCache(true);
-        blob.setCacheHint(CacheHint.SPEED);
-        blob.setFill(gradient);
-
-        blob.setTranslateX(x);
-        blob.setTranslateY(y);
-
-        dynamicBgPane.getChildren().add(blob);
-
-        TranslateTransition move = new TranslateTransition(Duration.seconds(durationSeconds), blob);
-        move.setFromX(x); move.setFromY(y);
-        move.setToX(x + (Math.random() * 100 - 50));
-        move.setToY(y + (Math.random() * 100 - 50));
-        move.setAutoReverse(true);
-        move.setCycleCount(Animation.INDEFINITE);
-        move.setInterpolator(edu.linkup.utils.Motion.EASE_IN_OUT);
-
-        ScaleTransition breath = new ScaleTransition(Duration.seconds(durationSeconds * 0.8), blob);
-        breath.setFromX(1.0); breath.setFromY(1.0);
-        breath.setToX(1.2); breath.setToY(1.2);
-        breath.setAutoReverse(true);
-        breath.setCycleCount(Animation.INDEFINITE);
-        breath.setInterpolator(edu.linkup.utils.Motion.EASE_IN_OUT);
-
-        ParallelTransition animation = new ParallelTransition(move, breath);
-        animation.setDelay(Duration.seconds(Math.random() * 2));
-        // Охоронця прив'язуємо до спільної анімації: вкладені напряму зупиняти не можна
-        edu.linkup.utils.AnimGuard.bind(animation, blob);
-        animation.play();
-    }
-
     private void setupLogoAnimation() {
         if (logoEmblem == null) return;
         // Інтро емблеми — разом із появою картки
@@ -1215,7 +1132,7 @@ public class AuthController implements Initializable {
     }
 
     private void setupDefaultAvatar() {
-        avatarCircle.setFill(Color.valueOf("#f1f2f6"));
+        avatarCircle.setFill(Color.valueOf("#F2F2F7"));
         Image defaultAvatar = new Image(DEFAULT_AVATAR_URL, true);
 
         defaultAvatar.progressProperty().addListener((obs, oldProgress, newProgress) -> {
@@ -1355,7 +1272,7 @@ public class AuthController implements Initializable {
         // Для капсул помилку показує CSS-клас; для звичайних полів — тимчасова червона рамка
         if (!(node instanceof HBox)) {
             String oldStyle = node.getStyle() == null ? "" : node.getStyle();
-            node.setStyle(oldStyle + "-fx-border-color: #ff6b6b;");
+            node.setStyle(oldStyle + "-fx-border-color: -fx-danger;");
             PauseTransition restore = new PauseTransition(Duration.seconds(1.2));
             restore.setOnFinished(e -> node.setStyle(oldStyle));
             restore.play();
@@ -1389,12 +1306,12 @@ public class AuthController implements Initializable {
 
     private void setupWindowControlAnimations() {
         setupNavBtnHover(btnWindowMin, Color.TRANSPARENT, Color.web("rgba(255, 255, 255, 0.1)"));
-        setupNavBtnHover(btnWindowClose, Color.TRANSPARENT, Color.web("#ff7675"));
+        setupNavBtnHover(btnWindowClose, Color.TRANSPARENT, Color.web("#FF3B30"));
 
         btnWindowClose.setOnMouseEntered(e -> {
             RotateTransition rot = new RotateTransition(edu.linkup.utils.Motion.T_MEDIUM, btnWindowClose);
             rot.setToAngle(90); rot.setInterpolator(edu.linkup.utils.Motion.EASE_OUT); edu.linkup.utils.Motion.playExclusive(rot);
-            btnWindowClose.setStyle("-fx-background-color: #ff7675; -fx-background-radius: 50;");
+            btnWindowClose.setStyle("-fx-background-color: #FF3B30; -fx-background-radius: 50;");
             if (btnWindowClose.getGraphic() instanceof SVGPath) ((SVGPath) btnWindowClose.getGraphic()).setFill(Color.WHITE);
         });
 
@@ -1402,7 +1319,7 @@ public class AuthController implements Initializable {
             RotateTransition rot = new RotateTransition(edu.linkup.utils.Motion.T_MEDIUM, btnWindowClose);
             rot.setToAngle(0); rot.setInterpolator(edu.linkup.utils.Motion.EASE_OUT); edu.linkup.utils.Motion.playExclusive(rot);
             btnWindowClose.setStyle("-fx-background-color: transparent;");
-            if (btnWindowClose.getGraphic() instanceof SVGPath) ((SVGPath) btnWindowClose.getGraphic()).setFill(Color.web("#b2bec3"));
+            if (btnWindowClose.getGraphic() instanceof SVGPath) ((SVGPath) btnWindowClose.getGraphic()).setFill(Color.web("#8E8E93"));
         });
     }
 
@@ -1553,7 +1470,7 @@ public class AuthController implements Initializable {
                         stopQrSession();
                         Platform.runLater(() -> {
                             qrStatusLabel.setText(tr("auth.qr.success", "Входимо…"));
-                            qrStatusLabel.setStyle("-fx-text-fill: #00b894;");
+                            qrStatusLabel.setStyle("-fx-text-fill: -fx-ios-green;");
                             completeLogin(r, null, remember);
                         });
                         return;

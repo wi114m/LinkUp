@@ -10,10 +10,10 @@
     -fx-text-muted: #8a959b;
     -fx-text-inverted: #ffffff;
     -fx-divider-color: #dfe6e9;
-    -fx-shadow-color: rgba(108, 92, 231, 0.15);
-    -fx-accent: #6c5ce7;
-    -fx-accent-light: #a29bfe;
-    -fx-accent-glow: rgba(108, 92, 231, 0.4);
+    -fx-shadow-color: -fx-accent-soft;
+    -fx-accent: #7A5CFF;
+    -fx-accent-light: #7A5CFF;
+    -fx-accent-glow: rgba(122, 92, 255, 0.4);
 }
 
 .root-appearance {
@@ -76,7 +76,7 @@
 
     -fx-background-radius: 20;
 
-    -fx-effect: dropshadow(one-pass-box, rgba(108, 92, 231, 0.15), 8, 0, 0, 2);
+    -fx-effect: dropshadow(one-pass-box, -fx-accent-soft, 8, 0, 0, 2);
     -fx-effect: dropshadow(one-pass-box, -fx-shadow-color, 8, 0, 0, 2);
 
     -fx-padding: 15;
@@ -96,7 +96,7 @@
 
 /* Коли увімкнено (додається клас в Java) */
 .toggle-on {
-    -fx-background-color: #6c5ce7;
+    -fx-background-color: -fx-accent;
     -fx-background-color: -fx-accent;
 }
 
@@ -142,7 +142,7 @@
 }
 
 .theme-item-selected {
-    -fx-border-color: #6c5ce7;
+    -fx-border-color: -fx-accent;
     -fx-border-color: -fx-accent;
 }
 
