@@ -182,8 +182,8 @@ public final class MessageRenderer {
      * Цитата відповіді малюється одразу, щоб після підтвердження бульбашка не «підстрибнула»;
      * реакції й меню додає {@link #bindSent}, коли буде справжній id.
      */
-    public HBox buildPending(String content, String replyToId) {
-        return build(content, true, false, false, false, null, replyToId);
+    public HBox buildPending(String content, String replyToId, boolean animate) {
+        return build(content, true, false, false, animate, null, replyToId);
     }
 
     /**

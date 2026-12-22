@@ -2,6 +2,7 @@ package edu.linkup.utils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -30,9 +31,43 @@ public class EdgeFunctionClient {
     /** Публічний anon-ключ (для шлюзу Supabase: Storage вимагає заголовок apikey). */
     static String anonKey() { return SUPABASE_ANON_KEY; }
 
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
+    /**
+     * База LinkUp — у West EU. Без цього заголовка функція запускається в найближчому до клієнта регіоні,
+     * і кожен її запит до бази летить в Ірландію й назад.
+     */
+    private static final String FUNCTIONS_REGION = "eu-west-1";
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(20);
+    /** Немає відповіді стільки — паралельно друга спроба новим з'єднанням (лише для повторюваних дій). */
+    private static final long SECOND_TRY_MS = 3000;
+    private static final long HEDGED_LIMIT_MS = 15_000;
+
+    /** Одне з'єднання на всі запити. Файли йдуть окремим клієнтом (MediaUploader) і повідомлень не затримують. */
+    private static volatile HttpClient http = newClient();
+
+    private static HttpClient newClient() {
+        return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    }
+
+    // ── Зв'язок ──
+    private static volatile boolean reachable = true;
+    private static volatile Runnable onReachable;
+
+    /** Викликається у фоні, коли сервер знову відповів після обриву. */
+    public static void setOnReachable(Runnable handler) { onReachable = handler; }
+
+    private static void answered() {
+        if (reachable) return;
+        reachable = true;
+        Runnable handler = onReachable;
+        if (handler != null) handler.run();
+    }
+
+    /** Обрив: старе з'єднання могло «померти» мовчки, тож наступні запити підуть новим. */
+    private static synchronized void broken(HttpClient used) {
+        reachable = false;
+        if (http == used) http = newClient();
+    }
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -65,42 +100,89 @@ public class EdgeFunctionClient {
 
     // ── Базовий POST ──
     public static Map<String, Object> post(String functionName, Map<String, Object> body) throws Exception {
+        String token = sessionToken;
+        HttpRequest request = request(functionName, body, token);
+        HttpClient client = http;
+        HttpResponse<String> response;
+        try {
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            broken(client);
+            throw e;
+        }
+        answered();
+        return parse(functionName, token, response);
+    }
+
+    private static HttpRequest request(String functionName, Map<String, Object> body, String token) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(FUNCTIONS_BASE + functionName))
                 .header("Content-Type", "application/json")
                 .header("apikey", SUPABASE_ANON_KEY)
                 .header("Authorization", "Bearer " + SUPABASE_ANON_KEY)
+                .header("x-region", FUNCTIONS_REGION)
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)))
-                .timeout(Duration.ofSeconds(20));
-
-        String token = sessionToken;
+                .timeout(TIMEOUT);
         if (token != null && !token.isBlank()) builder.header("x-session-token", token);
+        return builder.build();
+    }
 
-        HttpResponse<String> response = HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-        String responseBody = response.body();
-        if (responseBody == null || responseBody.isBlank()) {
-            throw new EdgeFunctionException(response.statusCode(), "Edge Function " + functionName + " повернула порожню відповідь");
+    private static Map<String, Object> parse(String functionName, String token, HttpResponse<String> response) {
+        int status = response.statusCode();
+        Map<String, Object> result = null;
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> json = JSON.readValue(response.body(), Map.class);
+            result = json;
+        } catch (Exception ignored) { }   // порожня відповідь або сторінка помилки замість JSON
+        if (result == null) {
+            throw new EdgeFunctionException(status / 100 == 2 ? 502 : status,
+                    "Edge Function " + functionName + ": некоректна відповідь (" + status + ")");
         }
 
-        @SuppressWarnings("unchecked")
-        Map<String, Object> result = JSON.readValue(responseBody, Map.class);
-
-        if (result.containsKey("error")) {
+        if (result.get("error") != null) {
             String error = String.valueOf(result.get("error"));
             if (token != null && ("SESSION_INVALID".equals(error) || "ACCOUNT_BANNED".equals(error))) {
                 Runnable handler = onSessionInvalid;
-                if (handler != null && token != null && token.equals(sessionToken)) {
+                if (handler != null && token.equals(sessionToken)) {
                     sessionToken = null;
                     handler.run();
                 }
             }
-            throw new EdgeFunctionException(response.statusCode(), error);
+            throw new EdgeFunctionException(status, error);
         }
+        if (status / 100 != 2) throw new EdgeFunctionException(status, "Edge Function " + functionName + ": " + status);
         return result;
     }
 
     /** Виклик action-функції: { "action": ..., ...params }. null-значення пропускаються. */
     public static Map<String, Object> action(String functionName, String action, Object... keyValues) throws Exception {
+        return post(functionName, body(action, keyValues));
+    }
+
+    /**
+     * Те саме, але «мертве» з'єднання виявляється за секунди: без відповіді 3 с — друга спроба новим з'єднанням,
+     * береться перша вдала. Лише для дій, які можна повторити: читання і messages/send із clientId.
+     */
+    public static Map<String, Object> actionHedged(String functionName, String action, Object... keyValues) throws Exception {
+        String token = sessionToken;
+        HttpRequest request = request(functionName, body(action, keyValues), token);
+        HttpClient first = http;
+        HttpResponse<String> response;
+        try {
+            response = Hedge.run(
+                    () -> first.sendAsync(request, HttpResponse.BodyHandlers.ofString()),
+                    () -> newClient().sendAsync(request, HttpResponse.BodyHandlers.ofString()),
+                    SECOND_TRY_MS, HEDGED_LIMIT_MS, () -> broken(first));
+        } catch (IOException e) {
+            broken(first);
+            throw e;
+        }
+        answered();
+        return parse(functionName, token, response);
+    }
+
+    private static Map<String, Object> body(String action, Object... keyValues) {
         if (keyValues.length % 2 != 0) throw new IllegalArgumentException("keyValues must be key/value pairs");
         Map<String, Object> body = new HashMap<>();
         body.put("action", action);
@@ -108,7 +190,7 @@ public class EdgeFunctionClient {
             Object value = keyValues[i + 1];
             if (value != null) body.put((String) keyValues[i], value);
         }
-        return post(functionName, body);
+        return body;
     }
 
     /** Те саме, що action(), але без винятку: true, якщо функція відповіла без error. */

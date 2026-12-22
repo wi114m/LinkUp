@@ -9,7 +9,6 @@ import edu.linkup.utils.I18n;
 import edu.linkup.utils.MediaContent;
 import edu.linkup.utils.MediaLoad;
 import edu.linkup.utils.Motion;
-import edu.linkup.utils.SupabaseService;
 import edu.linkup.utils.VideoCacheManager;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -73,6 +72,9 @@ public final class MediaSender {
         void clearComposer();
         /** Скляне модальне вікно; повертає дію «закрити». */
         Runnable sheet(VBox body, double width);
+        /** Поставити повідомлення в чергу надсилання; clientId != null — повторити вже поставлене. */
+        java.util.concurrent.CompletableFuture<String> enqueue(String clientId, String chatId, String content, String replyToId,
+                                                               java.util.function.Consumer<String> onQueued);
         /** Рядок вихідного повідомлення (ще не надісланого) з таким content; у стрічку не додається. */
         HBox buildPendingRow(String content);
         /** Перетворити рядок на сітку альбому з цих елементів. */
@@ -97,13 +99,11 @@ public final class MediaSender {
     private static final Map<String, String> LOCAL_COPIES = new ConcurrentHashMap<>();
 
     private final Host host;
-    private final SupabaseService api;
     /** Спільний із поллером список: content, що ще надсилається, поллер не дублює. */
     private final List<String> pendingOutgoing;
 
-    public MediaSender(Host host, SupabaseService api, List<String> pendingOutgoing) {
+    public MediaSender(Host host, List<String> pendingOutgoing) {
         this.host = host;
-        this.api = api;
         this.pendingOutgoing = pendingOutgoing;
     }
 
@@ -301,6 +301,7 @@ public final class MediaSender {
         final Runnable then;
         final String replyToId;
         final List<String> contents = new ArrayList<>();   // уже завантажене (для «Повторити»)
+        final List<String> clientIds = new ArrayList<>();   // уже поставлені в чергу
         final List<String> sentIds = new ArrayList<>();     // уже надіслані повідомлення
         /** Стабільний id альбому для кожної десятки (щоб «Повторити» не розірвало альбом навпіл). */
         final Map<Integer, String> albumIds = new HashMap<>();
@@ -497,9 +498,8 @@ public final class MediaSender {
     // ═══════════════════════════ завантаження й надсилання ═══════════════════════════
 
     private void run(Upload up) {
-        String senderId = host.currentUser().getId();
         Thread t = new Thread(() -> {
-            if (!uploadAll(up) || !sendAll(up, senderId)) {
+            if (!uploadAll(up) || !sendAll(up)) {
                 Platform.runLater(() -> setFailed(up, true));
                 return;
             }
@@ -549,16 +549,19 @@ public final class MediaSender {
     }
 
     /** Надіслати повідомлення строго по черзі (поллер їх не дублює, поки вони в pendingOutgoing). */
-    private boolean sendAll(Upload up, String senderId) {
+    private boolean sendAll(Upload up) {
         for (int i = up.sentIds.size(); i < up.contents.size(); i++) {
             String content = up.contents.get(i);
-            pendingOutgoing.add(content);
-            String id = api.sendMessageToChat(up.chatId, senderId, content, i == 0 ? up.replyToId : null);
-            if (id == null) {
+            if (!pendingOutgoing.contains(content)) pendingOutgoing.add(content);
+            String clientId = i < up.clientIds.size() ? up.clientIds.get(i) : null;
+            try {
+                // Через чергу: без мережі чекає зв'язку, а «Повторити» не створює дубль
+                up.sentIds.add(host.enqueue(clientId, up.chatId, content, i == 0 ? up.replyToId : null, up.clientIds::add).get());
+            } catch (Exception e) {
+                System.err.println("[media] send: " + e.getMessage());
                 pendingOutgoing.remove(content);
                 return false;
             }
-            up.sentIds.add(id);
         }
         return true;
     }

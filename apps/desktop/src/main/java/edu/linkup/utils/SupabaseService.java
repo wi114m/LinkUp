@@ -658,6 +658,7 @@ public class SupabaseService {
         return EdgeFunctionClient.actionOk(FN_CHAT, "clear-history", "chatId", chatId, "forEveryone", forEveryone);
     }
 
+    /** Мої чати; null — помилка мережі (не плутати з «чатів немає»). */
     public List<ChatHead> getUserChats(String userId) {
         List<ChatHead> result = new ArrayList<>();
         try {
@@ -733,6 +734,7 @@ public class SupabaseService {
             });
         } catch (Exception e) {
             System.err.println("[getUserChats] " + e.getMessage());
+            return null;
         }
         return result;
     }
@@ -794,12 +796,13 @@ public class SupabaseService {
     // Повідомлення
     // ══════════════════════════════════════════════════════════
 
+    /** Одноразове надсилання повз чергу (поділитися, зберегти в нотатки). Звичайні повідомлення йдуть через Outbox. */
     public String sendMessageToChat(String chatId, String senderId, String content, String replyToMessageId) {
         try {
             // Секретний чат: на сервер іде лише шифротекст
             if (SecretVault.isSecret(chatId)) content = SecretVault.encrypt(chatId, content);
-            return str(EdgeFunctionClient.action(FN_MESSAGES, "send",
-                    "chatId", chatId, "content", content, "replyToMessageId", replyToMessageId), "id");
+            return str(EdgeFunctionClient.actionHedged(FN_MESSAGES, "send", "chatId", chatId, "content", content,
+                    "replyToMessageId", replyToMessageId, "clientId", java.util.UUID.randomUUID().toString()), "id");
         } catch (Exception e) {
             System.err.println("[sendMessageToChat] " + e.getMessage());
             return null;
@@ -810,20 +813,21 @@ public class SupabaseService {
         return EdgeFunctionClient.actionOk(FN_MESSAGES, "edit", "messageId", messageId, "newContent", newContent);
     }
 
+    /** Уся історія чату; null — помилка мережі (не плутати з «повідомлень немає»). */
     public List<Message> getMessagesByChatId(String chatId) {
         try {
-            return listOf(EdgeFunctionClient.action(FN_MESSAGES, "list", "chatId", chatId), "messages").stream()
+            return listOf(EdgeFunctionClient.actionHedged(FN_MESSAGES, "list", "chatId", chatId), "messages").stream()
                     .map(this::mapToMessage).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         } catch (Exception e) {
             System.err.println("[getMessagesByChatId] " + e.getMessage());
-            return new ArrayList<>();
+            return null;
         }
     }
 
     /** Лише N останніх повідомлень, без списку учасників — для частого опитування відкритого чату. */
     public List<Message> getRecentMessages(String chatId, int tail) {
         try {
-            return listOf(EdgeFunctionClient.action(FN_MESSAGES, "list", "chatId", chatId, "tail", tail, "light", true), "messages").stream()
+            return listOf(EdgeFunctionClient.actionHedged(FN_MESSAGES, "list", "chatId", chatId, "tail", tail, "light", true), "messages").stream()
                     .map(this::mapToMessage).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         } catch (Exception e) {
             System.err.println("[getRecentMessages] " + e.getMessage());
@@ -838,7 +842,7 @@ public class SupabaseService {
 
     public String getLastMessagePreview(String chatId) {
         List<Message> messages = getMessagesByChatId(chatId);
-        if (messages.isEmpty()) return I18n.tr("chat_info.no_messages", "Немає повідомлень");
+        if (messages == null || messages.isEmpty()) return I18n.tr("chat_info.no_messages", "Немає повідомлень");
         String c = messages.get(messages.size() - 1).getContent();
         if (c == null) return "🔒 " + I18n.tr("alert.error.title", "Помилка");
         String service = ServiceContent.preview(c);

@@ -1438,6 +1438,8 @@ public class MainController implements Initializable {
         }
         activePlayers.clear();
 
+        if (outboxView != null) { outboxView.dispose(); outboxView = null; }
+        edu.linkup.utils.Outbox.get().bindUser(null);
         deleteSessionFile();
         edu.linkup.utils.LocalCache.clear();
         if (DataHolder.usersFuture != null) {
@@ -1562,7 +1564,7 @@ public class MainController implements Initializable {
         new Thread(() -> {
             String lowerQuery = query.toLowerCase();
 
-            List<edu.linkup.model.ChatHead> allMyChats = supabaseService.getUserChats(currentUser.getId());
+            List<edu.linkup.model.ChatHead> allMyChats = userChatsOrKnown();
             List<edu.linkup.model.ChatHead> matchingChats = new ArrayList<>();
             java.util.Set<String> existingPrivateContactIds = new java.util.HashSet<>();
 
@@ -1692,18 +1694,19 @@ public class MainController implements Initializable {
         boolean secret = currentChatHead != null && currentChatHead.isSecret();
         if (!media.isEmpty() && !secret) {
             // Фото/відео — з підписом і (якщо кілька) одним альбомом, як у мобільному
-            mediaSender().showComposer(media, () -> sendFilesOneByOne(others, 0));
+            final edu.linkup.model.ChatHead target = currentChatHead;   // решта файлів — у той самий чат, навіть якщо відкрили інший
+            mediaSender().showComposer(media, () -> sendFilesOneByOne(target, others, 0));
         } else {
             List<File> all = new ArrayList<>(media);
             all.addAll(others);
-            sendFilesOneByOne(all, 0);
+            sendFilesOneByOne(currentChatHead, all, 0);
         }
     }
 
     /** Звичайні файли по одному (кожен — окреме повідомлення). */
-    private void sendFilesOneByOne(List<File> files, int i) {
+    private void sendFilesOneByOne(edu.linkup.model.ChatHead target, List<File> files, int i) {
         if (i >= files.size()) return;
-        attachSingleFile(files.get(i), () -> sendFilesOneByOne(files, i + 1));
+        attachSingleFile(target, files.get(i), () -> sendFilesOneByOne(target, files, i + 1));
     }
 
     // =========================================================================
@@ -1725,6 +1728,10 @@ public class MainController implements Initializable {
                 @Override public String composerText() { return inputField != null ? inputField.getText() : ""; }
                 @Override public void clearComposer() { if (inputField != null) inputField.clear(); }
                 @Override public Runnable sheet(VBox body, double width) { return showGlassSheet(body, width); }
+                @Override public java.util.concurrent.CompletableFuture<String> enqueue(String clientId, String chatId, String content,
+                        String replyToId, java.util.function.Consumer<String> onQueued) {
+                    return outboxView().sendExternal(clientId, chatId, content, replyToId, onQueued);
+                }
                 @Override public HBox buildPendingRow(String content) {
                     return addMessageBubbleInternal(content, true, false, false, false, null);
                 }
@@ -1732,7 +1739,7 @@ public class MainController implements Initializable {
                     MainController.this.applyAlbumGrid(row, items, signature);
                 }
                 @Override public javafx.collections.ObservableList<Node> rows() { return messagesContainer.getChildren(); }
-                @Override public void stickToBottom() { snapMessagesToBottom(); }   // одразу вниз: політ має бути видно
+                @Override public void stickToBottom() { snapAndHoldBottom(); }   // одразу вниз: політ має бути видно
                 @Override public User currentUser() { return currentUser; }
                 @Override public boolean isShown(String messageId) { return loadedMessagesMap.containsKey(messageId); }
                 @Override public HBox buildSentRow(Message message) {
@@ -1747,7 +1754,7 @@ public class MainController implements Initializable {
                     // Одразу склеїти альбом (інакше на ~30 мс до відкладеного перегрупування видно окремі фото)
                     if (count > 1) groupAlbums();
                 }
-            }, supabaseService, pendingOutgoing);
+            }, pendingOutgoing);
         }
         return mediaSender;
     }
@@ -1772,23 +1779,22 @@ public class MainController implements Initializable {
     private javafx.scene.control.ProgressIndicator attachSpinner;
 
     /** Один файл — як раніше (стиснення, сховище LinkUp, повідомлення). */
-    private void attachSingleFile(File file, Runnable onDone) {
-        if (file != null) {
-            String tooBig = uploadSizeProblem(file, currentChatHead != null && currentChatHead.isSecret());
+    private void attachSingleFile(edu.linkup.model.ChatHead target, File file, Runnable onDone) {
+        if (file != null && target != null) {
+            String tooBig = uploadSizeProblem(file, target.isSecret());
             if (tooBig != null) {
                 showToast(tooBig);
                 if (onDone != null) onDone.run();
                 return;
             }
 
-            attachBtn.setDisable(true);
-            inputField.setDisable(true);
+            attachBtn.setDisable(true);   // писати текст, поки файл вантажиться, можна
 
             showFileAttachmentPreview(file);
-            // Чат фіксуємо на момент надсилання (раніше файл ішов у той чат, що відкритий після завантаження)
-            final String targetChatId = currentChatHead != null ? currentChatHead.getChatId() : null;
+            final String targetChatId = target.getChatId();
+            final String replyToId = isChatOpen(targetChatId) ? takeReplyToId() : null;
             // Секретний чат: вкладення шифрується на пристрої (SecureMedia) — у хмару йде лише шифротекст
-            final boolean e2e = currentChatHead != null && currentChatHead.isSecret();
+            final boolean e2e = target.isSecret();
 
             new Thread(() -> {
                 // 1. Стиснення картинки (якщо користувач не вимкнув його у вікні надсилання фото)
@@ -1825,9 +1831,6 @@ public class MainController implements Initializable {
 
                 Platform.runLater(() -> {
                     attachBtn.setDisable(false);
-                    inputField.setDisable(false);
-                    inputField.requestFocus();
-
                     hideFileAttachmentPreview();
 
                     if (url != null) {
@@ -1861,17 +1864,9 @@ public class MainController implements Initializable {
                             content = "FILE:" + url + "|" + fileName;
                         }
 
-                        if (targetChatId != null && (currentChatHead == null || !targetChatId.equals(currentChatHead.getChatId()))) {
-                            // Користувач уже в іншому чаті — надсилаємо куди треба, без бульбашки в чужій стрічці
-                            String uid = currentUser.getId();
-                            new Thread(() -> {
-                                String id = supabaseService.sendMessageToChat(targetChatId, uid, content, null);
-                                if (id == null) Platform.runLater(() -> showToast(tr("file.upload_failed_short", "Не вдалося надіслати")));
-                                if (onDone != null) Platform.runLater(onDone);
-                            }, "file-send").start();
-                        } else {
-                            sendFileMessage(content, onDone);
-                        }
+                        // Чат уже інший — повідомлення піде куди треба, без бульбашки в чужій стрічці
+                        if (isChatOpen(targetChatId)) displayedMessageCount++;
+                        outboxView().send(targetChatId, content, replyToId, onDone);
                     } else {
                         Alerts.showModal(
                                 rootStack,
@@ -2021,6 +2016,15 @@ public class MainController implements Initializable {
         // Сповіщення «Новий вхід в акаунт» з інших пристроїв (як в Apple ID)
         signInAlerts().bindUser(user != null ? user.getId() : null);
         edu.linkup.utils.SupabaseService.setCurrentUserId(user != null ? user.getId() : null);
+        // Черга надсилання: дослати те, що лишилось із минулого разу
+        edu.linkup.utils.EdgeFunctionClient.setOnReachable(() -> {
+            edu.linkup.utils.Outbox.get().networkBack();
+            loadSidebarContent();
+        });
+        Platform.runLater(() -> {
+            outboxView();
+            edu.linkup.utils.Outbox.get().bindUser(user != null ? user.getId() : null);
+        });
 
         // Код-пароль: при запуску з збереженою сесією — одразу екран блокування
         boolean lockNow = lockOnStart && user != null && user.isAppLockEnabled();
@@ -3433,7 +3437,7 @@ public class MainController implements Initializable {
     private void openChatById(String chatId) {
         if (chatId == null || currentUser == null) return;
         new Thread(() -> {
-            List<edu.linkup.model.ChatHead> chats = supabaseService.getUserChats(currentUser.getId());
+            List<edu.linkup.model.ChatHead> chats = userChatsOrKnown();
             edu.linkup.model.ChatHead found = chats.stream().filter(c -> chatId.equals(c.getChatId())).findFirst().orElse(null);
             Platform.runLater(() -> {
                 loadSidebarContent();
@@ -4592,62 +4596,79 @@ public class MainController implements Initializable {
         final String initialReplyToId = (replyingToMessage != null) ? replyingToMessage.getId() : null;
         exitSpecialModes();
 
-        // Адресата фіксуємо тут: поки повідомлення летить, користувач може відкрити інший чат
-        final String targetChatId = currentChatHead.getChatId();
         final String partnerEmail = "private".equals(currentChatHead.getType()) && currentChatPartner != null
                 ? currentChatPartner.getEmail() : null;
-
-        for (int i = 0; i < messageChunks.size(); i++) {
-            final String chunkText = messageChunks.get(i);
-            final String currentReplyId = (i == 0) ? initialReplyToId : null;
-            final boolean isFirstChunk = (i == 0);
-
-            // Без власної анімації бульбашки — літає тільки клон. Цитата відповіді — одразу (без стрибка після відповіді сервера)
-            final HBox pendingRow = renderer().buildPending(chunkText, currentReplyId);
-            messagesContainer.getChildren().add(pendingRow);
-            final VBox bubbleBox = (VBox) pendingRow.getChildren().get(pendingRow.getChildren().size() - 1);
-            displayedMessageCount++;
-            pendingOutgoing.add(chunkText);
-
-            if (bubbleBox != null) {
-                if (isFirstChunk) playSendFlight(bubbleBox);
-                else scrollToBottom();
-            }
-
-            new Thread(() -> {
-                String newMsgId = supabaseService.sendMessageToChat(
-                        targetChatId, currentUser.getId(), chunkText, currentReplyId
-                );
-
-                Platform.runLater(() -> {
-                    pendingOutgoing.remove(chunkText);
-                    if (!isChatOpen(targetChatId)) {   // стрічка вже іншого чату — її не чіпаємо
-                        if (newMsgId == null) showToast(tr("common.send_error", "Помилка відправки"));
-                        return;
-                    }
-                    if (newMsgId != null) {
-                        markMessageAsSent(bubbleBox);
-
-                        Message liveMsg = new Message(
-                                newMsgId, targetChatId, currentUser.getId(),
-                                currentUser.getEmail(), chunkText, java.time.LocalDateTime.now(),
-                                false, currentUser.getAvatarUrl(), currentReplyId, false
-                        );
-                        loadedMessagesMap.put(newMsgId, liveMsg);
-
-                        // НЕ підміняємо рядок (це давало дубль і стрибок): прив'язуємо дані, реакції й меню до показаного
-                        renderer().bindSent(pendingRow, liveMsg);
-                    } else {
-                        markMessageAsFailed(bubbleBox);
-                        showToast(tr("common.send_error", "Помилка відправки"));
-                    }
-                });
-
-                if (isFirstChunk && partnerEmail != null) {
-                    checkAndSendEmailNotification(partnerEmail, chunkText);
-                }
-            }).start();
+        // Бульбашка одразу; надсилання, повтори й «Скасувати» веде черга
+        List<HBox> sentRows = outboxView().sendText(currentChatHead.getChatId(), messageChunks, rawText, initialReplyToId, partnerEmail);
+        displayedMessageCount += sentRows.size();
+        // Без власної анімації бульбашки — літає тільки клон першої частини
+        for (int i = 0; i < sentRows.size(); i++) {
+            HBox row = sentRows.get(i);
+            if (i == 0) playSendFlight((VBox) row.getChildren().get(row.getChildren().size() - 1));
+            else scrollToBottom();
         }
+    }
+
+    private edu.linkup.controller.chat.OutboxView outboxView;
+
+    /** Черга надсилання у стрічці чату. */
+    private edu.linkup.controller.chat.OutboxView outboxView() {
+        if (outboxView == null) {
+            outboxView = new edu.linkup.controller.chat.OutboxView(new edu.linkup.controller.chat.OutboxView.Host() {
+                @Override public String currentChatId() { return currentChatHead != null ? currentChatHead.getChatId() : null; }
+                @Override public javafx.collections.ObservableList<Node> rows() { return messagesContainer.getChildren(); }
+                @Override public HBox buildPending(String content, String replyToId, boolean animate) {
+                    return renderer().buildPending(content, replyToId, animate);
+                }
+                @Override public void bindSent(HBox row, Message m) {
+                    loadedMessagesMap.put(m.getId(), m);
+                    renderer().bindSent(row, m);
+                }
+                @Override public HBox buildSent(Message m) {
+                    loadedMessagesMap.put(m.getId(), m);
+                    HBox row = buildMessageRow(m, true);
+                    row.setUserData(m);
+                    createMessageContextMenu(row, m);
+                    return row;
+                }
+                @Override public void markSent(VBox bubble) { markMessageAsSent(bubble); }
+                @Override public void markFailed(VBox bubble) { markMessageAsFailed(bubble); }
+                @Override public void markPending(VBox bubble) {
+                    animateStatusIcon(findStatusIcon(bubble), edu.linkup.controller.chat.MessageRenderer.ICON_CLOCK,
+                            edu.linkup.controller.chat.MessageRenderer.TICK_PENDING);
+                }
+                @Override public Message newMessage(String id, String chatId, String content, java.time.LocalDateTime at, String replyToId) {
+                    return new Message(id, chatId, currentUser.getId(), currentUser.getEmail(), content, at,
+                            false, currentUser.getAvatarUrl(), replyToId, false);
+                }
+                @Override public boolean isShown(String messageId) { return loadedMessagesMap.containsKey(messageId); }
+                @Override public void forget(String messageId) {
+                    recentlyDeletedIds.add(messageId);
+                    loadedMessagesMap.remove(messageId);
+                    if (messagesContainer.getChildren().removeIf(n -> n.getUserData() instanceof Message m && messageId.equals(m.getId()))) rowRemoved();
+                }
+                @Override public void restore(String messageId) { recentlyDeletedIds.remove(messageId); }
+                @Override public void rowRemoved() {
+                    displayedMessageCount = Math.max(0, displayedMessageCount - 1);
+                    boolean empty = messagesContainer.getChildren().stream().noneMatch(n -> n.getStyleClass().contains("msg-row"));
+                    if (empty) showEmptyChatPlaceholder();
+                }
+                @Override public void stickToBottom() { snapAndHoldBottom(); }
+                @Override public TextInputControl input() { return inputField; }
+                @Override public void notifyByEmail(String partnerEmail, String content) {
+                    new Thread(() -> checkAndSendEmailNotification(partnerEmail, content), "missed-mail").start();
+                }
+                @Override public void toast(String text) { showToast(text); }
+            }, pendingOutgoing);
+        }
+        return outboxView;
+    }
+
+    /** На яке повідомлення відповідаємо; режим відповіді після цього закрито. */
+    private String takeReplyToId() {
+        String id = replyingToMessage != null ? replyingToMessage.getId() : null;
+        exitSpecialModes();
+        return id;
     }
 
     /**
@@ -4738,134 +4759,17 @@ public class MainController implements Initializable {
         return currentChatHead != null && chatId != null && chatId.equals(currentChatHead.getChatId());
     }
 
-    private void sendFileMessage(String content) { sendFileMessage(content, null); }
-
-    /** onDone — після відповіді сервера (успіх чи ні); потрібно, щоб альбом ішов строго по черзі. */
-    private void sendFileMessage(String content, Runnable onDone) {
-        if (currentChatHead == null) { if (onDone != null) onDone.run(); return; }
-
-        final VBox bubbleBox = addMessageBubble(content, true, false);
+    /** Надіслати вже завантажений файл, голосове тощо у відкритий чат. */
+    private void sendFileMessage(String content) {
+        if (currentChatHead == null) return;
         displayedMessageCount++;
-        pendingOutgoing.add(content);
-
-        final String replyToId = (replyingToMessage != null) ? replyingToMessage.getId() : null;
-        final String targetChatId = currentChatHead.getChatId();
-        exitSpecialModes();
-
-        new Thread(() -> {
-            String newMsgId = supabaseService.sendMessageToChat(
-                    targetChatId,
-                    currentUser.getId(),
-                    content,
-                    replyToId
-            );
-
-            Platform.runLater(() -> {
-                pendingOutgoing.remove(content);
-                if (!isChatOpen(targetChatId)) {
-                    if (newMsgId == null) showToast(tr("common.send_error", "Помилка відправки"));
-                    if (onDone != null) onDone.run();
-                    return;
-                }
-                if (newMsgId != null) {
-                    markMessageAsSent(bubbleBox);
-
-                    javafx.scene.Node messageRow = bubbleBox.getParent();
-                    if (messageRow != null) {
-                        Message liveMsg = new Message(
-                                newMsgId, // 🔥 Наш реальний UUID з бази даних!
-                                targetChatId,
-                                currentUser.getId(),
-                                currentUser.getEmail(),
-                                content,
-                                java.time.LocalDateTime.now(),
-                                false,
-                                currentUser.getAvatarUrl(),
-                                replyToId,
-                                false
-                        );
-                        loadedMessagesMap.put(newMsgId, liveMsg);
-
-                        int index = messagesContainer.getChildren().indexOf(messageRow);
-                        if (index != -1) {
-                            HBox realRow = buildMessageRow(liveMsg, true);
-
-                            // 🔥 ЗВ'ЯЗУЄМО ДАНІ ДЛЯ ФАЙЛІВ
-                            realRow.setUserData(liveMsg);
-                            messagesContainer.getChildren().set(index, realRow);
-
-                            createMessageContextMenu(realRow, liveMsg);
-                        }
-                    }
-                } else {
-                    markMessageAsFailed(bubbleBox);
-                }
-                if (onDone != null) onDone.run();
-            });
-        }).start();
+        outboxView().send(currentChatHead.getChatId(), content, takeReplyToId(), null);
     }
 
     private void sendSticker(String stickerData) {
         if (currentChatHead == null) return;
-
-        String contentToSend = "STICKER:" + stickerData;   // stickerData: «URL:<адреса>#pack=…» або ім'я вбудованого
         closeStickerPicker();
-
-        final VBox bubbleBox = addMessageBubble(contentToSend, true, false);
-        displayedMessageCount++;
-        pendingOutgoing.add(contentToSend);
-
-        final String replyToId = (replyingToMessage != null) ? replyingToMessage.getId() : null;
-        final String targetChatId = currentChatHead.getChatId();
-        exitSpecialModes();
-
-        new Thread(() -> {
-            String newMsgId = supabaseService.sendMessageToChat(
-                    targetChatId,
-                    currentUser.getId(),
-                    contentToSend,
-                    replyToId
-            );
-
-            Platform.runLater(() -> {
-                pendingOutgoing.remove(contentToSend);
-                if (!isChatOpen(targetChatId)) {
-                    if (newMsgId == null) showToast(tr("common.send_error", "Помилка відправки"));
-                    return;
-                }
-                if (newMsgId != null) {
-                    javafx.scene.Node messageRow = bubbleBox.getParent();
-                    if (messageRow != null) {
-                        Message liveMsg = new Message(
-                                newMsgId, // 🔥 Наш реальний UUID з бази даних!
-                                targetChatId,
-                                currentUser.getId(),
-                                currentUser.getEmail(),
-                                contentToSend,
-                                java.time.LocalDateTime.now(),
-                                false,
-                                currentUser.getAvatarUrl(),
-                                replyToId,
-                                false
-                        );
-                        loadedMessagesMap.put(newMsgId, liveMsg);
-
-                        int index = messagesContainer.getChildren().indexOf(messageRow);
-                        if (index != -1) {
-                            HBox realRow = buildMessageRow(liveMsg, true);
-
-                            // 🔥 ЗВ'ЯЗУЄМО ДАНІ ДЛЯ СТІКЕРІВ
-                            realRow.setUserData(liveMsg);
-                            messagesContainer.getChildren().set(index, realRow);
-
-                            createMessageContextMenu(realRow, liveMsg);
-                        }
-                    }
-                } else {
-                    markMessageAsFailed(bubbleBox);
-                }
-            });
-        }).start();
+        sendFileMessage("STICKER:" + stickerData);   // stickerData: «URL:<адреса>#pack=…» або ім'я вбудованого
     }
 
     private SVGPath createMenuIcon(String svgContent, Color fillColor) {
@@ -7865,6 +7769,12 @@ public class MainController implements Initializable {
         sidebarReloadDebounce.playFromStart();
     }
 
+    /** Чати з сервера, а без мережі — останні відомі. */
+    private List<ChatHead> userChatsOrKnown() {
+        List<ChatHead> chats = supabaseService.getUserChats(currentUser.getId());
+        return chats != null ? chats : new ArrayList<>(lastSidebarChats);
+    }
+
     private void loadSidebarContentNow() {
 
         // Перевіряємо, чи є вже елементи в списку, щоб не показувати скелетон без потреби
@@ -7905,9 +7815,10 @@ public class MainController implements Initializable {
         });
 
         chatsFuture.thenAcceptBoth(usersFuture, (myChats, allUsers) -> {
-            if (myChats != null) rememberSidebarChats(myChats, true);
+            if (myChats == null) return;   // мережі немає — лишаємо показаний список
+            rememberSidebarChats(myChats, true);
             // Зберігаємо свіжі дані в локальний зашифрований файл для наступних запусків
-            if (myChats != null && !myChats.isEmpty()) {
+            if (!myChats.isEmpty()) {
                 saveEncryptedCache("linkup_sidebar_" + currentUser.getId() + ".dat", myChats);
             }
 
@@ -9818,6 +9729,12 @@ public class MainController implements Initializable {
         followBottom = true;
     }
 
+    /** Униз і втримати там, поки новий рядок (файл, фото) набирає остаточну висоту. */
+    private void snapAndHoldBottom() {
+        stickToBottomUntil = Math.max(stickToBottomUntil, System.currentTimeMillis() + 1000);
+        snapMessagesToBottom();
+    }
+
     private void playChatEntranceAnimation() {
         if (chatContainer == null || chatHeaderPanel == null || chatInputPanel == null) return;
 
@@ -9981,7 +9898,7 @@ public class MainController implements Initializable {
         if (cachedMessages == null || cachedMessages.isEmpty()) return;
 
         long currentVisibleRows = messagesContainer.getChildren().stream()
-                .filter(n -> n.getStyleClass().contains("msg-row"))
+                .filter(n -> n.getStyleClass().contains("msg-row") && !edu.linkup.controller.chat.OutboxView.isQueued(n))
                 .count();
         if (currentVisibleRows != 0) return;
 
@@ -9998,6 +9915,7 @@ public class MainController implements Initializable {
         for (edu.linkup.model.Message msg : limitedCache) rows.add(buildMessageRow(msg, isMessageFromMe(msg)));
         messagesContainer.getChildren().addAll(rows);
         displayedMessageCount = cachedMessages.size();
+        outboxView().showQueued(chatId);
 
         if (messagesRevealPending) revealMessages();   // одразу внизу, одна коротка поява
         else snapMessagesToBottom();
@@ -10055,6 +9973,7 @@ public class MainController implements Initializable {
             });
 
             // 2. ЗАВАНТАЖЕННЯ З СЕРВЕРА SUPABASE
+            final java.time.LocalDateTime requestedAt = java.time.LocalDateTime.now();
             List<edu.linkup.model.Message> serverMessages = supabaseService.getMessagesByChatId(chatId);
 
             Platform.runLater(() -> {
@@ -10068,8 +9987,9 @@ public class MainController implements Initializable {
                         displayedMessageCount = 0;
                         saveLocalMessagesCache(chatId, new ArrayList<>());
                     }
+                    boolean queued = outboxView().showQueued(chatId);
                     revealMessages();
-                    if (serverMessages != null || loadedMessagesMap.isEmpty()) showEmptyChatPlaceholder();
+                    if (!queued && loadedMessagesMap.isEmpty()) showEmptyChatPlaceholder();
                     startMessagePoller(); // Обов'язково запускаємо поллер!
                     return; // Зупиняємо метод, щоб він не намагався малювати пусті списки
                 }
@@ -10080,7 +10000,7 @@ public class MainController implements Initializable {
                 preparePendingMentions(serverMessages);
 
                 long currentVisibleRows = messagesContainer.getChildren().stream()
-                        .filter(n -> n.getStyleClass().contains("msg-row"))
+                        .filter(n -> n.getStyleClass().contains("msg-row") && !edu.linkup.controller.chat.OutboxView.isQueued(n))
                         .count();
 
                 if (serverMessages == null) {
@@ -10129,6 +10049,7 @@ public class MainController implements Initializable {
                     }
                     messagesContainer.getChildren().addAll(rows);
                     displayedMessageCount = serverMessages.size();
+                    outboxView().showQueued(chatId);
 
                     // Чат завжди відкривається на останньому повідомленні — у цьому ж кадрі
                     startMessagePoller();
@@ -10157,6 +10078,9 @@ public class MainController implements Initializable {
 
                     // Шукаємо повідомлення, які є локально, але зникли з сервера
                     for (String localId : loadedMessagesMap.keySet()) {
+                        // Надіслане вже після запиту історії у відповідь не потрапило — це не видалене
+                        java.time.LocalDateTime at = loadedMessagesMap.get(localId).getTimestamp();
+                        if (at != null && at.isAfter(requestedAt)) continue;
                         if (!serverIds.contains(localId)) {
                             idsToKill.add(localId);
                         }
@@ -10198,6 +10122,7 @@ public class MainController implements Initializable {
 
                     // Синхронізуємо лічильник з реальною кількістю повідомлень на сервері!
                     displayedMessageCount = serverMessages.size();
+                    outboxView().showQueued(chatId);
                     // Чат відкрився з кешу — живі оновлення (нові повідомлення, реакції) теж потрібні
                     startMessagePoller();
 
@@ -10378,7 +10303,10 @@ public class MainController implements Initializable {
                 int typingIndex = messagesContainer.getChildren().indexOf(typingBubbleNode);
                 messagesContainer.getChildren().add(typingIndex, newRow);
             } else {
-                messagesContainer.getChildren().add(newRow);
+                // Ще не надіслані тримаємо в самому низу
+                int at = messagesContainer.getChildren().size();
+                while (at > 0 && edu.linkup.controller.chat.OutboxView.isQueued(messagesContainer.getChildren().get(at - 1))) at--;
+                messagesContainer.getChildren().add(at, newRow);
             }
 
             // Скролимо вниз миттєво лише за потреби
@@ -10502,6 +10430,7 @@ public class MainController implements Initializable {
         if (typingTimeline != null) typingTimeline.pause();
 
         if (voiceRec != null) cancelVoiceRecording();
+        if (outboxView != null) outboxView.onChatChanged();
         this.currentChatHead = chat;
         // Повідомлення попереднього чату — геть (раніше лишались, якщо новий чат порожній, і при наступному
         // перемиканні saveOpenChatToCache записував їх у кеш ЦЬОГО чату: чуже повідомлення в «Моїх нотатках»)
@@ -14544,8 +14473,8 @@ public class MainController implements Initializable {
                 if (shortRec) { showToast("🎤 " + tr("voice.too_short", "Запис закороткий")); return; }
                 if (c == null) { showToast(vErr != null ? vErr : tr("voice.send_error", "Не вдалося надіслати голосове")); return; }
                 if (currentChatHead == null || !currentChatHead.getChatId().equals(chatId)) {
-                    // Користувач уже в іншому чаті — надсилаємо у фоні в той, де записували
-                    new Thread(() -> supabaseService.sendMessageToChat(chatId, currentUser.getId(), c, null), "voice-send-bg").start();
+                    // Користувач уже в іншому чаті — надсилаємо в той, де записували
+                    outboxView().send(chatId, c, null, null);
                     return;
                 }
                 sendFileMessage(c);
