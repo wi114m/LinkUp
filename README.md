@@ -13,13 +13,55 @@ Messenger for Windows, Linux, Android and the web
 
 <br>
 
-<img src="docs/screenshots/web.png" width="100%" alt="LinkUp web version">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
+  <img src="docs/screenshots/desktop.png" width="100%" alt="LinkUp 1.7.0 on Windows: a group chat with a poll">
+</picture>
+
+</div>
+
+<br>
+
+## New in 1.7.0 for Windows
+
+- **New look.** Redesigned light and dark themes, new icons and animations
+- **Polls, stories and chat folders**, the same as on the phone
+- **Messages survive a lost connection.** They wait in a queue, and sending can be undone
+- **Auto-deleting messages** and "mark as unread"
+- **Faster typing.** Shift+Enter for a new line, Up arrow edits your last message
+- **Drag files into a chat** or paste a screenshot with Ctrl+V
+- **Runs in the tray** after you close the window (can be turned off)
+
+[Download for Windows](https://github.com/wi114m/LinkUp/releases/latest). No admin rights needed, Java is bundled.
+
+### Themes
+
+Five built-in themes, any accent color, or your own theme from a file.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/theme-ceramic.png" alt="Ceramic theme"></td>
+    <td><img src="docs/screenshots/theme-retro.png" alt="Retro theme"></td>
+    <td><img src="docs/screenshots/theme-orbit.png" alt="Orbit theme"></td>
+  </tr>
+  <tr>
+    <td align="center">Ceramic</td>
+    <td align="center">Retro</td>
+    <td align="center">Orbit</td>
+  </tr>
+</table>
+
+### On every device
+
+<div align="center">
+
+<img src="docs/screenshots/android.png" height="420" alt="LinkUp on Android">
+&nbsp;&nbsp;
+<img src="docs/screenshots/story.png" height="420" alt="A story in LinkUp for Windows">
 
 <br><br>
 
-<img src="docs/screenshots/desktop.png" height="380" alt="LinkUp on Windows">
-&nbsp;&nbsp;
-<img src="docs/screenshots/android.png" height="380" alt="LinkUp on Android">
+<img src="docs/screenshots/web.png" width="80%" alt="LinkUp web version, in development">
 
 </div>
 
