@@ -8,7 +8,7 @@ Messenger for Windows, Linux, Android and the web
 
 [![Google Play](https://img.shields.io/badge/Google_Play-Android-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.linkup.linkupmobile)
 [![Windows](https://img.shields.io/badge/Download-Windows-0078D4?logo=windows&logoColor=white)](https://github.com/wi114m/LinkUp/releases/latest)
-![Linux](https://img.shields.io/badge/Linux-soon-lightgrey?logo=linux&logoColor=white)
+[![Linux](https://img.shields.io/badge/Download-Linux-E95420?logo=linux&logoColor=white)](#on-linux)
 ![Web](https://img.shields.io/badge/Web-in_development-lightgrey)
 
 <br>
@@ -62,6 +62,25 @@ The same chats, stories, folders and themes on the phone, plus bots with buttons
 </div>
 
 [Get it on Google Play](https://play.google.com/store/apps/details?id=com.linkup.linkupmobile)
+
+## On Linux
+
+Download from the [latest release](https://github.com/wi114m/LinkUp/releases/latest). Java is included.
+
+**Ubuntu 22.04+, Debian 12+**
+
+```
+sudo apt install ./linkup_1.7.0_amd64.deb
+```
+
+**Fedora, Arch and others**, no admin rights needed:
+
+```
+tar xzf LinkUp-1.7.0-linux-x64.tar.gz
+./LinkUp/install.sh
+```
+
+Video and sound need FFmpeg from your distribution. New versions are installed by hand, and closing the window quits the app.
 
 ## On the web
 
