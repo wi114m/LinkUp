@@ -29,6 +29,11 @@ final class BubbleMeta {
     static void place(VBox bubble, boolean mine) {
         HBox meta = metaOf(bubble);
         if (meta == null) return;
+        // VBox у JavaFX 17 тримає −1 за службову мітку. «Від'ємний відступ + найменша висота часу» міг дати
+        // рівно −1 (−32 + 24 + 7), і стиснута бульбашка зациклювала розкладку. З нульовою найменшою висотою
+        // сума завжди далека від −1, а сама бульбашка не стискається.
+        meta.setMinHeight(0);
+        bubble.setMinHeight(Region.USE_PREF_SIZE);
         boolean bare = !bubble.getStyleClass().contains(MessageRenderer.SENT)
                 && !bubble.getStyleClass().contains(MessageRenderer.RECEIVED);
         meta.getStyleClass().remove("meta-pill");
