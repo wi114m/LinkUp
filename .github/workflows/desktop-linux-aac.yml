@@ -13,11 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         image: ['ubuntu:24.04', 'debian:13']
+        audio: [pulse, pipewire]
     container: ${{ matrix.image }}
     steps:
       - run: |
           apt-get update -q
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -q xvfb ffmpeg curl gdb procps libgtk-3-0 pulseaudio pulseaudio-utils libasound2-plugins pipewire pipewire-alsa pipewire-pulse wireplumber dbus dbus-x11 libxtst6 ca-certificates >/dev/null
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q xvfb ffmpeg curl gdb procps libgtk-3-0 pulseaudio-utils ${{ matrix.audio == 'pulse' && 'pulseaudio libasound2-plugins' || 'pipewire pipewire-alsa pipewire-pulse wireplumber' }} dbus dbus-x11 libxtst6 ca-certificates >/dev/null
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '23' }
@@ -42,7 +43,5 @@ jobs:
           timeout 40 gdb -p $! -batch -ex 'thread apply all bt 16' 2>/dev/null | grep -E '^#|^Thread' | awk '/^Thread/{if(b~/gst|snd_|pulse|avcodec|pipewire/)print b;b=""}{b=b"\n"$0}END{if(b~/gst|snd_|pulse|avcodec|pipewire/)print b}' | cut -c1-150 | head -140 | sed "s/^/BT $1 /"
           X
           chmod -R a+rX /w; Xvfb :7 -screen 0 800x600x24 >/dev/null 2>&1 & sleep 1; echo 0 > /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true
-          rm -f /etc/alsa/conf.d/99-pulse.conf; echo 'pcm.!default { type pulse }' > /etc/asound.conf
-          runuser -u tester -- dbus-run-session bash /w/t.sh pulse "$J"
-          echo 'pcm.!default { type pipewire }' > /etc/asound.conf
-          runuser -u tester -- dbus-run-session bash /w/t.sh pipewire "$J"
+          echo "pcm.!default { type ${{ matrix.audio }} }" > /etc/asound.conf
+          runuser -u tester -- dbus-run-session bash /w/t.sh ${{ matrix.audio }} "$J"
