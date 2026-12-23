@@ -27,7 +27,7 @@ jobs:
           export DISPLAY=:7 XDG_RUNTIME_DIR=/tmp/pa PULSE_SERVER=unix:/tmp/pa/native; mkdir -p /tmp/pa; chmod 700 /tmp/pa
           pulseaudio -n --daemonize=yes --exit-idle-time=-1 -L module-null-sink -L "module-native-protocol-unix socket=/tmp/pa/native" || true
           mkdir /w; ffmpeg -loglevel error -f lavfi -i sine=440 -t 10 -c:a aac -ac 2 -ar 48000 /w/s.m4a; ffmpeg -loglevel error -f lavfi -i sine=440 -t 10 /w/s.wav; ffmpeg -loglevel error -f lavfi -i sine=440 -t 10 -c:a libmp3lame /w/s.mp3
-          for v in 21.0.9 23.0.2 24.0.2 25.0.1; do
+          for v in 21.0.13 24.0.2 25.0.5; do
             cp=; for m in base graphics media; do f=/w/$m-$v.jar; curl -sf -o $f https://repo1.maven.org/maven2/org/openjfx/javafx-$m/$v/javafx-$m-$v-linux.jar || echo "no $m $v"; cp=$cp:$f; done
             for dev in pulse null; do
               echo "pcm.!default { type $dev }" > /etc/asound.conf
