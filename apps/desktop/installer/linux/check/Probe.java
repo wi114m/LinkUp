@@ -44,11 +44,13 @@ public class Probe {
         return true;
     }
 
+    private static MediaPlayer p;   // без посилання програвач може прибрати збирач сміття
+
     static boolean media(String file) throws Exception {
         Platform.startup(() -> { });
         CompletableFuture<String> done = new CompletableFuture<>();
         Platform.runLater(() -> {
-            MediaPlayer p = new MediaPlayer(new Media(Path.of(file).toUri().toString()));
+            p = new MediaPlayer(new Media(Path.of(file).toUri().toString()));
             p.setOnError(() -> done.complete("error " + p.getError()));
             p.currentTimeProperty().addListener((o, x, t) -> { if (t.toMillis() > 300) done.complete("playing " + p.getMedia().getWidth()); });
             p.statusProperty().addListener((o, x, s) -> System.out.println("status " + s));

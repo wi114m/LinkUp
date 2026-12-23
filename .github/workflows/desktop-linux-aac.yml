@@ -38,7 +38,7 @@ jobs:
           fi
           sleep 1; pactl info | grep -E "Server Name|Default Sink" | sed "s/^/RES $1 /"
           for v in 24.0.2 25.0.5; do cp=/w/base-$v.jar:/w/graphics-$v.jar:/w/media-$v.jar
-            for f in s.m4a m.m4a s.wav v.mp4; do for n in 1 2 3; do echo "RES $1 $v $f $($2 -cp $cp /w/Aac.java /w/$f 2>/dev/null | tail -1)"; done; done; done
+            for f in s.m4a m.m4a v.mp4; do for n in 1 2 3 4 5 6 7 8; do echo "RES $1 $v $f $($2 -cp $cp /w/Aac.java /w/$f 2>/dev/null | tail -1)"; done; done; done
           $2 -cp $cp /w/Aac.java /w/s.m4a hold >/dev/null 2>&1 & sleep 12
           timeout 40 gdb -p $! -batch -ex 'thread apply all bt 16' 2>/dev/null | grep -E '^#|^Thread' | awk '/^Thread/{if(b~/gst|snd_|pulse|avcodec|pipewire/)print b;b=""}{b=b"\n"$0}END{if(b~/gst|snd_|pulse|avcodec|pipewire/)print b}' | cut -c1-150 | head -140 | sed "s/^/BT $1 /"
           X
