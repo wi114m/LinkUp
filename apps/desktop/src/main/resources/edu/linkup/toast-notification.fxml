@@ -10,7 +10,7 @@
 <?import javafx.scene.control.Button?>
 
 <StackPane fx:id="rootPane" prefWidth="340.0" style="-fx-background-color: transparent;"
-           stylesheets="@styles/toast.css" xmlns="http://javafx.com/javafx/17"
+           stylesheets="@styles/theme.css, @styles/toast.css" xmlns="http://javafx.com/javafx/17"
            xmlns:fx="http://javafx.com/fxml/1" fx:controller="edu.linkup.controller.ToastNotificationController">
 
     <HBox fx:id="toastCard" alignment="CENTER_LEFT" spacing="15.0" styleClass="toast-glass-card" onMouseClicked="#onToastClicked">
@@ -31,7 +31,7 @@
         <Button onAction="#closeToast" styleClass="toast-close-btn">
             <graphic>
                 <SVGPath content="M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z"
-                         fill="#dcddde" scaleX="0.6" scaleY="0.6" />
+                         style="-fx-fill: -fx-text-secondary;" scaleX="0.6" scaleY="0.6" />
             </graphic>
         </Button>
     </HBox>

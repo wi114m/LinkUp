@@ -290,6 +290,8 @@ public final class MessageRenderer {
             color = host.safeColor(msg.getSenderAura(), null);
             if (color == null) {
                 Color c = CreateChatController.colorFor(msg.getSenderId());
+                // Кольори аватарів темні: на темній бульбашці ім'я треба висвітлити
+                if (edu.linkup.utils.ThemeManager.getInstance().isDarkMode()) c = c.interpolate(Color.WHITE, 0.45);
                 color = String.format("#%02X%02X%02X", (int) (c.getRed() * 255), (int) (c.getGreen() * 255), (int) (c.getBlue() * 255));
             }
         }
@@ -455,7 +457,8 @@ public final class MessageRenderer {
             }
         } else {
             var res = MessageRenderer.class.getResourceAsStream("/edu/linkup/images/" + info);
-            if (res != null) iv.setImage(new Image(res));
+            if (res == null) return MediaPlaceholder.create(140, 140, null);   // стікер є лише в іншій версії програми
+            iv.setImage(new Image(res));
         }
         bubble.setStyle("-fx-padding: 5; -fx-background-color: transparent; -fx-effect: null;");
         return iv;

@@ -696,30 +696,6 @@
     -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
-.menu-item:focused, .menu-item:hover {
-    -fx-background-color: -fx-accent;
-}
-.menu-item:focused .label, .menu-item:hover .label {
-    -fx-text-fill: -fx-text-inverted;
-}
-
-.delete-menu-item .label {
-    -fx-text-fill: -fx-danger !important;
-}
-.delete-menu-item:focused, .delete-menu-item:hover {
-    -fx-background-color: -fx-danger !important;
-}
-.delete-menu-item:focused .label, .delete-menu-item:hover .label {
-    -fx-text-fill: -fx-text-inverted !important;
-}
-
-.menu-item:focused SVGPath, .menu-item:hover SVGPath {
-    -fx-fill: -fx-text-inverted !important;
-}
-.delete-menu-item:focused SVGPath, .delete-menu-item:hover SVGPath {
-    -fx-fill: -fx-text-inverted !important;
-}
-
 /* ======================================================================
    🔥 ПОВНІСТЮ НЕВИДИМИЙ СКРОЛБАР ДЛЯ МЕНЮ ТЕГІВ (Бронебійний варіант)
    ====================================================================== */

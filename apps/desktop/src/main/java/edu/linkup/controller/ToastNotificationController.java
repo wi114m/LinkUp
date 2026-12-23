@@ -17,6 +17,7 @@ public class ToastNotificationController {
 
     public void setData(String title, String message, String chatId) {
         this.chatId = chatId;
+        toastCard.setStyle(edu.linkup.utils.Design.rootStyle(edu.linkup.utils.ThemeManager.getInstance().isDarkMode(), edu.linkup.utils.ThemeManager.getInstance().getCurrentAccent()));
         lblTitle.setText(title);
         edu.linkup.utils.LuIcons.decorate(lblMessage);   // «🔒 …», «🎤 …» → векторні іконки LinkUp
         lblMessage.setText(message);

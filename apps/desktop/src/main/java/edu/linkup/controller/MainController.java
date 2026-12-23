@@ -4630,7 +4630,7 @@ public class MainController implements Initializable {
             contextMenu.getItems().add(remindItem);
             if (savable && currentChatHead != null && !currentChatHead.isNotes()) {
                 javafx.scene.control.MenuItem saveItem = new javafx.scene.control.MenuItem(tr("notes.save", "Зберегти в нотатки"));
-                saveItem.setGraphic(createMenuIcon(IC_BOOKMARK, iconColor));
+                saveItem.setGraphic(createMenuIcon(IC_BOOKMARK_LINE, iconColor));
                 saveItem.setOnAction(e -> saveToNotes(msg));
                 contextMenu.getItems().add(saveItem);
             }
@@ -4645,7 +4645,7 @@ public class MainController implements Initializable {
 
             javafx.scene.control.MenuItem deleteItem = new javafx.scene.control.MenuItem(lang.getString("context.delete"));
             deleteItem.getStyleClass().add("delete-menu-item");
-            deleteItem.setGraphic(createMenuIcon(SVG_DELETE, javafx.scene.paint.Color.valueOf("#FF453A")));
+            deleteItem.setGraphic(createMenuIcon(SVG_DELETE, javafx.scene.paint.Color.web(edu.linkup.utils.Design.of(isDark).danger())));
 
             deleteItem.setOnAction(e -> animateMessagesRefresh(messageNode, msg));
 
@@ -4661,7 +4661,7 @@ public class MainController implements Initializable {
 
             String SVG_REPORT = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM11.25 12.75L11.25 7.5A0.75 0.75 0 0 1 12.75 7.5L12.75 12.75A0.75 0.75 0 0 1 11.25 12.75ZM13.12 16.12A1.12 1.12 0 1 1 12 15A1.12 1.12 0 0 1 13.12 16.12Z";
             reportItem.setGraphic(createMenuIcon(SVG_REPORT, javafx.scene.paint.Color.web(edu.linkup.utils.Design.of(isDark).danger())));
-            reportItem.setStyle("-fx-text-fill: -fx-danger; -fx-font-weight: bold;");
+            reportItem.getStyleClass().add("delete-menu-item");
 
             reportItem.setOnAction(e -> showReportDialog(msg.getChatId(), msg.getId()));
 
@@ -12375,6 +12375,7 @@ public class MainController implements Initializable {
     // ═════════════════════════ нагадування · відкладене надсилання · «Мої нотатки» ═════════════════════════
 
     private static final String IC_ALARM = "M21 6.67A0.75 0.75 0 0 1 19.99 6.34A8.82 8.82 0 0 0 16.85 2.88A0.75 0.75 0 1 1 17.65 1.62A10.45 10.45 0 0 1 21.32 5.65A0.75 0.75 0 0 1 21 6.67ZM3.35 6.75A0.75 0.75 0 0 0 4.01 6.35A8.82 8.82 0 0 1 7.15 2.88A0.75 0.75 0 1 0 6.35 1.62A10.45 10.45 0 0 0 2.68 5.65A0.75 0.75 0 0 0 3.35 6.75ZM20.79 16.49A1.5 1.5 0 0 1 19.5 18.75L15.67 18.75A3.75 3.75 0 0 1 8.32 18.75L4.5 18.75A1.5 1.5 0 0 1 3.21 16.49C4.05 15.04 4.5 12.96 4.5 10.5A7.5 7.5 0 0 1 19.5 10.5C19.5 12.96 19.95 15.04 20.79 16.49ZM14.12 18.75L9.88 18.75A2.25 2.25 0 0 0 14.12 18.75ZM19.5 17.25C18.5 15.54 18 13.27 18 10.5A6 6 0 0 0 6 10.5C6 13.27 5.5 15.54 4.5 17.25Z";
+    private static final String IC_BOOKMARK_LINE = "M17.25 3L6.75 3A1.5 1.5 0 0 0 5.25 4.5L5.25 21A0.75 0.75 0 0 0 6.4 21.64L12 18.13L17.6 21.64A0.75 0.75 0 0 0 18.75 21L18.75 4.5A1.5 1.5 0 0 0 17.25 3ZM6.75 4.5L17.25 4.5L17.25 19.65L12.4 16.6A0.75 0.75 0 0 0 11.6 16.6L6.75 19.65Z";
     private static final String IC_BOOKMARK = "M17.25 3L6.75 3A1.5 1.5 0 0 0 5.25 4.5L5.25 21A0.75 0.75 0 0 0 6.4 21.64L12 18.13L17.6 21.64A0.75 0.75 0 0 0 18.75 21L18.75 4.5A1.5 1.5 0 0 0 17.25 3Z";
     private static final String IC_SUN = "M11.25 3.75L11.25 1.5A0.75 0.75 0 0 1 12.75 1.5L12.75 3.75A0.75 0.75 0 0 1 11.25 3.75ZM18 12A6 6 0 1 1 12 6A6.01 6.01 0 0 1 18 12ZM16.5 12A4.5 4.5 0 1 0 12 16.5A4.5 4.5 0 0 0 16.5 12ZM5.47 6.53A0.75 0.75 0 0 0 6.53 5.47L5.03 3.97A0.75 0.75 0 0 0 3.97 5.03ZM5.47 17.47L3.97 18.97A0.75 0.75 0 0 0 5.03 20.03L6.53 18.53A0.75 0.75 0 0 0 5.47 17.47ZM18 6.75A0.75 0.75 0 0 0 18.53 6.53L20.03 5.03A0.75 0.75 0 0 0 18.97 3.97L17.47 5.47A0.75 0.75 0 0 0 18 6.75ZM18.53 17.47A0.75 0.75 0 0 0 17.47 18.53L18.97 20.03A0.75 0.75 0 0 0 20.03 18.97ZM4.5 12A0.75 0.75 0 0 0 3.75 11.25L1.5 11.25A0.75 0.75 0 0 0 1.5 12.75L3.75 12.75A0.75 0.75 0 0 0 4.5 12ZM12 19.5A0.75 0.75 0 0 0 11.25 20.25L11.25 22.5A0.75 0.75 0 0 0 12.75 22.5L12.75 20.25A0.75 0.75 0 0 0 12 19.5ZM22.5 11.25L20.25 11.25A0.75 0.75 0 0 0 20.25 12.75L22.5 12.75A0.75 0.75 0 0 0 22.5 11.25Z";
     private static final String IC_MOON = "M21.89 13.33A0.75 0.75 0 0 0 21.14 13.15A8.26 8.26 0 0 1 10.85 2.85A0.75 0.75 0 0 0 9.91 1.92A9.83 9.83 0 0 0 4.95 5.38A9.75 9.75 0 0 0 12.75 21A9.66 9.66 0 0 0 18.61 19.04A9.83 9.83 0 0 0 22.08 14.08A0.75 0.75 0 0 0 21.89 13.33ZM17.71 17.84A8.25 8.25 0 0 1 6.16 6.29A8.34 8.34 0 0 1 9.1 3.85A9.94 9.94 0 0 0 9 5.25A9.76 9.76 0 0 0 18.75 15A9.94 9.94 0 0 0 20.15 14.9A8.34 8.34 0 0 1 17.71 17.84Z";

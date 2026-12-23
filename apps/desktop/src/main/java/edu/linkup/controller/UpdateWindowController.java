@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 /** Примусове вікно оновлення: критичне оновлення або версія нижче мінімальної підтримуваної. */
 public class UpdateWindowController {
 
+    @FXML private VBox rootBox;
     @FXML private Label lblTitle;
     @FXML private Label lblVersion;
     @FXML private Label lblReason;
@@ -31,6 +32,7 @@ public class UpdateWindowController {
 
     public void setup(UpdateService u) {
         this.updates = u;
+        rootBox.setStyle(edu.linkup.utils.Design.rootStyle(edu.linkup.utils.ThemeManager.getInstance().isDarkMode(), edu.linkup.utils.ThemeManager.getInstance().getCurrentAccent()));
         u.addListener(listener);
         UpdateService.Release r = u.latest();
         lblTitle.setText(I18n.tr("update.forced_title", "Потрібне оновлення"));

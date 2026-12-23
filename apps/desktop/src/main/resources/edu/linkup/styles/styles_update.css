@@ -1,38 +1,38 @@
-/* Примусове вікно оновлення (окрема сцена — власні кольори) */
+/* Примусове вікно оновлення (окрема сцена, тему ставить контролер) */
 .upd-card {
-    -fx-background-color: #1C1C24;
+    -fx-background-color: -fx-bg-elevated;
     -fx-background-radius: 22;
-    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-color: -fx-divider-color;
     -fx-border-radius: 22;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 36, 0.05, 0, 12);
 }
 .upd-icon {
     -fx-background-color: -fx-accent;
-    -fx-background-radius: 100;
+    -fx-background-radius: 18;
     -fx-min-width: 64; -fx-min-height: 64; -fx-max-width: 64; -fx-max-height: 64;
     -fx-effect: null;
 }
 .upd-icon-svg { -fx-fill: white; }
-.upd-title { -fx-text-fill: white; -fx-font-size: 21px; -fx-font-weight: bold; }
+.upd-title { -fx-text-fill: -fx-text-primary; -fx-font-size: 21px; -fx-font-weight: bold; }
 .upd-version { -fx-text-fill: -fx-accent; -fx-font-size: 13.5px; -fx-font-weight: bold; }
-.upd-reason { -fx-text-fill: #c8cce0; -fx-font-size: 12.5px; }
+.upd-reason { -fx-text-fill: -fx-text-secondary; -fx-font-size: 12.5px; }
 .upd-notes-box {
-    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-background-color: -lu-field;
     -fx-background-radius: 12;
     -fx-padding: 12 12 10 14;
 }
-.upd-caption { -fx-text-fill: #8f94b3; -fx-font-size: 12.5px; -fx-font-weight: 600; }
+.upd-caption { -fx-text-fill: -fx-text-secondary; -fx-font-size: 12.5px; -fx-font-weight: 600; }
 .upd-scroll, .upd-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
 .upd-scroll { -fx-padding: 0; }
 .upd-scroll .scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 6; }
-.upd-scroll .scroll-bar .thumb { -fx-background-color: rgba(255, 255, 255, 0.2); -fx-background-radius: 3; }
+.upd-scroll .scroll-bar .thumb { -fx-background-color: -lu-hint; -fx-background-radius: 3; }
 .upd-scroll .increment-button, .upd-scroll .decrement-button { -fx-padding: 0; -fx-shape: ""; }
-.upd-note-version { -fx-text-fill: white; -fx-font-size: 12.5px; -fx-font-weight: bold; }
-.upd-note-text { -fx-text-fill: #c8cce0; -fx-font-size: 12px; }
-.upd-progress { -fx-accent: -fx-accent; -fx-pref-height: 8; }
-.upd-progress > .track { -fx-background-color: rgba(255, 255, 255, 0.1); -fx-background-radius: 4; }
+.upd-note-version { -fx-text-fill: -fx-text-primary; -fx-font-size: 12.5px; -fx-font-weight: bold; }
+.upd-note-text { -fx-text-fill: -fx-text-secondary; -fx-font-size: 12px; }
+.upd-progress { -fx-pref-height: 8; }
+.upd-progress > .track { -fx-background-color: -fx-divider-color; -fx-background-radius: 4; }
 .upd-progress > .bar { -fx-background-color: -fx-accent; -fx-background-radius: 4; -fx-background-insets: 0; }
-.upd-status { -fx-text-fill: #c8cce0; -fx-font-size: 12px; }
+.upd-status { -fx-text-fill: -fx-text-secondary; -fx-font-size: 12px; }
 .upd-status-error { -fx-text-fill: -fx-danger; }
 .upd-primary {
     -fx-background-color: -fx-accent;
@@ -45,7 +45,7 @@
 .upd-ghost {
     -fx-background-color: transparent;
     -fx-background-radius: 12;
-    -fx-text-fill: #ff9f9e; -fx-font-size: 13.5px; -fx-font-weight: bold;
+    -fx-text-fill: -fx-danger; -fx-font-size: 13.5px; -fx-font-weight: bold;
     -fx-padding: 10 18; -fx-cursor: hand;
 }
 .upd-ghost:hover { -fx-background-color: -lu-danger-soft; }
