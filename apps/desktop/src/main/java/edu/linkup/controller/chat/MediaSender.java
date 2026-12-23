@@ -83,6 +83,10 @@ public final class MediaSender {
         ObservableList<Node> rows();
         /** Прокрутити стрічку в самий низ (синхронно) і тримати її там, коли вона виросте. */
         void stickToBottom();
+        /** Вікно, стрічка і її прокрутка — для польоту кадрів. */
+        Pane root();
+        VBox list();
+        javafx.scene.control.ScrollPane feed();
         User currentUser();
         /** Повідомлення з таким id уже є в стрічці (наприклад, прийшло з історії). */
         boolean isShown(String messageId);
@@ -198,17 +202,25 @@ public final class MediaSender {
         Runnable closeSheet = host.sheet(body, 460);
         close.setOnAction(e -> closeSheet.run());
         Runnable doSend = () -> {
+            MediaFlight flight = capture(preview);
             closeSheet.run();
             boolean compress = !hd.isSelected();
             saveCompressPreference(compress);
             String text = caption.getText().trim();
             // Підпис узяли з поля вводу — не лишаємо його там дублем
             if (!text.isEmpty() && text.equals(host.composerText().trim())) host.clearComposer();
-            send(media, text, compress, then);
+            send(media, text, compress, then, flight);
         };
         send.setOnAction(e -> doSend.run());
         caption.setOnAction(e -> doSend.run());
         Platform.runLater(caption::requestFocus);
+    }
+
+    /** Кадри з прев'ю для польоту: одне велике або стрічка мініатюр. */
+    private MediaFlight capture(Node preview) {
+        if (preview instanceof javafx.scene.control.ScrollPane sc && sc.getContent() instanceof HBox strip)
+            return MediaFlight.capture(host.root(), strip.getChildren().subList(0, Math.min(ALBUM_LIMIT, strip.getChildren().size())), sc);
+        return MediaFlight.capture(host.root(), ((StackPane) preview).getChildren(), null);
     }
 
     /** «Фото», «Відео» або «3 фото й відео». */
@@ -279,13 +291,25 @@ public final class MediaSender {
 
     /** Надіслати одразу, без вікна вибору (підпис — у першого файлу). */
     public void send(List<File> media, String caption, boolean compress, Runnable then) {
+        send(media, caption, compress, then, null);
+    }
+
+    private void send(List<File> media, String caption, boolean compress, Runnable then, MediaFlight flight) {
         String chatId = host.currentChatId();
-        if (chatId == null || media.isEmpty()) { if (then != null) then.run(); return; }
+        if (chatId == null || media.isEmpty()) {
+            if (flight != null) flight.cancel();
+            if (then != null) then.run();
+            return;
+        }
         Upload up = new Upload(chatId, new ArrayList<>(media), caption, compress, then, host.takeReplyToId());
         // Спершу прев'ю (кілька десятків мс у фоні) — бульбашка одразу у фінальному розмірі
         preloadPreviews(up.media.subList(0, Math.min(up.media.size(), ALBUM_LIMIT)), () -> {
-            if (!chatId.equals(host.currentChatId())) { run(up); return; }   // чат уже інший — лише надсилаємо
-            addPlaceholder(up);
+            if (!chatId.equals(host.currentChatId())) {   // чат уже інший — лише надсилаємо
+                if (flight != null) flight.cancel();
+                run(up);
+                return;
+            }
+            addPlaceholder(up, flight);
             run(up);
         });
     }
@@ -306,6 +330,7 @@ public final class MediaSender {
         /** Стабільний id альбому для кожної десятки (щоб «Повторити» не розірвало альбом навпіл). */
         final Map<Integer, String> albumIds = new HashMap<>();
         HBox row;
+        Node visual;   // саме фото або сітка альбому
         StackPane overlay;
         ProgressIndicator ring;
         Label status;
@@ -365,13 +390,17 @@ public final class MediaSender {
         t.start();
     }
 
-    private void addPlaceholder(Upload up) {
+    private void addPlaceholder(Upload up, MediaFlight flight) {
         List<String> local = localContents(up.media.subList(0, Math.min(up.media.size(), ALBUM_LIMIT)), up.caption);
         // Та сама побудова, що й у справжнього повідомлення, — після заміни нічого не зсувається
         HBox row = host.buildPendingRow(local.get(0));
-        if (row == null) return;
+        if (row == null) {
+            if (flight != null) flight.cancel();
+            return;
+        }
         row.getStyleClass().add("upload-row");
         up.row = row;
+        RowWave wave = new RowWave(host.list(), host.feed());
         host.rows().add(row);
 
         if (local.size() > 1) {
@@ -381,7 +410,15 @@ public final class MediaSender {
         }
         addProgressOverlay(up, row);
         host.stickToBottom();
-        playSendAnimation(row);
+        if (flight == null) return;
+        if (up.visual == null) { flight.cancel(); return; }
+        List<Node> tiles = new ArrayList<>();
+        if (local.size() > 1 && up.visual instanceof VBox grid)
+            for (Node line : grid.getChildren()) tiles.addAll(((HBox) line).getChildren());
+        else tiles.add(up.visual);
+        List<Image> sharp = new ArrayList<>();
+        for (File f : up.media.subList(0, Math.min(up.media.size(), ALBUM_LIMIT))) sharp.add(PREVIEWS.get(f.toURI().toString()));
+        flight.fly(row.getChildren().get(row.getChildren().size() - 1), tiles, sharp, wave);
     }
 
     /** Локальний content для прев'ю (той самий формат, що й справжній, лише з file: URL). */
@@ -408,6 +445,7 @@ public final class MediaSender {
             visual = withCaption.getChildren().get(0);
             parent = withCaption;
         }
+        up.visual = visual;
         int idx = parent.getChildren().indexOf(visual);
         StackPane wrap = new StackPane();
         if (visual == media) { wrap.setId("media-content"); media.setId(null); }
@@ -431,45 +469,6 @@ public final class MediaSender {
         up.overlay = new StackPane(center);
         up.overlay.getStyleClass().add("upload-overlay");
         wrap.getChildren().add(up.overlay);
-    }
-
-    /**
-     * Поява бульбашки, як у iMessage: підйом від поля вводу + легке збільшення від правого нижнього
-     * кута + проявлення. Рухається лише сама бульбашка (не рядок), без пружинного перельоту.
-     * Розмітку рахуємо одразу, тож півот правильний з першого кадру (раніше він ставився кадром пізніше
-     * і бульбашка спершу «їхала» з лівого верхнього кута).
-     */
-    private static void playSendAnimation(HBox row) {
-        if (Motion.reduced() || row.getChildren().isEmpty()) return;
-        Node bubble = row.getChildren().get(row.getChildren().size() - 1);
-        if (row.getParent() instanceof javafx.scene.Parent p) {
-            p.applyCss();
-            p.layout();
-        }
-        Bounds b = bubble.getLayoutBounds();
-        Scale grow = new Scale(0.9, 0.9, b.getMaxX(), b.getMaxY());
-        bubble.getTransforms().add(grow);
-        bubble.setOpacity(0);
-        bubble.setTranslateY(28);
-
-        Timeline t = new Timeline(
-                new KeyFrame(Duration.ZERO,
-                        new KeyValue(bubble.translateYProperty(), 28),
-                        new KeyValue(grow.xProperty(), 0.9),
-                        new KeyValue(grow.yProperty(), 0.9),
-                        new KeyValue(bubble.opacityProperty(), 0)),
-                new KeyFrame(Motion.T_FAST,
-                        new KeyValue(bubble.opacityProperty(), 1, Motion.EASE_OUT)),
-                new KeyFrame(Motion.T_MEDIUM,
-                        new KeyValue(bubble.translateYProperty(), 0, Motion.EMPHASIZED),
-                        new KeyValue(grow.xProperty(), 1, Motion.EMPHASIZED),
-                        new KeyValue(grow.yProperty(), 1, Motion.EMPHASIZED)));
-        t.setOnFinished(e -> {
-            bubble.getTransforms().remove(grow);
-            bubble.setOpacity(1);
-            bubble.setTranslateY(0);
-        });
-        t.play();
     }
 
     private static void setStatus(Upload up, int done) {

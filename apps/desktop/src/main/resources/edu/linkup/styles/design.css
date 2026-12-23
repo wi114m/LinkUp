@@ -883,3 +883,28 @@
 .story-action { -fx-background-color: rgba(255, 255, 255, 0.18); -fx-background-radius: 12; -fx-text-fill: white; -fx-font-size: 13px; -fx-padding: 8 14 8 14; -fx-cursor: hand; }
 .story-action:hover { -fx-background-color: rgba(255, 255, 255, 0.28); }
 .story-preview { -fx-background-color: -lu-field; -fx-background-radius: 12; }
+
+/* ── «Зараз грає»: картка завжди темна, кольори бере з обкладинки ── */
+.np-title { -fx-text-fill: white; -fx-font-size: 19px; -fx-font-weight: bold; }
+.np-artist { -fx-text-fill: rgba(255, 255, 255, 0.7); -fx-font-size: 15px; }
+.np-time { -fx-text-fill: rgba(255, 255, 255, 0.62); -fx-font-size: 12px; }
+.np-icon { -fx-fill: white; }
+.np-btn {
+    -fx-background-color: transparent;
+    -fx-background-radius: 12;
+    -fx-min-width: 40; -fx-pref-width: 40; -fx-min-height: 40; -fx-pref-height: 40;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+.np-btn:hover { -fx-background-color: rgba(255, 255, 255, 0.12); }
+.np-btn:pressed { -fx-opacity: 0.6; }
+.np-btn.np-on { -fx-background-color: rgba(255, 255, 255, 0.22); }
+.np-play { -fx-min-width: 60; -fx-pref-width: 60; -fx-min-height: 60; -fx-pref-height: 60; -fx-background-radius: 30; }
+.np-bar { -fx-cursor: hand; }
+.np-bar-track { -fx-background-color: rgba(255, 255, 255, 0.24); -fx-background-radius: 5; }
+.np-bar-fill { -fx-background-color: rgba(255, 255, 255, 0.92); -fx-background-radius: 5; }
+.np-list, .np-list > .viewport { -fx-background-color: transparent; }
+.np-row { -fx-background-radius: 12; -fx-cursor: hand; }
+.np-row:hover { -fx-background-color: rgba(255, 255, 255, 0.10); }
+.np-row-on { -fx-background-color: rgba(255, 255, 255, 0.16); }
+.np-row-name { -fx-text-fill: white; -fx-font-size: 14px; }

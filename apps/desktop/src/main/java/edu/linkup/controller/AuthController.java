@@ -1399,14 +1399,14 @@ public class AuthController implements Initializable {
                 dotsBox.setAlignment(Pos.CENTER);
                 for (int i = 0; i < 3; i++) {
                     javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(3, Color.WHITE);
-                    TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_MEDIUM, dot);
+                    TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_LOOP, dot);
                     jump.setByY(-4);
                     jump.setAutoReverse(true);
                     jump.setCycleCount(Animation.INDEFINITE);
                     jump.setDelay(Duration.millis(i * 100));
                     jump.setInterpolator(edu.linkup.utils.Motion.EASE_IN_OUT);
                     edu.linkup.utils.AnimGuard.bind(jump, dot);
-                    jump.play();
+                    edu.linkup.utils.Motion.playLoop(jump);
                     dotsBox.getChildren().add(dot);
                 }
 

@@ -4,7 +4,10 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.function.DoubleConsumer;
 import javafx.animation.Animation;
+import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
@@ -17,9 +20,9 @@ import javafx.scene.Node;
 import javafx.util.Duration;
 
 /**
- * Зменшення руху (reduced motion). Декоративні анімації (конфеті, хвилі, гойдання, «дихання» тотема)
- * вимикаються, якщо в Windows вимкнено «Ефекти анімації» (Параметри → Спеціальні можливості → Візуальні ефекти).
- * Анімації, що пояснюють зміну стану (відкриття вікон, поява повідомлень), лишаються.
+ * Рух у додатку: тривалості, криві, пружина й спільний годинник. Якщо в Windows вимкнено «Ефекти анімації»
+ * (Параметри → Спеціальні можливості → Візуальні ефекти), анімацій немає: декоративні не запускаються,
+ * а переходи стану миттєві.
  *
  * Можна примусово ввімкнути/вимкнути: -Dlinkup.reducedMotion=true|false.
  */
@@ -34,18 +37,34 @@ public final class Motion {
     // Ті самі 170 / 230 / 280 мс, що в Android; відгук на натискання — 90 мс.
 
     /** Натискання, «клік»-відгук, дрібні піктограми. */
-    public static final Duration T_PRESS = Duration.millis(90);
+    public static Duration T_PRESS = Duration.millis(90);
     /** Наведення, підсвітка, швидке згасання/поява дрібних елементів. */
-    public static final Duration T_FAST = Duration.millis(170);
+    public static Duration T_FAST = Duration.millis(170);
     /** Стандартна зміна стану: поява рядка, тост, перемикання вмісту. */
-    public static final Duration T_BASE = Duration.millis(230);
+    public static Duration T_BASE = Duration.millis(230);
     /** Панелі, меню, картки. */
-    public static final Duration T_MEDIUM = Duration.millis(280);
+    public static Duration T_MEDIUM = Duration.millis(280);
     /** Великі входи (вікно, чат), святкові моменти. */
-    public static final Duration T_SLOW = Duration.millis(280);
+    public static Duration T_SLOW = Duration.millis(280);
+
+    /** Період нескінченних петель (крапки набору, індикатор запису); не залежить від налаштувань системи. */
+    public static final Duration T_LOOP = Duration.millis(280);
+
+    private static final Duration INSTANT = Duration.millis(1);
+
+    private static void setReduced(boolean on) {
+        reduced = on;
+        if (on) T_PRESS = T_FAST = T_BASE = T_MEDIUM = T_SLOW = INSTANT;
+    }
+
+    /** Нескінченна петля: якщо анімації вимкнено, не запускається. */
+    public static void playLoop(Animation a) {
+        if (!reduced) a.play();
+    }
 
     /** Найближчий крок шкали для довільної тривалості (довгі декоративні петлі не чіпаємо). */
     public static Duration step(double ms) {
+        if (reduced) return ms > 700 ? Duration.millis(ms) : INSTANT;
         if (ms <= 110) return T_PRESS;
         if (ms <= 200) return T_FAST;
         if (ms <= 255) return T_BASE;
@@ -61,6 +80,7 @@ public final class Motion {
      * в одному Timeline зберігається — змінюється лише загальний темп.
      */
     public static Duration ui(double ms) {
+        if (reduced) return INSTANT;
         if (ms <= 160) return Duration.millis(ms);
         return Duration.millis(Math.round(160 + (ms - 160) * 0.4));
     }
@@ -92,6 +112,63 @@ public final class Motion {
             return bezier(u, 1.12, 1);
         }
     };
+
+    /** Крива аркушів iOS: швидкий старт, довге м'яке доїжджання (плеєр). */
+    public static final Interpolator SHEET = Interpolator.SPLINE(0.32, 0.72, 0.0, 1.0);
+
+    /** Загасна пружина 0 → 1: t — секунди, w — частота, z — загасання (1 — без перельоту). */
+    public static double spring(double t, double w, double z) {
+        if (t <= 0) return 0;
+        double e = Math.exp(-z * w * t);
+        if (z >= 1) return 1 - e * (1 + w * t);
+        double wd = w * Math.sqrt(1 - z * z);
+        return 1 - e * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t));
+    }
+
+    /** Анімація, яку веде {@link #run}. */
+    public static final class Run {
+        private final AnimationTimer timer;
+        private final Runnable done;
+        private boolean over;
+
+        private Run(double total, DoubleConsumer frame, BooleanSupplier alive, Runnable done) {
+            this.done = done;
+            timer = new AnimationTimer() {
+                private long last;
+                private double ms;
+
+                @Override public void handle(long now) {
+                    // важкий кадр (вставка рядка, відкриття чату) лише затримує рух, а не «з'їдає» його шматок
+                    if (last != 0) ms += Math.min(MAX_STEP_MS, (now - last) / 1e6);
+                    last = now;
+                    if (ms >= total || !alive.getAsBoolean()) { finish(); return; }
+                    frame.accept(ms);
+                }
+            };
+        }
+
+        /** Завершити зараз: одразу кінцевий стан. */
+        public void finish() {
+            if (over) return;
+            over = true;
+            timer.stop();
+            done.run();
+        }
+    }
+
+    private static final double MAX_STEP_MS = 24;
+
+    /**
+     * Покадрова анімація: frame отримує мілісекунди від 0 до total, done викликається рівно один раз
+     * (і тоді, коли вузол зник раніше). Нульовий кадр малюється одразу.
+     */
+    public static Run run(double total, DoubleConsumer frame, BooleanSupplier alive, Runnable done) {
+        Run r = new Run(total, frame, alive, done);
+        if (reduced) { r.finish(); return r; }
+        frame.accept(0);
+        r.timer.start();
+        return r;
+    }
 
     private static double bezier(double u, double p1, double p2) {
         double v = 1 - u;
@@ -144,7 +221,7 @@ public final class Motion {
     /** Визначити налаштування системи (у фоновому потоці — reg.exe може відповідати ~100 мс). */
     public static void detect() {
         String forced = System.getProperty("linkup.reducedMotion");
-        if (forced != null) { reduced = Boolean.parseBoolean(forced); return; }
+        if (forced != null) { setReduced(Boolean.parseBoolean(forced)); return; }
         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) return;
         Thread t = new Thread(() -> {
             try {
@@ -157,7 +234,8 @@ public final class Motion {
                 }
                 if (p.waitFor(3, TimeUnit.SECONDS)) {
                     // «MinAnimate REG_SZ 0» — анімації вимкнено в системі
-                    reduced = out.toString().matches("(?s).*MinAnimate\\s+REG_SZ\\s+0\\s.*");
+                    boolean off = out.toString().matches("(?s).*MinAnimate\\s+REG_SZ\\s+0\\s.*");
+                    javafx.application.Platform.runLater(() -> setReduced(off));
                 }
             } catch (Exception ignored) { }
         }, "motion-detect");
@@ -165,6 +243,6 @@ public final class Motion {
         t.start();
     }
 
-    /** true — користувач просив менше руху: декоративні ефекти не програємо. */
+    /** true — користувач просив менше руху: анімацій немає. */
     public static boolean reduced() { return reduced; }
 }

@@ -311,8 +311,6 @@ public class MainController implements Initializable {
     private Label mentionJumpCount;
     private final Map<String, String> existingPrivateChats = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private Timeline sendFlight;
-    private Runnable sendFlightCleanup;
 
     // стан панелі новин і дзвіночка
     private boolean isNewsOpen = false;
@@ -1725,6 +1723,9 @@ public class MainController implements Initializable {
                 }
                 @Override public javafx.collections.ObservableList<Node> rows() { return messagesContainer.getChildren(); }
                 @Override public void stickToBottom() { snapAndHoldBottom(); }   // одразу вниз: політ має бути видно
+                @Override public Pane root() { return rootStack; }
+                @Override public VBox list() { return messagesContainer; }
+                @Override public ScrollPane feed() { return messagesScroll; }
                 @Override public User currentUser() { return currentUser; }
                 @Override public boolean isShown(String messageId) { return loadedMessagesMap.containsKey(messageId); }
                 @Override public HBox buildSentRow(Message message) {
@@ -1850,8 +1851,10 @@ public class MainController implements Initializable {
                         }
 
                         // Чат уже інший — повідомлення піде куди треба, без бульбашки в чужій стрічці
-                        if (isChatOpen(targetChatId)) displayedMessageCount++;
-                        outboxView().send(targetChatId, content, replyToId, onDone);
+                        if (isChatOpen(targetChatId)) {
+                            displayedMessageCount++;
+                            sendFlying(content, replyToId, onDone, edu.linkup.controller.chat.SendMorph.Start.shape(attachBtn, fieldColor()));
+                        } else outboxView().send(targetChatId, content, replyToId, onDone);
                     } else {
                         Alerts.showModal(
                                 rootStack,
@@ -4309,13 +4312,13 @@ public class MainController implements Initializable {
             Circle dot = new Circle(4, Color.valueOf("#bd00ff"));
             typingIndicatorContainer.getChildren().add(dot);
 
-            TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_MEDIUM, dot);
+            TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_LOOP, dot);
             jump.setByY(-5);
             jump.setAutoReverse(true);
             jump.setCycleCount(Animation.INDEFINITE);
             jump.setDelay(Duration.millis(i * 150));
             edu.linkup.utils.AnimGuard.bind(jump, dot, typingIndicatorContainer);
-            jump.play();
+            edu.linkup.utils.Motion.playLoop(jump);
 
             activeAnimations.add(jump);
         }
@@ -4373,6 +4376,8 @@ public class MainController implements Initializable {
         if (!currentChatBots().isEmpty()) fastPollUntil = System.currentTimeMillis() + 8000;   // відповідь бота — без затримки
         followBottom = true;
 
+        edu.linkup.controller.chat.SendMorph.Start words = editingMessage != null ? null
+                : edu.linkup.controller.chat.SendMorph.Start.words(inputField, fieldColor());
         inputField.clear();
 
         ScaleTransition pop = new ScaleTransition(edu.linkup.utils.Motion.T_FAST, inputField);
@@ -4418,15 +4423,13 @@ public class MainController implements Initializable {
 
         final String partnerEmail = "private".equals(currentChatHead.getType()) && currentChatPartner != null
                 ? currentChatPartner.getEmail() : null;
+        if (words != null) words.rows(messagesContainer, messagesScroll);
         // Бульбашка одразу; надсилання, повтори й «Скасувати» веде черга
         List<HBox> sentRows = outboxView().sendText(currentChatHead.getChatId(), messageChunks, rawText, initialReplyToId, partnerEmail);
         displayedMessageCount += sentRows.size();
-        // Без власної анімації бульбашки — літає тільки клон першої частини
-        for (int i = 0; i < sentRows.size(); i++) {
-            HBox row = sentRows.get(i);
-            if (i == 0) playSendFlight((VBox) row.getChildren().get(row.getChildren().size() - 1));
-            else scrollToBottom();
-        }
+        snapAndHoldBottom();
+        // Летить перша частина; решта довгого тексту просто стоїть нижче
+        if (!sentRows.isEmpty()) edu.linkup.controller.chat.SendMorph.run(rootStack, sentRows.get(0), words);
     }
 
     private edu.linkup.controller.chat.OutboxView outboxView;
@@ -4491,87 +4494,19 @@ public class MainController implements Initializable {
         return id;
     }
 
-    /**
-     * Окрема функція, яка створює оптичну ілюзію вильоту повідомлення з поля вводу
-     */
-    /**
-     * Політ повідомлення з поля вводу в чат: snapshot-клон + підйом історії в одному Timeline.
-     */
-    private void playSendFlight(VBox bubble) {
-        // якщо попередній політ ще триває — миттєво завершуємо
-        if (sendFlight != null) {
-            sendFlight.stop();
-            if (sendFlightCleanup != null) sendFlightCleanup.run();
-        }
+    // ── політ надісланого (controller.chat.SendMorph) ──
 
-        // 1. Синхронно прораховуємо геометрію і скролимо вниз
-        messagesContainer.applyCss();
-        messagesContainer.layout();
-        messagesScroll.applyCss();
-        messagesScroll.layout();
-        messagesScroll.setVvalue(1.0);
-        messagesScroll.layout();
+    /** Поле в темі — запасний колір старту, якщо у самого вузла прозорий фон. */
+    private Color fieldColor() {
+        return edu.linkup.utils.ThemeManager.getInstance().isDarkMode() ? Color.web("#1C1C24") : Color.web("#F2F2F7");
+    }
 
-        HBox row = (HBox) bubble.getParent();
-        double shift = row.getBoundsInParent().getHeight() + messagesContainer.getSpacing();
-
-        // 2. Кінцева позиція (бульбашка ще "чиста", без трансформацій)
-        Point2D endScene = bubble.localToScene(0, 0);
-        Point2D inputScene = inputField.localToScene(0, 0);
-        if (endScene == null || inputScene == null || bubble.getWidth() <= 0) return;
-
-        // 3. Snapshot ДО того, як сховаємо оригінал
-        SnapshotParameters sp = new SnapshotParameters();
-        sp.setFill(Color.TRANSPARENT);
-        WritableImage snap = bubble.snapshot(sp, null);
-
-        ImageView clone = new ImageView(snap);
-        clone.setFitWidth(bubble.getWidth());
-        clone.setFitHeight(bubble.getHeight());
-        clone.setMouseTransparent(true);
-
-        Pane overlay = new Pane();
-        overlay.setMouseTransparent(true);
-        rootStack.getChildren().add(overlay);
-        overlay.getChildren().add(clone);
-
-        Point2D end = overlay.sceneToLocal(endScene);
-        Point2D start = overlay.sceneToLocal(inputScene);
-
-        // клон стоїть у ФІНАЛЬНІЙ точці, а на старт його відсуває translate
-        clone.setLayoutX(end.getX());
-        clone.setLayoutY(end.getY());
-        clone.setTranslateX(start.getX() + 15 - end.getX());
-        clone.setTranslateY(start.getY() + inputField.getHeight() / 2 - bubble.getHeight() / 2 - end.getY());
-        clone.setScaleX(0.6);
-        clone.setScaleY(0.6);
-        clone.setOpacity(0.5);
-
-        // 4. Ховаємо оригінал і "відкидаємо" історію вниз на висоту бульбашки
-        bubble.setOpacity(0);
-        messagesContainer.setTranslateY(shift);
-
-        // 5. ОДИН Timeline на все
-        Interpolator curveY = Interpolator.SPLINE(0.2, 0.0, 0.0, 1.0);
-        Interpolator curveX = edu.linkup.utils.Motion.EASE_OUT;
-
-        sendFlight = new Timeline(new KeyFrame(edu.linkup.utils.Motion.ui(380),
-                new KeyValue(clone.translateXProperty(), 0, curveX),
-                new KeyValue(clone.translateYProperty(), 0, curveY),
-                new KeyValue(clone.scaleXProperty(), 1.0, curveY),
-                new KeyValue(clone.scaleYProperty(), 1.0, curveY),
-                new KeyValue(clone.opacityProperty(), 1.0, edu.linkup.utils.Motion.EASE_OUT),
-                new KeyValue(messagesContainer.translateYProperty(), 0, curveY)
-        ));
-
-        sendFlightCleanup = () -> {
-            bubble.setOpacity(1.0);                    // спочатку показуємо справжню
-            rootStack.getChildren().remove(overlay);   // потім прибираємо клон
-            messagesContainer.setTranslateY(0);
-            sendFlight = null;
-        };
-        sendFlight.setOnFinished(e -> sendFlightCleanup.run());
-        sendFlight.play();
+    /** Голосове, файл, стікер у відкритий чат: from — звідки виростає бульбашка або null (звичайна поява). */
+    private void sendFlying(String content, String replyToId, Runnable onDone, edu.linkup.controller.chat.SendMorph.Start from) {
+        if (from == null) from = edu.linkup.controller.chat.SendMorph.Start.none();
+        from.rows(messagesContainer, messagesScroll);
+        HBox row = outboxView().send(currentChatHead.getChatId(), content, replyToId, onDone, !from.flies());
+        if (row != null) edu.linkup.controller.chat.SendMorph.run(rootStack, row, from);
     }
 
     /** Чи відкрито зараз саме цей чат. */
@@ -4581,9 +4516,13 @@ public class MainController implements Initializable {
 
     /** Надіслати вже завантажений файл, голосове тощо у відкритий чат. */
     private void sendFileMessage(String content) {
+        sendFileMessage(content, null);
+    }
+
+    private void sendFileMessage(String content, edu.linkup.controller.chat.SendMorph.Start from) {
         if (currentChatHead == null) return;
         displayedMessageCount++;
-        outboxView().send(currentChatHead.getChatId(), content, takeReplyToId(), null);
+        sendFlying(content, takeReplyToId(), null, from);
     }
 
     private void sendSticker(String stickerData) {
@@ -6405,7 +6344,7 @@ public class MainController implements Initializable {
         playerBox.setAlignment(Pos.CENTER_LEFT);
         playerBox.setPrefWidth(260);
 
-        playerBox.getStyleClass().add(isMyMessage ? "audio-player-sent" : "audio-player-received");
+        playerBox.getStyleClass().addAll(isMyMessage ? "audio-player-sent" : "audio-player-received", TRACK);
 
         MediaPlayer mediaPlayer;
         // візуалка
@@ -6515,7 +6454,77 @@ public class MainController implements Initializable {
         mediaPlayer.setOnEndOfMedia(() -> mediaPlayer.stop());
 
         playerBox.getChildren().addAll(playBtn, infoBox);
+        playerBox.getProperties().put(TRACK, mediaPlayer);
         return playerBox;
+    }
+
+    private static final String TRACK = "audio-track";
+
+    /**
+     * Треки відкритого чату в порядку стрічки (голосові сюди не входять). Саме зі стрічки: в activePlayers
+     * лишаються й програвачі рядків, які вже перемальовано, — той самий трек був би двічі.
+     */
+    private List<MediaPlayer> audioTracks() {
+        List<MediaPlayer> out = new ArrayList<>();
+        for (Node row : messagesContainer.getChildren())
+            for (Node box : row.lookupAll(".audio-track"))
+                if (box.getProperties().get(TRACK) instanceof MediaPlayer p && !out.contains(p)) out.add(p);
+        if (currentActivePlayer != null && !out.contains(currentActivePlayer) && trackNamesMap.containsKey(currentActivePlayer))
+            out.add(0, currentActivePlayer);   // грає трек з іншого чату
+        return out;
+    }
+
+    private void skipTrack(int step) {
+        List<MediaPlayer> tracks = audioTracks();
+        int i = tracks.indexOf(currentActivePlayer);
+        if (i < 0) return;
+        if (step < 0 && (i == 0 || currentActivePlayer.getCurrentTime().toSeconds() > 3)) {   // як у музичних програмах: спершу на початок
+            currentActivePlayer.seek(Duration.ZERO);
+            return;
+        }
+        if (i + step >= 0 && i + step < tracks.size()) playTrack(tracks.get(i + step));
+    }
+
+    private void playTrack(MediaPlayer next) {
+        if (currentActivePlayer != null && currentActivePlayer != next) currentActivePlayer.stop();
+        stopAllOtherPlayers(next);
+        activateGlobalPlayer(next, trackNamesMap.getOrDefault(next, ""));
+        next.play();
+    }
+
+    private void openNowPlaying() {
+        if (playerThumb == null) return;
+        edu.linkup.controller.chat.NowPlaying.open(rootStack, globalPlayerPanel, playerThumb, new edu.linkup.controller.chat.NowPlaying.Host() {
+            @Override public MediaPlayer player() { return currentActivePlayer; }
+            @Override public List<MediaPlayer> tracks() {
+                List<MediaPlayer> t = audioTracks();
+                return t.isEmpty() && currentActivePlayer != null ? List.of(currentActivePlayer) : t;
+            }
+            @Override public String name(MediaPlayer p) { return trackNamesMap.getOrDefault(p, ""); }
+            @Override public void play(MediaPlayer p) { playTrack(p); }
+            @Override public void toggle() { onGlobalPlayPause(); }
+            @Override public void skip(int step) { skipTrack(step); }
+            @Override public javafx.beans.property.DoubleProperty volume() { return globalVolumeSlider.valueProperty(); }
+            @Override public boolean reveal(MediaPlayer p) {
+                for (Node box : messagesContainer.lookupAll(".audio-track")) {
+                    Message m = box.getProperties().get(TRACK) == p ? ownerMessage(box) : null;
+                    if (m == null) continue;
+                    scrollToAndHighlightMessage(m.getId());
+                    return true;
+                }
+                return false;
+            }
+        });
+    }
+
+    /** Мініатюра обкладинки в міні-плеєрі. */
+    private StackPane playerThumb;
+
+    private void showPlayerCover() {
+        if (playerThumb == null || currentActivePlayer == null) return;
+        MediaPlayer p = currentActivePlayer;
+        playerThumb.getChildren().setAll(edu.linkup.controller.chat.NowPlaying.cover(
+                edu.linkup.controller.chat.NowPlaying.coverOf(p), trackNamesMap.getOrDefault(p, ""), 38, 7));
     }
 
     private void stopAllOtherPlayers(MediaPlayer current) {
@@ -6536,7 +6545,7 @@ public class MainController implements Initializable {
         List<MediaPlayer> toKeep = new ArrayList<>();
 
         for (MediaPlayer mp : activePlayers) {
-            if (mp == currentActivePlayer && mp.getStatus() == MediaPlayer.Status.PLAYING) {
+            if (mp == currentActivePlayer) {   // і на паузі: міні-плеєр лишається на екрані
                 toKeep.add(mp);
             } else {
                 mp.stop();
@@ -6576,43 +6585,27 @@ public class MainController implements Initializable {
     }
 
     @FXML
-    protected void onGlobalSkipBack() {
-        if (currentActivePlayer == null || activePlayers.isEmpty()) return;
-
-        int currentIndex = activePlayers.indexOf(currentActivePlayer);
-
-        if (currentIndex > 0) {
-            playTrackByIndex(currentIndex - 1);
-        }
-    }
+    protected void onGlobalSkipBack() { skipTrack(-1); }
 
     @FXML
-    protected void onGlobalSkipForward() {
-        if (currentActivePlayer == null || activePlayers.isEmpty()) return;
-
-        int currentIndex = activePlayers.indexOf(currentActivePlayer);
-
-        if (currentIndex != -1 && currentIndex < activePlayers.size() - 1) {
-            playTrackByIndex(currentIndex + 1);
-        } else {
-            System.out.println("This is the last track in the playlist.");
-        }
-    }
-
-    private void playTrackByIndex(int index) {
-        currentActivePlayer.stop();
-
-        MediaPlayer nextPlayer = activePlayers.get(index);
-
-        String nextTrackName = trackNamesMap.getOrDefault(nextPlayer, "Unknown Track");
-
-        activateGlobalPlayer(nextPlayer, nextTrackName);
-
-        nextPlayer.play();
-    }
+    protected void onGlobalSkipForward() { skipTrack(1); }
 
     private void setupPlayerUI() {
         if (globalPlayerPanel == null || globalVolumeSlider == null) return;
+
+        playerThumb = new StackPane();
+        playerThumb.setMinSize(38, 38);
+        playerThumb.setMaxSize(38, 38);
+        globalPlayerPanel.getChildren().add(0, playerThumb);
+        for (Node n : new Node[]{playerThumb, globalTrackName.getParent()}) {
+            n.setCursor(javafx.scene.Cursor.HAND);
+            n.setOnMouseClicked(e -> openNowPlaying());
+        }
+        globalVolumeSlider.setValue(Preferences.userNodeForPackage(MainController.class).getDouble("app_volume", 1.0));
+        globalVolumeSlider.valueProperty().addListener((o, a, b) -> {
+            if (currentActivePlayer != null) currentActivePlayer.setVolume(b.doubleValue());
+            Preferences.userNodeForPackage(MainController.class).putDouble("app_volume", b.doubleValue());
+        });
 
         globalPlayerPanel.setAlignment(Pos.CENTER_LEFT);
         globalPlayerPanel.setPadding(new Insets(0, 10, 0, 10));
@@ -6625,7 +6618,7 @@ public class MainController implements Initializable {
         if (globalTrackName != null && globalTrackName.getParent() instanceof VBox) {
             VBox textBox = (VBox) globalTrackName.getParent();
 
-            double TEXT_WIDTH = 150;
+            double TEXT_WIDTH = 130;
 
             textBox.setPrefWidth(TEXT_WIDTH);
             textBox.setMinWidth(TEXT_WIDTH);
@@ -6658,12 +6651,12 @@ public class MainController implements Initializable {
             int sliderIndex = volumeParent.getChildren().indexOf(globalVolumeSlider);
             volumeParent.getChildren().remove(globalVolumeSlider);
 
-            HBox spectrumBox = new HBox(3);
+            HBox spectrumBox = new HBox(2);
             spectrumBox.setAlignment(Pos.BOTTOM_CENTER);
 
-            spectrumBox.setPrefSize(130, 25);
-            spectrumBox.setMinSize(130, 25);
-            spectrumBox.setMaxSize(130, 25);
+            spectrumBox.setPrefSize(100, 25);
+            spectrumBox.setMinSize(100, 25);
+            spectrumBox.setMaxSize(100, 25);
 
             spectrumBars = new Rectangle[BANDS];
             for (int i = 0; i < BANDS; i++) {
@@ -6676,13 +6669,13 @@ public class MainController implements Initializable {
             }
 
             globalVolumeSlider.getStyleClass().add("invisible-slider");
-            globalVolumeSlider.setPrefWidth(130);
+            globalVolumeSlider.setPrefWidth(100);
 
             StackPane volumeStack = new StackPane(spectrumBox, globalVolumeSlider);
             volumeStack.setAlignment(Pos.CENTER);
-            volumeStack.setPrefSize(130, 30);
-            volumeStack.setMinSize(130, 30);
-            volumeStack.setMaxSize(130, 30);
+            volumeStack.setPrefSize(100, 30);
+            volumeStack.setMinSize(100, 30);
+            volumeStack.setMaxSize(100, 30);
 
             HBox.setHgrow(volumeStack, Priority.NEVER);
             volumeParent.getChildren().add(sliderIndex, volumeStack);
@@ -6712,7 +6705,7 @@ public class MainController implements Initializable {
 
             globalPlayerPanel.getChildren().add(spacer);
             globalPlayerPanel.getChildren().add(closeBtn);
-            HBox.setMargin(closeBtn, new Insets(0, 15, 0, 0));
+            HBox.setMargin(closeBtn, new Insets(0, 2, 0, 0));
         }
     }
 
@@ -6720,6 +6713,11 @@ public class MainController implements Initializable {
 
     private void activateGlobalPlayer(MediaPlayer player, String trackName) {
         this.currentActivePlayer = player;
+        showPlayerCover();
+        player.getMedia().getMetadata().addListener((javafx.collections.MapChangeListener<String, Object>) c -> {
+            if (currentActivePlayer == player && "image".equals(c.getKey())) showPlayerCover();
+        });
+        edu.linkup.controller.chat.NowPlaying.refresh(rootStack);
 
         if (globalPlayerPanel != null && !globalPlayerPanel.isVisible()) {
             globalPlayerPanel.setVisible(true);
@@ -6797,19 +6795,11 @@ public class MainController implements Initializable {
         player.setAudioSpectrumNumBands(BANDS);
         player.setAudioSpectrumThreshold(-80);
 
-        if (globalVolumeSlider != null) {
-            Preferences prefs = Preferences.userNodeForPackage(MainController.class);
-            double vol = prefs.getDouble("app_volume", 1.0);
-            globalVolumeSlider.setValue(vol);
-            player.setVolume(vol);
+        if (globalVolumeSlider != null) player.setVolume(globalVolumeSlider.getValue());
 
-            globalVolumeSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
-                player.setVolume(newVal.doubleValue());
-                prefs.putDouble("app_volume", newVal.doubleValue());
-            });
-        }
-
-        player.statusProperty().addListener((obs, oldStatus, newStatus) -> updateGlobalPlayIcon(newStatus));
+        player.statusProperty().addListener((obs, oldStatus, newStatus) -> {
+            if (currentActivePlayer == player) updateGlobalPlayIcon(newStatus);
+        });
         updateGlobalPlayIcon(player.getStatus());
     }
 
@@ -7184,7 +7174,7 @@ public class MainController implements Initializable {
     private void setupBottomButtonAnimations() {
         if (logoutButton == null) return;
 
-        ScaleTransition pulseLogOut = new ScaleTransition(edu.linkup.utils.Motion.T_MEDIUM, logoutButton);
+        ScaleTransition pulseLogOut = new ScaleTransition(edu.linkup.utils.Motion.T_LOOP, logoutButton);
         pulseLogOut.setFromX(1.0); pulseLogOut.setFromY(1.0);
         pulseLogOut.setToX(1.03); pulseLogOut.setToY(1.03);
         pulseLogOut.setAutoReverse(true);
@@ -7688,14 +7678,14 @@ public class MainController implements Initializable {
 
         for (int i = 0; i < 3; i++) {
             Circle dot = new Circle(3, Color.GRAY);
-            TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_MEDIUM, dot);
+            TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_LOOP, dot);
             jump.setByY(-5);
             jump.setAutoReverse(true);
             jump.setCycleCount(Animation.INDEFINITE);
             jump.setDelay(Duration.millis(i * 150));
             dotsBox.getChildren().add(dot);
             edu.linkup.utils.AnimGuard.bind(jump, dot);   // бульбашку «друкує» прибрали — крапки зупиняються
-            jump.play();
+            edu.linkup.utils.Motion.playLoop(jump);
         }
 
         bubble.getChildren().add(dotsBox);
@@ -8047,6 +8037,7 @@ public class MainController implements Initializable {
             // Повторний клік по вже відкритому чату не перезавантажує його
             if (currentChatHead != null && chat.getChatId() != null && chat.getChatId().equals(currentChatHead.getChatId())
                     && chatContainer != null && chatContainer.isVisible()) {
+                openingRow = item;
                 chatOnScreen = true;
                 applyColumns();
                 return;
@@ -9893,6 +9884,13 @@ public class MainController implements Initializable {
 
     // відкриття чату
     private void openChat(edu.linkup.model.ChatHead chat, HBox itemNode) {
+        openingRow = itemNode;
+        // Після того, як колонка чату готова (playChatEntranceAnimation показує її так само — наступним кроком)
+        Platform.runLater(() -> Platform.runLater(() -> {
+            if (currentChatHead != chat || !chatContainer.isVisible()) return;
+            chatOnScreen = true;
+            applyColumns();
+        }));
         saveOpenChatToCache();
         if (searchExpanded) {
             // чат відкрито з пошуку — повертаємо звичайний сайдбар
@@ -12132,6 +12130,15 @@ public class MainController implements Initializable {
 
     /** Вузьке вікно: зараз на екрані чат, а не список. */
     private boolean chatOnScreen;
+    /** Рядок, з якого відкривають чат, — звідси він і розгортається в одній колонці. */
+    private Node openingRow;
+
+    private Node sidebarRowOf(edu.linkup.model.ChatHead chat) {
+        if (chat == null || chat.getChatId() == null) return null;
+        for (Node n : chatListContainer.getChildren())
+            if (n.getUserData() instanceof edu.linkup.model.ChatHead c && chat.getChatId().equals(c.getChatId())) return n;
+        return null;
+    }
 
     /** Розкладка за шириною вікна: одна колонка, дві або три (з профілем праворуч). */
     private void applyColumns() {
@@ -12139,6 +12146,12 @@ public class MainController implements Initializable {
         if (w <= 0 || sidebarColumn == null || rightPaneArea == null) return;
         boolean one = w < edu.linkup.utils.Design.ONE_COLUMN;
         boolean list = !one || !chatOnScreen;
+        boolean opens = one && chatOnScreen && sidebarColumn.isVisible() && !rightPaneArea.isVisible();
+        boolean closes = one && !chatOnScreen && !sidebarColumn.isVisible() && rightPaneArea.isVisible();
+        edu.linkup.controller.chat.ChatOpening.From from = opens
+                ? edu.linkup.controller.chat.ChatOpening.capture(sidebarColumn, openingRow) : null;
+        if (closes) edu.linkup.controller.chat.ChatOpening.finish();
+        javafx.scene.image.ImageView chatShot = closes && !edu.linkup.utils.Motion.reduced() ? edu.linkup.utils.Shots.of(rightPaneArea) : null;
         sidebarColumn.setVisible(list);
         sidebarColumn.setManaged(list);
         rightPaneArea.setVisible(!one || chatOnScreen);
@@ -12151,6 +12164,10 @@ public class MainController implements Initializable {
         btnChatBack.setVisible(one);
         btnChatBack.setManaged(one);
         if (isPeekOpen && peekDocked != (w >= edu.linkup.utils.Design.THREE_COLUMNS)) placePeekPanel();
+        if (from != null) edu.linkup.controller.chat.ChatOpening.open(rootStack, rightPaneArea, from,
+                edu.linkup.controller.chat.ChatOpening.background(sidebarColumn, fieldColor()));
+        if (chatShot != null) edu.linkup.controller.chat.ChatOpening.close(rootStack, chatShot, sidebarRowOf(currentChatHead), sidebarColumn,
+                edu.linkup.controller.chat.ChatOpening.background(sidebarColumn, fieldColor()));
     }
 
     @FXML
@@ -13930,12 +13947,12 @@ public class MainController implements Initializable {
 
         javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(5);
         dot.getStyleClass().add("voice-rec-dot");
-        FadeTransition blink = new FadeTransition(edu.linkup.utils.Motion.T_SLOW, dot);
+        FadeTransition blink = new FadeTransition(edu.linkup.utils.Motion.T_LOOP, dot);
         blink.setFromValue(1);
         blink.setToValue(0.25);
         blink.setAutoReverse(true);
         blink.setCycleCount(Animation.INDEFINITE);
-        blink.play();
+        edu.linkup.utils.Motion.playLoop(blink);
 
         voiceRecTime = new Label("0:00");
         voiceRecTime.getStyleClass().add("voice-rec-time");
@@ -14062,6 +14079,8 @@ public class MainController implements Initializable {
             final boolean shortRec = tooShort;
             Platform.runLater(() -> {
                 voiceSending = false;
+                edu.linkup.controller.chat.SendMorph.Start bar = c == null ? null
+                        : edu.linkup.controller.chat.SendMorph.Start.shape(voiceRecBar, fieldColor());
                 restoreInputAfterVoice();
                 if (shortRec) { showToast("🎤 " + tr("voice.too_short", "Запис закороткий")); return; }
                 if (c == null) { showToast(vErr != null ? vErr : tr("voice.send_error", "Не вдалося надіслати голосове")); return; }
@@ -14070,7 +14089,7 @@ public class MainController implements Initializable {
                     outboxView().send(chatId, c, null, null);
                     return;
                 }
-                sendFileMessage(c);
+                sendFileMessage(c, bar);
             });
         }, "voice-finish").start();
     }
@@ -14166,7 +14185,7 @@ public class MainController implements Initializable {
         final MediaPlayer[] mp = new MediaPlayer[1];
         final double[] pendingSeek = {-1};
         // Поки грає — кнопка ледь «пульсує» в ритмі
-        ScaleTransition beat = new ScaleTransition(edu.linkup.utils.Motion.T_SLOW, play);
+        ScaleTransition beat = new ScaleTransition(edu.linkup.utils.Motion.T_LOOP, play);
         beat.setFromX(1);
         beat.setFromY(1);
         beat.setToX(1.07);

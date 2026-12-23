@@ -126,12 +126,19 @@ public final class OutboxView implements Outbox.Listener {
 
     /** Стікер, файл або голосове (файл уже завантажено). Якщо чат уже інший — лише в чергу. */
     public void send(String chatId, String content, String replyToId, Runnable onDone) {
+        send(chatId, content, replyToId, onDone, true);
+    }
+
+    /** animate = false — появу малює викликач. Повертає показаний рядок або null. */
+    public HBox send(String chatId, String content, String replyToId, Runnable onDone, boolean animate) {
         OutboxItem item = submit(chatId, content, replyToId);
+        HBox row = null;
         if (item != null && chatId.equals(host.currentChatId())) {
-            show(item, true);
+            row = show(item, animate);
             host.stickToBottom();
         }
         if (onDone != null) onDone.run();
+        return row;
     }
 
     /** Повідомлення альбому: у чергу без власного рядка. */

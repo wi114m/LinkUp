@@ -477,7 +477,7 @@ public class ThemesController {
         typingDots.setCacheHint(CacheHint.SPEED);
         int i = 0;
         for (Node dot : typingDots.getChildren()) {
-            TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_MEDIUM, dot);
+            TranslateTransition jump = new TranslateTransition(edu.linkup.utils.Motion.T_LOOP, dot);
             jump.setByY(-3);
             jump.setAutoReverse(true);
             jump.setCycleCount(Animation.INDEFINITE);

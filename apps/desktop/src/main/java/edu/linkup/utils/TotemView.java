@@ -173,7 +173,7 @@ public class TotemView extends StackPane {
                 wing.setLayoutY(cy - 2);
                 creature.getChildren().add(wing);
                 if (animated && !sleepy) {
-                    RotateTransition flap = new RotateTransition(edu.linkup.utils.Motion.T_SLOW, wing);
+                    RotateTransition flap = new RotateTransition(edu.linkup.utils.Motion.T_LOOP, wing);
                     flap.setFromAngle(-side * 6);
                     flap.setToAngle(side * 10);
                     flap.setAutoReverse(true);
@@ -373,7 +373,7 @@ public class TotemView extends StackPane {
                 inner.setFill(Color.web("#fff3b0", sleepy ? 0.5 : 0.95));
                 g.getChildren().addAll(outer, inner);
                 if (animated && !sleepy) {
-                    ScaleTransition flick = new ScaleTransition(edu.linkup.utils.Motion.T_BASE, outer);
+                    ScaleTransition flick = new ScaleTransition(edu.linkup.utils.Motion.T_LOOP, outer);
                     flick.setFromY(1);
                     flick.setToY(1.12);
                     flick.setAutoReverse(true);
