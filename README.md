@@ -84,11 +84,15 @@ Video and sound need FFmpeg from your distribution. New versions are installed b
 
 ## On the web
 
-In development.
+The same chats in the browser, on a computer or a phone. Nothing to install: sign in by email or scan a QR code.
+Still in development, there is no public address yet.
 
 <div align="center">
 
-<img src="docs/screenshots/web.png" width="80%" alt="LinkUp web version">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/web-dark.png">
+  <img src="docs/screenshots/web.png" width="100%" alt="LinkUp in the browser: chats on a computer and on a phone">
+</picture>
 
 </div>
 
