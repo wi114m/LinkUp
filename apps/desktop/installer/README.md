@@ -12,27 +12,20 @@ PATH, JAVA_HOME і реєстр Java не змінюються. `.env` в інс
 
 ## Збірка
 
-Потрібен Go 1.22+.
+1. Підняти `CURRENT_VERSION` в `UpdateService.java`.
+2. Зібрати все однією командою (Node 22.15+, JDK 23, `.jdks\openjdk-23.0.2`):
+   ```
+   .\build.ps1 -Stub <setup-stub.exe або попередній LinkUp-Setup-*.exe>
+   ```
+   Результат: `target\installer\LinkUp-Setup-<версія>.exe`. `LinkUp.jar` для вбудованого оновлення лежить у `target\installer\root\app`.
 
-1. Зберіть папку `root`:
-   ```
-   root\runtime\...        вміст openjdk-23.0.2 без jmods, include, lib\src.zip, lib\ct.sym
-   root\runtime\bin\LinkUp.exe   копія runtime\bin\javaw.exe
-   root\app\LinkUp.jar
-   root\LinkUp.ico
-   ```
-2. Вікно інсталятора:
-   ```
-   cd installer\setup
-   go mod tidy
-   go build -trimpath -ldflags "-s -w -H windowsgui" -o setup-stub.exe .
-   ```
-   `rsrc_windows_amd64.syso` (іконка + маніфест) уже лежить поруч, Go підхопить його сам.
-3. Пакування:
-   ```
-   cd ..\packer
-   go mod tidy
-   go run . -stub ..\setup\setup-stub.exe -root <шлях до root> -version 1.0.2 -out LinkUp-Setup-1.0.2.exe
-   ```
+`-Stub` — вікно інсталятора. Якщо `setup\` не змінювався, його можна взяти з попереднього інсталятора, Go тоді не потрібен.
+Новий стаб (Go 1.22+):
+```
+cd installer\setup
+go mod tidy
+go build -trimpath -ldflags "-s -w -H windowsgui" -o setup-stub.exe .
+```
+`rsrc_windows_amd64.syso` (іконка + маніфест) лежить поруч, Go підхопить його сам. `packer\` робить те саме, що `pack.mjs`, але на Go.
 
 `Uninstall.exe --uninstall` — видалення з вікном, `--uninstall --quiet` — без вікна.

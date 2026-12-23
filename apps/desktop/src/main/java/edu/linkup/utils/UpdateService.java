@@ -48,7 +48,7 @@ import java.util.zip.ZipFile;
 public final class UpdateService {
 
     /** Поточна версія клієнта. Підвищувати перед кожним релізом. */
-    public static final String CURRENT_VERSION = "1.0.2";
+    public static final String CURRENT_VERSION = "1.7.0";
 
     public enum State { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, READY, INSTALLING, ERROR }
 
