@@ -38,13 +38,20 @@ as mkdir -p /tmp/pa; as env XDG_RUNTIME_DIR=/tmp/pa pulseaudio -n --daemonize=ye
 printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > /etc/asound.conf
 check "sound server" as pactl info
 
-ffmpeg -loglevel error -y -f lavfi -i testsrc=size=320x240:rate=25 -f lavfi -i sine=440 -t 3 -pix_fmt yuv420p -c:v h264 -c:a aac "$work/a.mp4"; chmod 644 "$work/a.mp4"
+clip() { local out=$1 len=$2; shift 2; ffmpeg -loglevel error -y -f lavfi -i testsrc=size=320x240:rate=25 -f lavfi -i sine=440 -t "$len" "$@" "$work/$out"; chmod 644 "$work/$out"; }
+clip a.mp4 3 -pix_fmt yuv420p -c:v h264 -c:a aac
+clip long.mp4 20 -pix_fmt yuv420p -c:v h264 -c:a aac
+clip silent.mp4 3 -pix_fmt yuv420p -c:v h264 -an
+clip sound.m4a 3 -vn -c:a aac
+clip sound.wav 3 -vn
+clip nob.mp4 3 -pix_fmt yuv420p -c:v h264 -bf 0 -c:a aac
+clip stereo.mp4 3 -pix_fmt yuv420p -c:v h264 -c:a aac -ac 2 -ar 48000
 probe() { as timeout 90 "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED -cp "$jar" "$work/Probe.java" "$@" 2>&1 | grep -vi "warning" | tail -15; [ "${PIPESTATUS[0]}" = 0 ]; }
 check "keystore" probe keystore
 so=$(mktemp -d); unzip -qo "$jar" 'libwebrtc-java-linux*' -d "$so"; missing=$(ldd "$so"/*.so | grep "not found")
 check "call library has everything it needs" test -z "$missing"; echo "$missing"
 check "call library" probe calls
-check "video mp4" probe media "$work/a.mp4"
+for f in a.mp4 long.mp4 silent.mp4 sound.m4a sound.wav nob.mp4 stereo.mp4; do check "media $f" probe media "$work/$f"; done
 
 shot() { as import -window root "$shots/$kind-$1.png"; }
 windows() { as xdotool search --onlyvisible --name LinkUp 2>/dev/null; }

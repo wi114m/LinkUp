@@ -51,9 +51,10 @@ public class Probe {
             MediaPlayer p = new MediaPlayer(new Media(Path.of(file).toUri().toString()));
             p.setOnError(() -> done.complete("error " + p.getError()));
             p.currentTimeProperty().addListener((o, x, t) -> { if (t.toMillis() > 300) done.complete("playing " + p.getMedia().getWidth()); });
+            p.statusProperty().addListener((o, x, s) -> System.out.println("status " + s));
             p.play();
         });
-        String r = done.get(20, TimeUnit.SECONDS);
+        String r = done.completeOnTimeout("no playback, status stuck", 15, TimeUnit.SECONDS).get();
         System.out.println(r);
         return r.startsWith("playing");
     }
