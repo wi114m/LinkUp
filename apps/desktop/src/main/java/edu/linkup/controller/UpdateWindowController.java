@@ -132,7 +132,7 @@ public class UpdateWindowController {
                     // запуск не з JAR (IDE) — відкриваємо файл у браузері
                     UpdateService.Release r = updates.latest();
                     if (r != null) new Thread(() -> {
-                        try { java.awt.Desktop.getDesktop().browse(java.net.URI.create(r.url())); } catch (Exception ignored) { }
+                        try { edu.linkup.utils.Os.browse(java.net.URI.create(UpdateService.downloadPage(r))); } catch (Exception ignored) { }
                     }).start();
                     return;
                 }

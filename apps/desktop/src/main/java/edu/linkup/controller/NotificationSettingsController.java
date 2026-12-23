@@ -103,7 +103,7 @@ public class NotificationSettingsController {
                         tr("notifications.email_title", "Сповіщення на пошту"),
                         tr("notifications.email_desc", "Листи про пропущені події"),
                         isEmailEnabled, v -> { isEmailEnabled = v; save(); }));
-        if (java.awt.SystemTray.isSupported()) channels.getChildren().add(
+        if (edu.linkup.utils.Tray.supported()) channels.getChildren().add(
                 switchRow(IC_TRAY, "sec-chip-violet",
                         tr("tray.setting", "Працювати у фоні"),
                         tr("tray.setting_desc", "Хрестик ховає LinkUp у трей, а не закриває"),

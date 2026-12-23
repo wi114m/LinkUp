@@ -29,3 +29,11 @@ go build -trimpath -ldflags "-s -w -H windowsgui" -o setup-stub.exe .
 `rsrc_windows_amd64.syso` (іконка + маніфест) лежить поруч, Go підхопить його сам. `packer\` робить те саме, що `pack.mjs`, але на Go.
 
 `Uninstall.exe --uninstall` — видалення з вікном, `--uninstall --quiet` — без вікна.
+
+# Пакети для Linux
+
+`linux/build.sh` збирає `linkup_<версія>_amd64.deb` (Ubuntu 22.04+, Debian 12+) і `LinkUp-<версія>-linux-x64.tar.gz` з `install.sh` для решти систем. Власна Java всередині.
+
+Збірка йде на GitHub: Actions → «Desktop for Linux» → Run workflow. Там само `linux/check/run.sh` ставить пакет в Ubuntu 22.04, 24.04, Debian 13 і Fedora та перевіряє вікно, відео, дзвінкову бібліотеку й видалення. Адресу сервера на час перевірки закрито.
+
+Вбудованого оновлення на Linux немає: програма відкриває сторінку випусків, тож пакети для Linux треба додавати до того самого випуску, що й інсталятор Windows.

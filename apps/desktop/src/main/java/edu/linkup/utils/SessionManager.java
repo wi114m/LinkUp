@@ -18,7 +18,7 @@ public class SessionManager {
     private static final String FOLDER_PATH = System.getProperty("user.home") + File.separator + ".linkup";
     private static final String FILE_PATH   = FOLDER_PATH + File.separator + "session.enc";
     private static final String SALT_PATH   = FOLDER_PATH + File.separator + "session.salt";
-    /** Сесія, зашифрована сховищем ОС (DPAPI). session.enc + session.salt — старий формат, лише для міграції. */
+    /** Сесія, зашифрована сховищем ОС (на Windows це DPAPI, на Linux — LinuxKeystore). session.enc + session.salt — старий формат, лише для міграції. */
     private static final String DPAPI_PATH  = FOLDER_PATH + File.separator + "session.dpapi";
 
     private static final int GCM_IV_LEN  = 12;
@@ -47,8 +47,8 @@ public class SessionManager {
     }
 
     // ─── Зберегти об'єкт (при оновленні налаштувань) ─────────────────
-    // Формат: Properties (key=value), зашифровані сховищем ОС (DPAPI, див. OsKeystore) у session.dpapi.
-    // Без DPAPI (не Windows) — старий формат session.enc: AES-256-GCM із ключем PBKDF2(користувач+MAC, сіль).
+    // Формат: Properties (key=value), зашифровані сховищем ОС (див. OsKeystore) у session.dpapi.
+    // Без сховища ОС — старий формат session.enc: AES-256-GCM із ключем PBKDF2(користувач+MAC, сіль).
     private static void saveSessionObject(SessionData data) {
         try {
             Files.createDirectories(Paths.get(FOLDER_PATH));

@@ -2,7 +2,6 @@ package edu.linkup.utils;
 
 import com.sun.net.httpserver.HttpServer;
 
-import java.awt.Desktop;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -115,7 +114,7 @@ public final class GoogleSignIn {
                     + "&code_challenge_method=S256"
                     + "&state=" + state
                     + "&prompt=select_account";
-            Desktop.getDesktop().browse(URI.create(url));
+            Os.browse(URI.create(url));
 
             String code;
             try {

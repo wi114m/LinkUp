@@ -374,7 +374,12 @@ public final class UpdateService {
     }
 
     public boolean canInstall() {
-        return runningJar() != null && System.getProperty("os.name", "").toLowerCase().contains("win");
+        return runningJar() != null && Os.WINDOWS;
+    }
+
+    /** Що відкрити в браузері, коли встановити самі не можемо: на Linux це сторінка з пакетами. */
+    public static String downloadPage(Release r) {
+        return Os.LINUX ? "https://github.com/wi114m/LinkUp/releases/latest" : r.url();
     }
 
     /** Перезапустити й оновити зараз. */

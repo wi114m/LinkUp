@@ -229,7 +229,7 @@ final class SettingsSheets {
             default -> {
                 icon = "check"; chip = "set-chip-green";
                 title = tr("update.up_to_date", "У вас остання версія");
-                desc = u.canInstall() ? null : tr("update.dev_mode", "Запущено не з LinkUp.jar (IDE) — встановлення оновлень вимкнено");
+                desc = UpdateService.runningJar() != null ? null : tr("update.dev_mode", "Запущено не з LinkUp.jar (IDE) — встановлення оновлень вимкнено");
                 actions.getChildren().add(button(tr("update.check_now", "Перевірити ще раз"), "lu-dialog-ghost", () -> u.checkAsync(true)));
             }
         }
@@ -246,6 +246,6 @@ final class SettingsSheets {
 
     private static void openUrl(UpdateService.Release r) {
         if (r == null) return;
-        async("open-download", () -> java.awt.Desktop.getDesktop().browse(URI.create(r.url())));
+        async("open-download", () -> edu.linkup.utils.Os.browse(URI.create(UpdateService.downloadPage(r))));
     }
 }

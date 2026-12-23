@@ -704,9 +704,9 @@ public final class MessageRenderer {
                     if (SecureMedia.isSealed(url)) {
                         // Файл із секретного чату: розшифрувати в тимчасовий файл і відкрити програмою системи
                         String ext = fileName.contains(".") ? fileName.substring(fileName.lastIndexOf('.')) : ".bin";
-                        java.awt.Desktop.getDesktop().open(SecureMedia.openToFile(url, ext));
+                        edu.linkup.utils.Os.open(SecureMedia.openToFile(url, ext));
                     } else {
-                        java.awt.Desktop.getDesktop().browse(URI.create(url));
+                        edu.linkup.utils.Os.browse(URI.create(url));
                     }
                 }
                 catch (Exception ex) { System.err.println("[file] не вдалося відкрити: " + ex.getMessage()); }

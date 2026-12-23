@@ -5,6 +5,7 @@ import java.awt.GraphicsEnvironment;
 
 public class Launcher {
     public static void main(String[] args) {
+        edu.linkup.utils.Os.privateDir(java.nio.file.Path.of(System.getProperty("user.home"), ".linkup"));
         if (!edu.linkup.utils.SingleInstance.acquire()) return;   // уже працює — показали те вікно
         configurePulse();
         App.main(args);

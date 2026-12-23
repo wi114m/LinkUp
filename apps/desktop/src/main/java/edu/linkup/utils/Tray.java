@@ -23,6 +23,9 @@ public final class Tray {
 
     private Tray() { }
 
+    /** Вікно вміємо ховати лише на Windows, та й GNOME значків у треї не показує. */
+    public static boolean supported() { return Os.WINDOWS && SystemTray.isSupported(); }
+
     public static boolean enabled() { return PREFS.getBoolean(PREF_ON, true); }
     public static void setEnabled(boolean on) { PREFS.putBoolean(PREF_ON, on); }
 
@@ -40,7 +43,7 @@ public final class Tray {
     private static synchronized void add(Runnable open, Runnable quit) {
         if (opener != open) return;   // поки чекали, вийшли з акаунта
         try {
-            if (!SystemTray.isSupported()) return;
+            if (!supported()) return;
             SystemTray tray = SystemTray.getSystemTray();
             Dimension size = tray.getTrayIconSize();
             URL logo = Tray.class.getResource("/edu/linkup/images/linkup-logo-256.png");

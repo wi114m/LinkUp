@@ -11,10 +11,25 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-<junit.version>5.10.2</junit.version>  </properties>
+    <junit.version>5.10.2</junit.version>
+    <javafx.version>17.0.6</javafx.version>
+    <webrtc.platform>windows-x86_64</webrtc.platform>
+  </properties>
+
+  <profiles>
+    <!-- JavaFX 17 не вміє відео й звук із FFmpeg 6+ (Ubuntu 24.04, Debian 13) -->
+    <profile>
+      <id>linux</id>
+      <activation><os><name>Linux</name></os></activation>
+      <properties>
+        <javafx.version>24.0.2</javafx.version>
+        <webrtc.platform>linux-x86_64</webrtc.platform>
+      </properties>
+    </profile>
+  </profiles>
 
   <dependencies>
-    <!-- Дзвінки: WebRTC (Java API + нативна бібліотека для Windows x64) -->
+    <!-- Дзвінки: WebRTC (Java API + нативна бібліотека для поточної ОС, x64) -->
     <dependency>
       <groupId>dev.onvoid.webrtc</groupId>
       <artifactId>webrtc-java</artifactId>
@@ -24,12 +39,12 @@
       <groupId>dev.onvoid.webrtc</groupId>
       <artifactId>webrtc-java</artifactId>
       <version>0.20.0</version>
-      <classifier>windows-x86_64</classifier>
+      <classifier>${webrtc.platform}</classifier>
     </dependency>
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-media</artifactId>
-      <version>17.0.6</version>
+      <version>${javafx.version}</version>
     </dependency>
     <dependency>
       <groupId>io.github.cdimascio</groupId>
@@ -69,7 +84,7 @@
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-swing</artifactId>
-      <version>17.0.6</version>
+      <version>${javafx.version}</version>
     </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
@@ -79,12 +94,12 @@
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-controls</artifactId>
-      <version>17.0.6</version>
+      <version>${javafx.version}</version>
     </dependency>
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-fxml</artifactId>
-      <version>17.0.6</version>
+      <version>${javafx.version}</version>
     </dependency>
     <dependency>
       <groupId>org.sejda.imageio</groupId>
@@ -114,6 +129,12 @@
           <source>23</source>
           <target>23</target>
         </configuration>
+      </plugin>
+      <!-- Стандартна версія не бачить тестів JUnit 5 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
       </plugin>
       <plugin>
         <groupId>org.openjfx</groupId>

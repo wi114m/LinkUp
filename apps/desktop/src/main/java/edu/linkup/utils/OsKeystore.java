@@ -21,8 +21,9 @@ import java.nio.charset.StandardCharsets;
  * <p>Раніше токен шифрувався ключем з імені користувача й MAC-адреси (обидва публічні) із сіллю
  * в тій самій теці — будь-яка програма могла його відновити.
  *
- * <p>Виклик WinAPI — через Foreign Function API, як у {@link ScreenGuard}. Поза Windows
- * {@link #available()} повертає false, і викликач лишається на своєму старому механізмі.
+ * <p>Виклик WinAPI — через Foreign Function API, як у {@link ScreenGuard}. На Linux працює
+ * {@link LinuxKeystore}. На інших системах {@link #available()} повертає false, і викликач
+ * лишається на своєму старому механізмі.
  */
 public final class OsKeystore {
 
@@ -41,6 +42,8 @@ public final class OsKeystore {
 
     private static MethodHandle protect, unprotect, localFree;
     private static boolean unavailable;
+    private static final LinuxKeystore LINUX = Os.LINUX
+            ? new LinuxKeystore(java.nio.file.Path.of(System.getProperty("user.home"), ".linkup"), new LinuxKeystore.SecretTool()) : null;
 
     private OsKeystore() {}
 
@@ -73,17 +76,17 @@ public final class OsKeystore {
 
     /** Чи є захищене сховище ОС на цій системі. */
     public static boolean available() {
-        return init();
+        return LINUX != null || init();
     }
 
     /** Зашифрувати для поточного користувача ОС. */
     public static byte[] protect(byte[] plain) {
-        return call(protect, plain, "protect");
+        return LINUX != null ? LINUX.protect(plain) : call(protect, plain, "protect");
     }
 
     /** Розшифрувати блоб, створений {@link #protect} цим самим користувачем ОС. */
     public static byte[] unprotect(byte[] blob) {
-        return call(unprotect, blob, "unprotect");
+        return LINUX != null ? LINUX.unprotect(blob) : call(unprotect, blob, "unprotect");
     }
 
     private static byte[] call(MethodHandle fn, byte[] input, String what) {

@@ -151,8 +151,15 @@ public class ThemeManager {
         });
     }
 
-    /** Чи стоїть у Windows темна тема для програм. Не вдалося прочитати — світла. */
+    /** Чи стоїть у системі темна тема для програм. Не вдалося прочитати — світла. */
     private static boolean systemDark() {
+        if (Os.LINUX) {
+            String scheme = Os.run(2, null, "gsettings", "get", "org.gnome.desktop.interface", "color-scheme");
+            if (scheme != null && scheme.contains("prefer-")) return scheme.contains("prefer-dark");
+            String gtk = Os.run(2, null, "gsettings", "get", "org.gnome.desktop.interface", "gtk-theme");
+            return gtk != null && gtk.toLowerCase().contains("dark");
+        }
+        if (!Os.WINDOWS) return false;
         try {
             Process p = new ProcessBuilder("reg", "query",
                     "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme")

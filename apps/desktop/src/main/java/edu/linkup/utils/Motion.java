@@ -222,7 +222,14 @@ public final class Motion {
     public static void detect() {
         String forced = System.getProperty("linkup.reducedMotion");
         if (forced != null) { setReduced(Boolean.parseBoolean(forced)); return; }
-        if (!System.getProperty("os.name", "").toLowerCase().contains("win")) return;
+        if (Os.LINUX) {
+            Thread.ofPlatform().daemon().name("motion-detect").start(() -> {
+                String on = Os.run(2, null, "gsettings", "get", "org.gnome.desktop.interface", "enable-animations");
+                if ("false".equals(on)) javafx.application.Platform.runLater(() -> setReduced(true));
+            });
+            return;
+        }
+        if (!Os.WINDOWS) return;
         Thread t = new Thread(() -> {
             try {
                 Process p = new ProcessBuilder("reg", "query", "HKCU\\Control Panel\\Desktop\\WindowMetrics", "/v", "MinAnimate")

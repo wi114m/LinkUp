@@ -2953,7 +2953,7 @@ public class MainController implements Initializable {
             String url = l.url();
             if (url == null || !url.matches("(?i)^https?://.+")) return;
             new Thread(() -> {
-                try { java.awt.Desktop.getDesktop().browse(java.net.URI.create(url)); }
+                try { edu.linkup.utils.Os.browse(java.net.URI.create(url)); }
                 catch (Exception ex) { System.err.println("[peek-link] " + ex.getMessage()); }
             }, "open-link").start();
         });
@@ -6166,7 +6166,7 @@ public class MainController implements Initializable {
     private void openExternalUrl(String url) {
         if (url == null || !url.matches("(?i)^https?://.+")) return;
         new Thread(() -> {
-            try { java.awt.Desktop.getDesktop().browse(java.net.URI.create(url)); }
+            try { edu.linkup.utils.Os.browse(java.net.URI.create(url)); }
             catch (Exception e) { System.err.println("[open-url] " + e.getMessage()); }
         }, "open-url").start();
     }
