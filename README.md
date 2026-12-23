@@ -14,8 +14,8 @@ Messenger for Windows, Linux, Android and the web
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
-  <img src="docs/screenshots/desktop.png" width="100%" alt="LinkUp 1.7.0 on Windows: a group chat with a poll">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
+  <img src="docs/screenshots/hero.png" width="100%" alt="LinkUp 1.7.0 on Windows and Android">
 </picture>
 
 </div>
@@ -51,17 +51,25 @@ Five built-in themes, any accent color, or your own theme from a file.
   </tr>
 </table>
 
-### On every device
+## On Android
+
+The same chats, stories, folders and themes on the phone, plus bots with buttons and chat without internet.
 
 <div align="center">
 
-<img src="docs/screenshots/android.png" height="420" alt="LinkUp on Android">
-&nbsp;&nbsp;
-<img src="docs/screenshots/story.png" height="420" alt="A story in LinkUp for Windows">
+<img src="docs/screenshots/android.png" width="100%" alt="LinkUp 1.7.0 on Android: appearance settings and a chat with a bot in light and dark themes">
 
-<br><br>
+</div>
 
-<img src="docs/screenshots/web.png" width="80%" alt="LinkUp web version, in development">
+[Get it on Google Play](https://play.google.com/store/apps/details?id=com.linkup.linkupmobile)
+
+## On the web
+
+In development.
+
+<div align="center">
+
+<img src="docs/screenshots/web.png" width="80%" alt="LinkUp web version">
 
 </div>
 
@@ -131,4 +139,4 @@ See [`supabase/README.md`](supabase/README.md).
 
 ## License
 
-© 2026 William Adler. All rights reserved.
+© 2026 Evhen Riabuha. All rights reserved.
