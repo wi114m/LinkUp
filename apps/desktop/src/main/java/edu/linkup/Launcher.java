@@ -5,6 +5,7 @@ import java.awt.GraphicsEnvironment;
 
 public class Launcher {
     public static void main(String[] args) {
+        if (!edu.linkup.utils.SingleInstance.acquire()) return;   // уже працює — показали те вікно
         configurePulse();
         App.main(args);
     }

@@ -320,6 +320,11 @@ public final class OutboxView implements Outbox.Listener {
         return !content.matches("(?s)^[A-Z][A-Z_0-9]{2,19}:.*") || edu.linkup.utils.ServiceContent.kind(content) != null;
     }
 
+    /** Звичайний текст людини, який можна редагувати: не медіа, не картка й не службове. */
+    public static boolean isEditableText(String content) {
+        return isPlainText(content) && edu.linkup.utils.ServiceContent.kind(content) == null;
+    }
+
     /** Лист «вам написали» — лише коли відкликати вже пізно, інакше скасований текст пішов би поштою. */
     private void mailLater(OutboxItem item, String content) {
         String email = emails.remove(item.clientId);

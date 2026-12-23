@@ -32,6 +32,7 @@ public class NotificationSettingsController {
     private static final String IC_MAIL = "M21 4.5L3 4.5A0.75 0.75 0 0 0 2.25 5.25L2.25 18A1.5 1.5 0 0 0 3.75 19.5L20.25 19.5A1.5 1.5 0 0 0 21.75 18L21.75 5.25A0.75 0.75 0 0 0 21 4.5ZM19.07 6L12 12.48L4.93 6ZM20.25 18L3.75 18L3.75 6.96L11.49 14.05A0.75 0.75 0 0 0 12.51 14.05L20.25 6.96L20.25 18Z";
     private static final String IC_SOUND = "M14.58 2.33A0.75 0.75 0 0 0 13.79 2.41L7.24 7.5L3 7.5A1.5 1.5 0 0 0 1.5 9L1.5 15A1.5 1.5 0 0 0 3 16.5L7.24 16.5L13.79 21.59A0.75 0.75 0 0 0 15 21L15 3A0.75 0.75 0 0 0 14.58 2.33ZM3 9L6.75 9L6.75 15L3 15ZM13.5 19.47L8.25 15.38L8.25 8.62L13.5 4.53ZM18.56 9.52A3.75 3.75 0 0 1 18.56 14.48A0.75 0.75 0 0 1 17.44 13.49A2.25 2.25 0 0 0 17.44 10.51A0.75 0.75 0 0 1 18.56 9.52ZM23.25 12A7.49 7.49 0 0 1 21.34 17A0.75 0.75 0 0 1 20.22 16A6 6 0 0 0 20.22 8A0.75 0.75 0 1 1 21.34 7A7.48 7.48 0 0 1 23.25 12Z";
     private static final String IC_NOTE = "M19.96 1.66A0.75 0.75 0 0 0 19.32 1.52L7.32 4.52A0.75 0.75 0 0 0 6.75 5.25L6.75 15.57A3.38 3.38 0 1 0 8.25 18.38L8.25 10.34L18.75 7.71L18.75 12.57A3.38 3.38 0 1 0 20.25 15.38L20.25 2.25A0.75 0.75 0 0 0 19.96 1.66ZM4.88 20.25A1.88 1.88 0 1 1 6.75 18.38A1.88 1.88 0 0 1 4.88 20.25ZM8.25 8.79L8.25 5.84L18.75 3.21L18.75 6.16ZM16.88 17.25A1.88 1.88 0 1 1 18.75 15.38A1.88 1.88 0 0 1 16.88 17.25Z";
+    private static final String IC_TRAY = "M5.25 3A2.25 2.25 0 0 0 3 5.25L3 18.75A2.25 2.25 0 0 0 5.25 21L18.75 21A2.25 2.25 0 0 0 21 18.75L21 5.25A2.25 2.25 0 0 0 18.75 3ZM5.25 4.5L18.75 4.5A0.75 0.75 0 0 1 19.5 5.25L19.5 13.5L16.5 13.5A1.5 1.5 0 0 0 15 15A3 3 0 0 1 9 15A1.5 1.5 0 0 0 7.5 13.5L4.5 13.5L4.5 5.25A0.75 0.75 0 0 1 5.25 4.5ZM4.5 15L7.5 15A4.5 4.5 0 0 0 16.5 15L19.5 15L19.5 18.75A0.75 0.75 0 0 1 18.75 19.5L5.25 19.5A0.75 0.75 0 0 1 4.5 18.75Z";
     private static final String DEFAULT_SOUND = "LinkUp Sound 1";
     private static final int SOUND_COUNT = 9;
 
@@ -102,6 +103,11 @@ public class NotificationSettingsController {
                         tr("notifications.email_title", "Сповіщення на пошту"),
                         tr("notifications.email_desc", "Листи про пропущені події"),
                         isEmailEnabled, v -> { isEmailEnabled = v; save(); }));
+        if (java.awt.SystemTray.isSupported()) channels.getChildren().add(
+                switchRow(IC_TRAY, "sec-chip-violet",
+                        tr("tray.setting", "Працювати у фоні"),
+                        tr("tray.setting_desc", "Хрестик ховає LinkUp у трей, а не закриває"),
+                        edu.linkup.utils.Tray.enabled(), edu.linkup.utils.Tray::setEnabled));
 
         // Звук
         VBox sound = box();

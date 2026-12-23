@@ -927,6 +927,8 @@ public final class CallOverlay implements CallManager.Ui {
     private void acceptFromCard(boolean withVideo) {
         Stage st = host.stage();
         if (st != null) {
+            Runnable open = edu.linkup.utils.Tray.opener();   // вікно могло бути сховане у трей
+            if (open != null) open.run();
             if (st.isIconified()) st.setIconified(false);
             st.toFront();
             st.requestFocus();

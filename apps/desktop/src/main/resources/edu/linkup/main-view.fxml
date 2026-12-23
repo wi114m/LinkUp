@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import edu.linkup.controller.chat.ChatInput?>
 <?import edu.linkup.utils.Squircle?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -344,11 +345,11 @@
 
                         <VBox fx:id="chatInputPanel" alignment="CENTER" spacing="0" styleClass="ui-island" style="-fx-border-width: 0;">
                             <HBox fx:id="typingIndicatorContainer" alignment="CENTER_LEFT" spacing="5" style="-fx-padding: 0 0 1 20;" visible="false" managed="false" />
-                            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="input-capsule">
+                            <HBox alignment="BOTTOM_LEFT" spacing="10" styleClass="input-capsule">
                                 <Button fx:id="attachBtn" onAction="#onAttachFile" style="-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 8;" styleClass="icon-button">
                                     <graphic><SVGPath content="M19.66 11.47A0.75 0.75 0 0 1 19.66 12.53L11.96 20.22A5.25 5.25 0 0 1 4.54 12.79L13.84 3.35A3.75 3.75 0 1 1 19.15 8.65L9.84 18.09A2.25 2.25 0 1 1 6.66 14.91L14.47 6.97A0.75 0.75 0 1 1 15.53 8.02L7.72 15.97A0.75 0.75 0 1 0 8.78 17.03L18.09 7.59A2.25 2.25 0 1 0 14.91 4.41L5.6 13.85A3.75 3.75 0 1 0 10.9 19.15L18.6 11.47A0.75 0.75 0 0 1 19.66 11.47Z" styleClass="svg-path" /></graphic>
                                 </Button>
-                                <TextField fx:id="inputField" promptText="Type a message..." styleClass="chat-message-field" HBox.hgrow="ALWAYS" />
+                                <ChatInput fx:id="inputField" promptText="Type a message..." styleClass="chat-message-field" HBox.hgrow="ALWAYS" />
                                 <Button onAction="#toggleStickerPicker" style="-fx-background-color: transparent; -fx-cursor: hand;" styleClass="icon-button">
                                     <graphic><SVGPath content="M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM7.5 10.12A1.12 1.12 0 1 1 8.62 11.25A1.12 1.12 0 0 1 7.5 10.12ZM16.5 10.12A1.12 1.12 0 1 1 15.38 9A1.12 1.12 0 0 1 16.5 10.12ZM16.4 14.62C15.44 16.29 13.83 17.25 12 17.25S8.57 16.29 7.6 14.62A0.75 0.75 0 1 1 8.9 13.88C9.6 15.09 10.7 15.75 12 15.75S14.4 15.08 15.1 13.88A0.75 0.75 0 0 1 16.4 14.62Z" styleClass="svg-path" /></graphic>
                                 </Button>

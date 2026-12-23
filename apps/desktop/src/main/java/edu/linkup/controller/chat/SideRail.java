@@ -244,11 +244,12 @@ public final class SideRail {
     public boolean showsEverything() { return tab == Tab.CHATS && filter == Filter.ALL && folder == null; }
 
     /** Кількість непрочитаних біля вкладки «Чати» (без чатів із вимкненим звуком). */
-    public void countUnread(List<ChatHead> chats) {
+    public int countUnread(List<ChatHead> chats) {
         int n = 0;
         for (ChatHead c : chats) if (!c.isMuted()) n += c.getUnreadCount() > 0 ? c.getUnreadCount() : c.isMarkedUnread() ? 1 : 0;
         unread.setText(n > 99 ? "99+" : String.valueOf(n));
         unread.setVisible(n > 0);
+        return n;
     }
 
     /**

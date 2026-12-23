@@ -31,6 +31,7 @@ public class App extends Application {
         }
 
         currentStage = stage;
+        edu.linkup.utils.SingleInstance.setOnShow(() -> Platform.runLater(App::bringToFront));
 
         // Якщо сервер відхилив сесію (прострочена, відкликана, бан) — повертаємо на екран входу
         edu.linkup.utils.EdgeFunctionClient.setOnSessionInvalid(() -> Platform.runLater(App::forceRelogin));
@@ -45,6 +46,19 @@ public class App extends Application {
             prefs.putBoolean("hasRunBefore", true);
         } else {
             openMainWindow();
+        }
+    }
+
+    /** Програму запустили ще раз: показати вже відкрите вікно. */
+    private static void bringToFront() {
+        Runnable open = edu.linkup.utils.Tray.opener();
+        if (open != null) { open.run(); return; }
+        for (javafx.stage.Window w : javafx.stage.Window.getWindows()) {
+            if (!(w instanceof Stage st) || !st.isShowing()) continue;
+            st.setIconified(false);
+            st.toFront();
+            st.requestFocus();
+            return;
         }
     }
 

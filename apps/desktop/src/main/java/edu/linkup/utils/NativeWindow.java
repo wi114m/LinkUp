@@ -47,7 +47,7 @@ public final class NativeWindow {
     private static final long WS_MAXIMIZEBOX = 0x00010000L;
     private static final int SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOZORDER = 0x0004,
             SWP_NOACTIVATE = 0x0010, SWP_FRAMECHANGED = 0x0020;
-    private static final int SW_MAXIMIZE = 3, SW_MINIMIZE = 6, SW_RESTORE = 9;
+    private static final int SW_HIDE = 0, SW_MAXIMIZE = 3, SW_SHOW = 5, SW_MINIMIZE = 6, SW_RESTORE = 9;
     private static final int HTCLIENT = 1, HTCAPTION = 2, HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13,
             HTTOPRIGHT = 14, HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
     private static final int DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2;
@@ -177,6 +177,18 @@ public final class NativeWindow {
         Long h = handles.get(stage);
         if (h == null) { stage.setIconified(true); return; }
         try { int ok = (int) showWindow.invokeExact((long) h, SW_MINIMIZE); } catch (Throwable t) { stage.setIconified(true); }
+    }
+
+    /** Сховати вікно (і кнопку на панелі завдань), не закриваючи його для JavaFX, або показати знову. */
+    public static boolean setHidden(Stage stage, boolean hidden) {
+        Long h = handles.get(stage);
+        if (h == null) return false;
+        try {
+            int was = (int) showWindow.invokeExact((long) h, hidden ? SW_HIDE : SW_SHOW);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     // ── пошук HWND: тимчасово унікальний заголовок → FindWindowW ──

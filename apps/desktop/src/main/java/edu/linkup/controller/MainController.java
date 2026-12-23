@@ -119,7 +119,7 @@ public class MainController implements Initializable {
 
     // ведення повід
     @FXML private VBox chatInputPanel;
-    @FXML private TextField inputField;
+    @FXML private edu.linkup.controller.chat.ChatInput inputField;
     @FXML private javafx.scene.control.Button attachBtn;
     @FXML private ScrollPane stickerScroll;
 
@@ -848,6 +848,7 @@ public class MainController implements Initializable {
         // Сайдбар
         if (searchField != null)   searchField.setPromptText(lang.getString("main.search_prompt"));
         if (inputField != null)    inputField.setPromptText(lang.getString("main.input_prompt"));
+        edu.linkup.utils.Tray.relabel();
         if (lblMyStatus != null)   lblMyStatus.setText(lang.getString("main.my_status"));
 
         // Меню створення
@@ -1368,6 +1369,7 @@ public class MainController implements Initializable {
 
     @FXML
     protected void onLogoutClicked() {
+        edu.linkup.utils.Tray.remove();
         // Нові фічі: таймери, запис голосового, захист від скріншотів не мають пережити вихід з акаунта
         if (voiceRec != null) cancelVoiceRecording();
         if (focusTicker != null) focusTicker.stop();
@@ -1664,10 +1666,16 @@ public class MainController implements Initializable {
         fileChooser.setTitle(tr("file.send_title", "Надіслати файл"));
         List<File> chosen = fileChooser.showOpenMultipleDialog(rootStack.getScene().getWindow());
         if (chosen == null || chosen.isEmpty()) return;
+        attachFiles(chosen, false);
+    }
 
+    /** @param ask перепитати, якщо серед файлів немає фото й відео (для них є своє вікно з підписом) */
+    private void attachFiles(List<File> chosen, boolean ask) {
+        if (currentChatHead == null) return;
         boolean secretChat = currentChatHead != null && currentChatHead.isSecret();
         List<File> media = new ArrayList<>(), others = new ArrayList<>();
         for (File f : chosen) {
+            if (!f.isFile()) { showToast(tr("drop.folder", "Папки надіслати не можна — виберіть файли")); continue; }
             // Ліміти сервера — до запиту. Фото понад ліміт стиснеться, а відео десктоп не перекодовує.
             String tooBig = uploadSizeProblem(f, secretChat);
             if (tooBig != null) { showToast(tooBig); continue; }
@@ -1682,8 +1690,26 @@ public class MainController implements Initializable {
         } else {
             List<File> all = new ArrayList<>(media);
             all.addAll(others);
-            sendFilesOneByOne(currentChatHead, all, 0);
+            if (all.isEmpty()) return;
+            final edu.linkup.model.ChatHead target = currentChatHead;
+            if (ask) fileDrop.confirm(all, () -> sendFilesOneByOne(target, all, 0));
+            else sendFilesOneByOne(target, all, 0);
         }
+    }
+
+    private edu.linkup.controller.chat.FileDrop fileDrop;
+
+    private void setupFileDrop() {
+        if (rootStack == null || chatContainer == null || inputField == null) return;
+        fileDrop = new edu.linkup.controller.chat.FileDrop(rootStack, chatContainer, new edu.linkup.controller.chat.FileDrop.Host() {
+            @Override public String target() {
+                boolean closed = currentChatHead == null || currentUser == null || inputField.isDisabled() || voiceRec != null || editingMessage != null || lockOverlay != null;
+                return closed ? null : chatHeaderName != null ? chatHeaderName.getText() : "";
+            }
+            @Override public void files(List<File> files) { attachFiles(files, true); }
+            @Override public Runnable sheet(VBox body, double width) { return showGlassSheet(body, width); }
+        });
+        inputField.setOnPaste(fileDrop::paste);
     }
 
     /** Звичайні файли по одному (кожен — окреме повідомлення). */
@@ -2040,12 +2066,7 @@ public class MainController implements Initializable {
             }
 
             if (contentArea != null && contentArea.getScene() != null) {
-                javafx.stage.Stage mainStage = (javafx.stage.Stage) contentArea.getScene().getWindow();
-                if (mainStage.isIconified()) {
-                    mainStage.setIconified(false); // Піднімаємо з панелі завдань
-                }
-                mainStage.toFront();
-                mainStage.requestFocus();
+                showWindow();
             }
 
             loadSidebarContent();
@@ -2054,14 +2075,7 @@ public class MainController implements Initializable {
 
                 javafx.application.Platform.runLater(() -> {
                     // 1. Фокусуємо вікно
-                    if (contentArea != null && contentArea.getScene() != null) {
-                        javafx.stage.Stage mainStage = (javafx.stage.Stage) contentArea.getScene().getWindow();
-                        if (mainStage.isIconified()) {
-                            mainStage.setIconified(false);
-                        }
-                        mainStage.toFront();
-                        mainStage.requestFocus();
-                    }
+                    showWindow();
 
                     // 2. Шукаємо чат прямо в контейнері бічної панелі
                     if (chatListContainer != null) {
@@ -3916,11 +3930,15 @@ public class MainController implements Initializable {
         }
         // Активність вікна: від неї залежать частота опитування і фонові анімації
         Runnable activity = () -> {
-            appWindowActive = stage.isFocused() && !stage.isIconified();
-            boolean visible = stage.isShowing() && !stage.isIconified();
+            appWindowActive = stage.isFocused() && !stage.isIconified() && !inTray;
+            boolean visible = stage.isShowing() && !stage.isIconified() && !inTray;
+            windowVisible = visible;
             if (chatIdleAnimation != null) chatIdleAnimation.setActive(visible && placeholderContainer != null && placeholderContainer.isVisible());
             edu.linkup.utils.AnimGuard.setWindowVisible(visible);
         };
+        windowActivity = activity;
+        edu.linkup.utils.Tray.install(this::showWindow, this::performShutdown);
+        stage.showingProperty().addListener((o, a, b) -> { if (!b) edu.linkup.utils.Tray.remove(); });
         stage.focusedProperty().addListener((o, a, b) -> {
             if (b) new Thread(() -> edu.linkup.utils.ThemeManager.getInstance().syncWithSystem(), "system-theme").start();
             activity.run();
@@ -3930,6 +3948,7 @@ public class MainController implements Initializable {
         stage.showingProperty().addListener((o, a, b) -> activity.run());
         stage.setOnCloseRequest(event -> {
             event.consume();
+            if (hideToTray()) return;
 
             System.out.println("Сlose button clicked. Starting shutdown procedure...");
 
@@ -3963,7 +3982,7 @@ public class MainController implements Initializable {
         Thread heartbeatThread = new Thread(() -> {
             while (isRunning) {
                 try {
-                    if (currentUser != null) {
+                    if (currentUser != null && !inTray) {
                         supabaseService.sendHeartbeat(currentUser.getEmail());
                     }
                     Thread.sleep(20000); // 20 с (сервер вважає онлайн 45 с після останнього сигналу)
@@ -4079,7 +4098,7 @@ public class MainController implements Initializable {
                         if (synced != null) isOnline = synced;
                         else if (tick % 3 == 1) isOnline = supabaseService.isUserOnline(partnerEmail);
 
-                        boolean hasUnread = messages.stream()
+                        boolean hasUnread = windowVisible && messages.stream()
                                 .anyMatch(m -> m.getSenderEmail() != null &&
                                         m.getSenderEmail().equals(partnerEmail) &&
                                         !m.isRead());
@@ -4093,7 +4112,7 @@ public class MainController implements Initializable {
                         for (edu.linkup.model.Message m : messages) {
                             if (m.getSenderId() != null && !m.getSenderId().equals(currentUser.getId())) lastForeign = m.getId();
                         }
-                        if (lastForeign != null && !lastForeign.equals(lastGroupReadMessageId)) {
+                        if (windowVisible && lastForeign != null && !lastForeign.equals(lastGroupReadMessageId)) {
                             lastGroupReadMessageId = lastForeign;
                             supabaseService.markMessagesAsRead(pollingChatId, currentUser.getId());
                         }
@@ -4797,7 +4816,7 @@ public class MainController implements Initializable {
         Label titleLabel = new Label(lang.getString("edit.title"));
         titleLabel.setStyle("-fx-text-fill: " + accentHex + "; -fx-font-weight: bold; -fx-font-size: 11px;");
 
-        String previewText = msg.getContent();
+        String previewText = msg.getContent().replace('\n', ' ');
         if (previewText.length() > 60) previewText = previewText.substring(0, 57) + "...";
         Label textLabel = new Label(previewText);
         // Застосовуємо адаптивний колір
@@ -4819,8 +4838,23 @@ public class MainController implements Initializable {
 
         inputField.setText(msg.getContent());
         inputField.requestFocus();
+        inputField.end();
         // 🔥 ФІКС РАМКИ: Прибираємо жорстко зашитий border-color, повертаємо прозорість
         inputField.setStyle("-fx-background-color: transparent; -fx-border-width: 0;");
+    }
+
+    /** ↑ у порожньому полі: останнє своє текстове повідомлення цього чату. */
+    private boolean editLastOwn() {
+        if (editingMessage != null || replyingToMessage != null || currentUser == null || voiceRec != null
+                || currentChatHead == null || currentChatHead.isSecret()) return false;
+        List<Node> rows = messagesContainer.getChildren();
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            if (!(rows.get(i).getUserData() instanceof Message m) || m.getId() == null || m.getContent() == null) continue;
+            if (!currentUser.getId().equals(m.getSenderId()) || !edu.linkup.controller.chat.OutboxView.isEditableText(m.getContent())) continue;
+            startEditMode(m);
+            return true;
+        }
+        return false;
     }
 
     private void startReplyMode(Message msg) {
@@ -4853,6 +4887,7 @@ public class MainController implements Initializable {
             previewText = mc.hasCaption() ? mc.captionPreview() : mc.video() ? tr("preview.video", "🎥 Відео") : tr("preview.image", "📷 Фото");
         }
         else if (previewText.startsWith("FILE:")) previewText = tr("preview.file", "📎 Файл");
+        previewText = previewText.replace('\n', ' ');
         if (previewText.length() > 60) previewText = previewText.substring(0, 57) + "...";
 
         Label textLabel = new Label(previewText);
@@ -8588,11 +8623,14 @@ public class MainController implements Initializable {
         // Тепер чат не буде мимовільно стрибати вниз при завантаженні старих реплік!
 
         if (inputField != null) {
-            inputField.setOnKeyPressed(event -> {
-                if (event.getCode() == javafx.scene.input.KeyCode.ENTER) {
-                    onSendMessage();
-                }
+            inputField.setOnSend(this::onSendMessage);
+            inputField.setOnEditLast(this::editLastOwn);
+            inputField.setOnCancel(() -> {
+                if (editingMessage == null && replyingToMessage == null) return false;
+                exitSpecialModes();
+                return true;
             });
+            setupFileDrop();
 
             // Кнопка відправки видима завжди (вона ж надсилає голосове під час запису)
 
@@ -8635,6 +8673,7 @@ public class MainController implements Initializable {
 
     @FXML
     protected void closeApp() {
+        if (hideToTray()) return;
         if (nativeMode && rootStack.getScene() != null) {
             // Вікно зникає з рідною анімацією Windows, а вихід завершується у фоні
             Platform.setImplicitExit(false);
@@ -8652,6 +8691,52 @@ public class MainController implements Initializable {
         ParallelTransition exitAnim = new ParallelTransition(scale, fade);
         exitAnim.setOnFinished(e -> performShutdown());
         exitAnim.play();
+    }
+
+    /** Вікно сховане у трей: не видиме, але чати далі оновлюються. */
+    private volatile boolean inTray;
+    /** Вікно видно на екрані (не згорнуте й не в треї): лише тоді повідомлення вважаються прочитаними. */
+    private volatile boolean windowVisible = true;
+    private Runnable windowActivity = () -> { };
+
+    private Stage mainStage() {
+        return rootStack != null && rootStack.getScene() != null && rootStack.getScene().getWindow() instanceof Stage st ? st : null;
+    }
+
+    private boolean hideToTray() {
+        Stage stage = mainStage();
+        if (stage == null || !nativeMode || currentUser == null
+                || !edu.linkup.utils.Tray.enabled() || !edu.linkup.utils.Tray.installed()
+                || edu.linkup.utils.UpdateService.get().installOnExitScheduled()) return false;   // оновлення чекає на справжнє закриття
+        if (!edu.linkup.utils.NativeWindow.setHidden(stage, true)) return false;
+        inTray = true;
+        windowActivity.run();
+        try { saveOpenChatToCache(); } catch (Exception ignored) { }
+        String email = currentUser.getEmail();
+        new Thread(() -> { if (inTray) supabaseService.setUserOffline(email); }, "tray-offline").start();
+        edu.linkup.utils.Tray.explainOnce();
+        return true;
+    }
+
+    /** Показати вікно, де б воно не було: у треї, згорнуте чи під іншими. */
+    private void showWindow() {
+        Stage stage = mainStage();
+        if (stage == null) return;
+        if (inTray) {
+            edu.linkup.utils.NativeWindow.setHidden(stage, false);
+            inTray = false;
+            if (currentUser != null) {
+                String email = currentUser.getEmail();
+                new Thread(() -> supabaseService.sendHeartbeat(email), "tray-online").start();
+            }
+        }
+        if (stage.isIconified()) stage.setIconified(false);
+        // Windows не пускає вікно наперед з фонового процесу — короткий «поверх усіх» пускає
+        stage.setAlwaysOnTop(true);
+        stage.setAlwaysOnTop(false);
+        stage.toFront();
+        stage.requestFocus();
+        windowActivity.run();
     }
 
     // вихід з проги
@@ -10889,7 +10974,7 @@ public class MainController implements Initializable {
     private void rememberSidebarChats(List<edu.linkup.model.ChatHead> chats, boolean fresh) {
         if (chats == null) return;
         lastSidebarChats = new ArrayList<>(chats);
-        Platform.runLater(() -> { if (rail != null) rail.countUnread(chats); });
+        Platform.runLater(() -> { if (rail != null) edu.linkup.utils.Tray.setUnread(rail.countUnread(chats)); });
         mutedChatIds.clear();
         mutedUntilById.clear();
         for (edu.linkup.model.ChatHead c : chats) {

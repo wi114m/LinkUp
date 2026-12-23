@@ -32,6 +32,8 @@ module edu.linkup {
     exports edu.linkup.controller;
     opens edu.linkup.controller to javafx.fxml;
 
+    exports edu.linkup.controller.chat to javafx.fxml;   // ChatInput у main-view.fxml
+
     exports edu.linkup.model;
     exports edu.linkup.utils;
     exports edu.linkup.call;

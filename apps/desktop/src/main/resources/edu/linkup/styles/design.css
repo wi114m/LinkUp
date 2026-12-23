@@ -597,6 +597,31 @@
     -fx-text-fill: -fx-text-primary !important;
     -fx-prompt-text-fill: -lu-hint !important;
 }
+.chat-message-field .scroll-pane,
+.chat-message-field .scroll-pane .viewport,
+.chat-message-field .content { -fx-background-color: transparent !important; -fx-background-insets: 0 !important; }
+.chat-message-field .scroll-pane { -fx-hbar-policy: never; -fx-vbar-policy: never; -fx-padding: 0; }
+/* Смугу сховано й без місця: прокрутка колесом і курсором лишається */
+.chat-message-field .scroll-bar,
+.chat-message-field .corner { -fx-pref-width: 0; -fx-min-width: 0; -fx-max-width: 0; -fx-pref-height: 0; -fx-min-height: 0; -fx-max-height: 0; -fx-opacity: 0; -fx-padding: 0; }
+.chat-message-field .content { -fx-padding: 7 0 7 0 !important; }   /* відступ рахує ChatInput.PAD */
+
+/* Підказка під час перетягування файлів */
+.drop-hint {
+    -fx-background-color: -fx-bg-primary, -fx-accent-soft, -fx-bg-primary;
+    -fx-background-insets: 0, 10, 16;
+    -fx-background-radius: 0, 20, 15;
+    -fx-border-color: -fx-accent;
+    -fx-border-width: 2;
+    -fx-border-style: segments(8, 7) line-cap round;
+    -fx-border-radius: 18;
+    -fx-border-insets: 12;
+}
+.drop-icon { -fx-fill: -fx-accent; }
+.drop-title { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.drop-sub { -fx-font-size: 13px; -fx-text-fill: -fx-text-secondary; }
+.drop-file { -fx-font-size: 13.5px; -fx-text-fill: -fx-text-primary; }
+
 .input-capsule .icon-button,
 .theme-light .input-capsule .icon-button,
 .theme-dark .input-capsule .icon-button { -fx-background-color: transparent !important; }

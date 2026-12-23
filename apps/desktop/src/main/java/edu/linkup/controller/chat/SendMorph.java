@@ -7,7 +7,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -52,7 +52,7 @@ public final class SendMorph {
         public boolean flies() { return w > 0; }
 
         /** Слова в полі вводу. */
-        public static Start words(TextField input, Color fallback) {
+        public static Start words(TextInputControl input, Color fallback) {
             if (Motion.reduced() || input.getScene() == null) return null;
             Text text = null;
             for (Node n : input.lookupAll(".text"))
@@ -60,6 +60,7 @@ public final class SendMorph {
             if (text == null) return null;
             Bounds field = input.localToScene(input.getLayoutBounds());
             Bounds b = text.localToScene(text.getLayoutBounds());
+            if (b.getHeight() > field.getHeight() + 2) return shape(input.getParent(), fallback);   // довгий текст прокручено: летить уся капсула
             Start s = new Start();
             s.words = true;
             s.textX = Math.max(field.getMinX(), b.getMinX());   // довгий рядок прокручено вліво — видно лише кінець
