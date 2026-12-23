@@ -34,7 +34,18 @@ public final class Design {
             "#9C9CAB", "#6E6E7C", "#2A2A34", "#25252E", "#30D158", "#FF453A",
             "#0E0E13", "#1C1C24", "#16161D", "#39393D");
 
-    public static Palette of(boolean dark) { return dark ? DARK : LIGHT; }
+    /** Тема з файлу .lutheme; null — звичайні кольори. Діє лише для своєї, світлої чи темної, основи. */
+    private static volatile ThemePack pack;
+    private static volatile Palette packPalette;
+
+    static void use(ThemePack p) {
+        packPalette = p == null ? null : p.palette();
+        pack = p;
+    }
+
+    private static boolean custom(boolean dark) { return pack != null && pack.dark == dark; }
+
+    public static Palette of(boolean dark) { return custom(dark) ? packPalette : dark ? DARK : LIGHT; }
 
     // ── радіуси ──
     public static final double R_BUBBLE = 16, R_BUBBLE_STACK = 4;
@@ -96,6 +107,10 @@ public final class Design {
         v.put("-fx-ios-fill", p.card());
         v.put("-fx-ios-fill-hover", p.fieldHover());
         v.put("-fx-bubble-in", p.bubbleIn());
+        v.put("-lu-bubble-in-text", custom(dark) ? pack.bubbleInText() : p.ink());
+        v.put("-lu-bubble-in-hint", custom(dark) ? pack.bubbleInHint() : p.secondary());
+        v.put("-lu-bubble-in-card", custom(dark) ? pack.bubbleInCard() : p.bg());
+        v.put("-lu-bubble-out", custom(dark) ? pack.bubbleOut() : accent);
         v.put("-fx-ios-green", p.online());
         v.put("-fx-danger", p.danger());
         v.put("-fx-glass-item", p.cell());

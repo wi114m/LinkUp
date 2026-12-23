@@ -170,3 +170,7 @@
     -fx-border-radius: 22;
 }
 .label-title { -fx-font-weight: bold; -fx-effect: null; }
+.theme-import { -fx-background-color: -lu-field-hover; -fx-background-radius: 12; -fx-text-fill: -fx-text-primary; -fx-font-size: 13px; -fx-padding: 10 12 10 12; -fx-cursor: hand; }
+.theme-import:hover { -fx-opacity: 0.85; }
+.sec-scroll .increment-button, .sec-scroll .decrement-button { -fx-padding: 0; }
+.sec-scroll .increment-arrow, .sec-scroll .decrement-arrow { -fx-shape: null; -fx-padding: 0; }

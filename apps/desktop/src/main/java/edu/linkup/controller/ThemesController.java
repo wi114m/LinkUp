@@ -4,12 +4,16 @@ import edu.linkup.utils.GlassModal;
 import edu.linkup.utils.GlassPane;
 import edu.linkup.utils.LanguageManager;
 import edu.linkup.utils.ThemeManager;
+import edu.linkup.utils.ThemePack;
 import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import edu.linkup.utils.GlassSlider;
@@ -122,6 +126,7 @@ public class ThemesController {
         String currentHex = ThemeManager.getInstance().getCurrentAccent();
         currentAccentColor = Color.web(currentHex != null ? currentHex : edu.linkup.utils.ThemeManager.DEFAULT_ACCENT);
 
+        buildThemes();
         updateModeButtons();
         generateColorSwatches();
 
@@ -178,6 +183,9 @@ public class ThemesController {
         lblLightBtnText.setText(tr("appearance.btn_light", "Світла"));
         lblSystemBtnText.setText(tr("appearance.btn_system", "Системна"));
         lblAccentColor.setText(tr("appearance.accent_color", "Акцентний колір"));
+        lblThemes.setText(tr("themes.title", "Теми"));
+        btnImportTheme.setText(tr("themes.import", "Додати тему з файлу…"));
+        fillThemes();
         lblLivePreview.setText(tr("appearance.live_preview", "Живий перегляд"));
         lblPreviewInput.setText(tr("appearance.input_prompt", "Повідомлення…"));
         if (lblPreviewStatus != null) lblPreviewStatus.setText(tr("user_profile.status_online", "у мережі"));
@@ -205,11 +213,128 @@ public class ThemesController {
     private void setMode(ThemeManager.Mode mode) {
         ThemeManager tm = ThemeManager.getInstance();
         GlassModal.press(modeButton(mode));
-        if (tm.getMode() == mode) return;
+        if (tm.getMode() == mode && tm.getPack() == null) return;
         tm.setMode(mode);
         if (rootPane.getScene() != null) tm.setScene(rootPane.getScene());
+        afterThemeChange();
+    }
+
+    /** Кольори змінились: оновити позначки, приклад листування і фон головного вікна. */
+    private void afterThemeChange() {
         updateModeButtons();
+        currentAccentColor = Color.web(ThemeManager.getInstance().getCurrentAccent());
+        markSwatchByHex(ThemeManager.getInstance().getCurrentAccent());
+        updateInlinePreview(selectedBgPath);
         if (mainController != null) mainController.refreshBackground();
+    }
+
+    // =========================================================================
+    //  ТЕМИ З ФАЙЛІВ (.lutheme)
+    // =========================================================================
+    private final Label lblThemes = new Label();
+    private final Button btnImportTheme = new Button();
+    private final FlowPane themeGrid = new FlowPane(4, 6);
+
+    /** Розділ стоїть одразу після вибору світлої чи темної теми. */
+    private void buildThemes() {
+        lblThemes.getStyleClass().add("sec-caption");
+        btnImportTheme.getStyleClass().add("theme-import");
+        btnImportTheme.setMaxWidth(Double.MAX_VALUE);
+        btnImportTheme.setOnAction(e -> importTheme());
+        VBox box = new VBox(8, themeGrid, btnImportTheme);
+        box.getStyleClass().add("sec-card-box");
+        mainList.getChildren().addAll(2, java.util.List.of(lblThemes, box));
+    }
+
+    private void fillThemes() {
+        themeGrid.getChildren().clear();
+        java.util.List<ThemePack> all = new java.util.ArrayList<>(ThemePack.builtIn());
+        all.addAll(ThemePack.library());
+        for (ThemePack t : all) themeGrid.getChildren().add(themeCard(t));
+        markTheme();
+    }
+
+    private Button themeCard(ThemePack t) {
+        edu.linkup.utils.Design.Palette p = t.palette();
+        VBox thumb = new VBox(5, bar(46, 7, p.cell(), Pos.CENTER_LEFT), bar(56, 14, p.bubbleIn(), Pos.CENTER_LEFT),
+                bar(44, 14, t.bubbleOut(), Pos.CENTER_RIGHT), bar(30, 7, t.accent(), Pos.CENTER_LEFT));
+        thumb.setPrefSize(88, 70);
+        thumb.setStyle("-fx-background-color: " + t.chatBackground() + "; -fx-background-radius: 9; -fx-padding: 8;");
+        Label name = new Label(t.builtIn ? tr("theme." + t.id, t.name) : t.name);
+        name.getStyleClass().add("gs-mode-label");
+        name.setMaxWidth(88);
+        VBox v = new VBox(8, thumb, name);
+        v.setAlignment(Pos.CENTER);
+        Button b = new Button();
+        b.setGraphic(v);
+        b.setUserData(t.id);
+        b.getStyleClass().add("gs-mode-card");
+        b.setAccessibleText(name.getText());
+        b.setOnAction(e -> {
+            GlassModal.press(b);
+            ThemePack now = ThemeManager.getInstance().getPack();
+            // Повторний клік по вибраній темі повертає звичайні кольори
+            selectTheme(now != null && now.id.equals(t.id) ? null : t);
+        });
+        if (!t.builtIn) {
+            MenuItem delete = new MenuItem(tr("themes.delete", "Видалити тему"));
+            delete.setOnAction(e -> deleteTheme(t));
+            ContextMenu menu = new ContextMenu(delete);
+            menu.getStyleClass().add("context-menu");
+            b.setContextMenu(menu);
+        }
+        return b;
+    }
+
+    private static HBox bar(double w, double h, String color, Pos side) {
+        Region r = new Region();
+        r.setPrefSize(w, h);
+        r.setMaxSize(w, h);
+        r.setStyle("-fx-background-color: " + color + "; -fx-background-radius: 5;");
+        HBox box = new HBox(r);
+        box.setAlignment(side);
+        return box;
+    }
+
+    private void selectTheme(ThemePack t) {
+        ThemeManager tm = ThemeManager.getInstance();
+        tm.setPack(t);
+        if (rootPane.getScene() != null) tm.setScene(rootPane.getScene());
+        afterThemeChange();
+    }
+
+    private void markTheme() {
+        ThemePack now = ThemeManager.getInstance().getPack();
+        for (Node n : themeGrid.getChildren()) {
+            n.getStyleClass().remove("gs-selected");
+            if (now != null && now.id.equals(n.getUserData())) n.getStyleClass().add("gs-selected");
+        }
+    }
+
+    private void importTheme() {
+        javafx.stage.FileChooser fc = new javafx.stage.FileChooser();
+        fc.setTitle(tr("themes.import", "Додати тему з файлу…"));
+        fc.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("LinkUp", "*.lutheme", "*.json"));
+        File f = fc.showOpenDialog(rootPane.getScene().getWindow());
+        if (f == null) return;
+        try {
+            ThemePack t = ThemePack.importFile(f.toPath());
+            fillThemes();
+            selectTheme(t);
+        } catch (Exception e) {
+            System.err.println("[theme] " + e.getMessage());
+            btnImportTheme.setText(tr("themes.bad_file", "Це не файл теми LinkUp"));
+            PauseTransition back = new PauseTransition(Duration.seconds(3));
+            back.setOnFinished(ev -> btnImportTheme.setText(tr("themes.import", "Додати тему з файлу…")));
+            back.play();
+        }
+    }
+
+    private void deleteTheme(ThemePack t) {
+        ThemePack now = ThemeManager.getInstance().getPack();
+        if (now != null && now.id.equals(t.id)) selectTheme(null);
+        try { t.delete(); } catch (java.io.IOException e) { System.err.println("[theme] " + e.getMessage()); }
+        fillThemes();
     }
 
     private Button modeButton(ThemeManager.Mode mode) {
@@ -218,7 +343,8 @@ public class ThemesController {
 
     private void updateModeButtons() {
         for (Button b : new Button[]{btnDark, btnLight, btnSystem}) b.getStyleClass().remove("gs-selected");
-        modeButton(ThemeManager.getInstance().getMode()).getStyleClass().add("gs-selected");
+        if (ThemeManager.getInstance().getPack() == null) modeButton(ThemeManager.getInstance().getMode()).getStyleClass().add("gs-selected");
+        markTheme();
     }
 
     // =========================================================================
@@ -272,6 +398,7 @@ public class ThemesController {
     private void applyColorSmoothly(String targetHex) {
         markSwatchByHex(targetHex);
         ThemeManager.getInstance().setAccentColor(targetHex);
+        updateModeButtons();
         if (mainController != null) mainController.refreshBackground();
 
         Color from = currentAccentColor;

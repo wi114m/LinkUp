@@ -69,7 +69,7 @@ class ServiceContentTest {
 
     @Test void everyLanguageHasTheSameKeys() throws Exception {
         Set<String> uk = keys("uk");
-        assertEquals(17, uk.size());
+        assertEquals(16, uk.size());
         for (String l : new String[]{"en", "de", "es", "fr", "it", "pt"}) assertEquals(uk, keys(l), l);
     }
 

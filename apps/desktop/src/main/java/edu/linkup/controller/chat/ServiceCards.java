@@ -15,7 +15,7 @@ final class ServiceCards {
 
     private ServiceCards() {}
 
-    static Node card(String content, double maxWidth) {
+    static Node card(String content, edu.linkup.model.Message msg, double maxWidth, Sheets.Host sheets) {
         ServiceContent.Kind kind = ServiceContent.kind(content);
         VBox box = new VBox(6);
         box.setMaxWidth(maxWidth);
@@ -23,16 +23,7 @@ final class ServiceCards {
             case POLL -> {
                 ServiceContent.Poll p = ServiceContent.poll(content);
                 if (p == null) return update(box, maxWidth);
-                String type = p.anonymous() ? tr("svc.poll_anon", "Анонімне опитування") : tr("svc.poll_open", "Відкрите опитування");
-                if (p.multi()) type += " · " + tr("svc.poll_multi", "кілька відповідей");
-                box.getChildren().addAll(label(p.question(), "svc-title", maxWidth), label("📊 " + type, "svc-kind", maxWidth));
-                for (String option : p.options()) {
-                    Label l = label(option, "svc-option", maxWidth);
-                    l.setMaxWidth(Double.MAX_VALUE);
-                    box.getChildren().add(l);
-                }
-                box.setMinWidth(Math.min(220, maxWidth));
-                box.getChildren().add(label(tr("svc.poll_hint", "Проголосувати поки можна в застосунку на телефоні"), "svc-hint", maxWidth));
+                return new PollCard(p, msg, maxWidth, sheets);
             }
             case CAPSULE -> {
                 box.getChildren().add(label("💌 " + tr("svc.capsule", "Капсула часу"), "svc-title", maxWidth));

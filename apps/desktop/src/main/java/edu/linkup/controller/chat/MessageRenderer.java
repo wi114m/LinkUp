@@ -131,6 +131,7 @@ public final class MessageRenderer {
         void openVideo(String url, Image poster, StackPane source);
         void openStickerPack(String shortName);
         void scrollToMessage(String messageId);
+        Sheets.Host sheets();
     }
 
     // ── статус повідомлення (галочки) — також використовуються при оновленні статусу ──
@@ -396,7 +397,7 @@ public final class MessageRenderer {
             bubble.setStyle("-fx-padding: 2; -fx-background-color: transparent; -fx-effect: null;");
             return ServiceCards.pill(ServiceContent.preview(content));
         }
-        if (service != null) return colored(bubble, mine, ServiceCards.card(content, host.bubbleMaxWidth() - 50));
+        if (service != null) return colored(bubble, mine, ServiceCards.card(content, msg, host.bubbleMaxWidth() - 50, host.sheets()));
         return text(content, mine, msg, bubble);
     }
 

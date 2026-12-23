@@ -646,6 +646,26 @@ public class SupabaseService {
         head.setUnreadCount(intOf(row.get("unread_count")));
         head.setUnreadMentions(intOf(row.get("unread_mentions")));
         head.setMutedUntil(parseTimestamp(row.get("muted_until")));
+        head.setArchived(bool(row, "is_archived"));
+    }
+
+    /** Поставити або зняти позначку «непрочитане». */
+    public boolean markUnread(String chatId, boolean unread) {
+        return EdgeFunctionClient.actionOk(FN_CHAT, "mark-unread", "chatId", chatId, "unread", unread);
+    }
+
+    /** Через скільки секунд зникають нові повідомлення чату; 0 — ніколи, -1 — не вдалося дізнатись. */
+    public int getMessageTtl(String chatId) {
+        try {
+            return intOf(EdgeFunctionClient.action(FN_CHAT, "chat-info", "chatId", chatId).get("messageTtl"));
+        } catch (Exception e) {
+            System.err.println("[chat-info] " + e.getMessage());
+            return -1;
+        }
+    }
+
+    public boolean setMessageTtl(String chatId, int seconds) {
+        return EdgeFunctionClient.actionOk(FN_CHAT, "set-message-ttl", "chatId", chatId, "ttl", seconds);
     }
 
     /** Вимкнути сповіщення до часу until (null — увімкнути, "forever" — назавжди). */
@@ -718,6 +738,10 @@ public class SupabaseService {
                 applyPreview(head, n);
                 if (head.getLastMessageAt() == null) head.setLastMessageAt(parseTimestamp(n.get("created_at")));
                 result.add(head);
+            }
+
+            if (data.get("markedUnread") instanceof List<?> marked) {
+                for (ChatHead c : result) if (marked.contains(c.getChatId())) c.setMarkedUnread(true);
             }
 
             // Закріплені зверху, далі — за часом останнього повідомлення
@@ -1052,11 +1076,6 @@ public class SupabaseService {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    public boolean reportContent(String chatId, String messageId, String reporterId, String reason) {
-        return EdgeFunctionClient.actionOk(FN_CHAT, "report",
-                "chatId", chatId, "messageId", messageId, "reason", reason);
     }
 
     // ══════════════════════════════════════════════════════════

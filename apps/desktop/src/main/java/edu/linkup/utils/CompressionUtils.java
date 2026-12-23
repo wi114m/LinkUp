@@ -24,7 +24,9 @@ public class CompressionUtils {
         if (compress || file == null) return compressImageIfNeeded(file);
         String n = file.getName().toLowerCase();
         boolean bmp = n.endsWith(".bmp");
-        boolean tooBig = file.length() > MediaUploader.limitForFile(file.getName());
+        // Скільки важить фото «без стиснення», вирішує сервер: сховище спільне для всіх
+        boolean photo = MediaUploader.mimeOf(n).startsWith("image/");
+        boolean tooBig = file.length() > MediaUploader.limitForFile(file.getName()) || photo && file.length() > RemoteConfig.rawImageLimit();
         return bmp || tooBig ? compressImageIfNeeded(file) : file;
     }
 

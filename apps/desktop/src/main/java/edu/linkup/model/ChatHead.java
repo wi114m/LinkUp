@@ -80,6 +80,16 @@ public class ChatHead implements Serializable {
     public int getUnreadCount() { return unreadCount; }
     public void setUnreadCount(int unreadCount) { this.unreadCount = unreadCount; }
 
+    /** «Позначити непрочитаним»: особиста позначка, що спільна для всіх моїх пристроїв. */
+    private boolean markedUnread;
+    public boolean isMarkedUnread() { return markedUnread; }
+    public void setMarkedUnread(boolean v) { markedUnread = v; }
+    public boolean looksUnread() { return unreadCount > 0 || markedUnread; }
+
+    private boolean archived;
+    public boolean isArchived() { return archived; }
+    public void setArchived(boolean v) { archived = v; }
+
     // Непрочитані згадки мене (~тег / відповідь) — значок «~» у списку і кнопка «до згадки» в чаті
     private int unreadMentions;
     public int getUnreadMentions() { return unreadMentions; }

@@ -56,10 +56,19 @@ public class LanguageManager {
     // Метод для отримання перекладу
     public String getString(String key) {
         try {
-            return bundle.getString(key);
+            String own = bundle.getString(key);
+            String lang = bundle.getLocale().getLanguage();
+            if (!RemoteConfig.hasTexts(lang)) return own;
+            // Текст, виправлений на сервері; там ключ — український рядок
+            String fixed = RemoteConfig.text(lang, ukrainian().getString(key));
+            return fixed != null ? fixed : own;
         } catch (Exception e) {
             return key; // Якщо забули перекласти, покаже сам ключ
         }
+    }
+
+    private static ResourceBundle ukrainian() {
+        return ResourceBundle.getBundle("bundles.messages", new Locale("uk"));
     }
 
     // Підписка на оновлення мови

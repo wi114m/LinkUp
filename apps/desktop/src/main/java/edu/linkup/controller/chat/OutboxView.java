@@ -317,7 +317,7 @@ public final class OutboxView implements Outbox.Listener {
     private void mailLater(OutboxItem item, String content) {
         String email = emails.remove(item.clientId);
         if (email == null || SecretVault.isSecret(item.chatId)) return;
-        PauseTransition wait = new PauseTransition(Duration.millis(OutboxQueue.UNDO_MS + 500));
+        PauseTransition wait = new PauseTransition(Duration.millis(edu.linkup.utils.RemoteConfig.undoMs() + 500));
         wait.setOnFinished(e -> { if (!undone.contains(item.clientId)) host.notifyByEmail(email, content); });
         wait.play();
     }
@@ -393,7 +393,7 @@ public final class OutboxView implements Outbox.Listener {
         };
         host.input().textProperty().addListener(undoTyping);
 
-        Duration time = Duration.millis(OutboxQueue.UNDO_MS);
+        Duration time = Duration.millis(edu.linkup.utils.RemoteConfig.undoMs());
         if (Motion.reduced()) {
             undoTimer = new PauseTransition(time);
         } else {

@@ -48,7 +48,9 @@ public class ThemeManager {
     }
 
     public void setCustomBackgroundPath(String path) {
-        if (java.util.Objects.equals(this.customBackgroundPath, path)) return;
+        boolean overPack = pack != null && pack.wallpaper != null && !ownWall;
+        if (java.util.Objects.equals(this.customBackgroundPath, path) && !overPack) return;
+        ownWall = true;
         this.customBackgroundPath = path;
         saveSettings();
         fireBackgroundChanged();   // тема не змінилась — перемальовуємо лише фон
@@ -84,12 +86,55 @@ public class ThemeManager {
         return currentAccent;
     }
 
+    // ── тема з файлу ──
+
+    private ThemePack pack;
+    /** Акцент, який повернеться, коли тему з файлу вимкнуть. */
+    private String ownAccent = DEFAULT_ACCENT;
+    /** Фон чату вибрали вже після теми з картинкою — тоді діє він. */
+    private boolean ownWall;
+
+    /** Активна тема з файлу або null. */
+    public ThemePack getPack() { return pack; }
+
+    /** Увімкнути тему з файлу; null — повернути звичайні кольори. */
+    public void setPack(ThemePack p) {
+        ownWall = false;
+        usePack(p);
+        if (p == null) isDarkMode = mode == Mode.SYSTEM ? systemDark() : mode == Mode.DARK;
+        applyTheme();
+        saveSettings();
+    }
+
+    private void usePack(ThemePack p) {
+        if (pack == null) ownAccent = currentAccent;
+        pack = p;
+        Design.use(p);
+        currentAccent = p == null ? ownAccent : p.accent();
+        if (p != null) isDarkMode = p.dark;
+    }
+
+    /** Фон чату: картинка або колір, розмиття, притлумлення кольором тла, ширина плитки (0 — на весь чат). */
+    public record Wall(String path, double blur, double dim, double tile) { }
+
+    /** Що малювати під чатом. Картинка теми важливіша за власні шпалери, а власні — за колір теми. */
+    public Wall wall() {
+        if (pack != null && pack.wallpaper != null && !ownWall) {
+            String file = pack.wallpaperFile();
+            if (file != null) return new Wall(file, pack.wallpaper.blur(), pack.wallpaper.dim(), pack.wallpaper.tile());
+        }
+        if (customBackgroundPath == null && pack != null) return new Wall(pack.chatBackground(), 0, 0, 0);
+        return new Wall(customBackgroundPath, bgBlur, 0, 0);
+    }
+
     public Mode getMode() { return mode; }
 
     public void setMode(Mode mode) {
         this.mode = mode;
+        boolean had = pack != null;
+        if (had) usePack(null);
         boolean dark = mode == Mode.SYSTEM ? systemDark() : mode == Mode.DARK;
-        boolean changed = dark != isDarkMode;
+        boolean changed = had || dark != isDarkMode;
         isDarkMode = dark;
         if (changed) applyTheme();
         saveSettings();
@@ -97,10 +142,10 @@ public class ThemeManager {
 
     /** Режим «як у системі»: Windows могла змінити тему, поки вікно було неактивне. Читає реєстр, тож лише з фону. */
     public void syncWithSystem() {
-        if (mode != Mode.SYSTEM) return;
+        if (mode != Mode.SYSTEM || pack != null) return;
         boolean dark = systemDark();
         javafx.application.Platform.runLater(() -> {
-            if (mode != Mode.SYSTEM || dark == isDarkMode) return;
+            if (mode != Mode.SYSTEM || pack != null || dark == isDarkMode) return;
             isDarkMode = dark;
             applyTheme();
         });
@@ -125,6 +170,10 @@ public class ThemeManager {
     }
 
     public void setAccentColor(String colorHex) {
+        if (pack != null) {   // свій акцент — це вже не тема з файлу
+            usePack(null);
+            isDarkMode = mode == Mode.SYSTEM ? systemDark() : mode == Mode.DARK;
+        }
         this.currentAccent = colorHex;
         applyTheme();
         saveSettings();
@@ -176,7 +225,9 @@ public class ThemeManager {
                 Properties props = new Properties();
                 props.setProperty("dark_mode", String.valueOf(isDarkMode));
                 props.setProperty("theme_mode", mode.name());
-                props.setProperty("accent_color", currentAccent);
+                props.setProperty("accent_color", pack != null ? ownAccent : currentAccent);
+                props.setProperty("theme_pack", pack != null ? pack.id : "");
+                props.setProperty("own_wall", String.valueOf(ownWall));
                 props.setProperty("custom_bg_path", customBackgroundPath != null ? customBackgroundPath : "");
 
                 // Зберігаємо блюр та історію (через кому)
@@ -210,6 +261,13 @@ public class ThemeManager {
             isDarkMode = mode == Mode.SYSTEM ? systemDark() : mode == Mode.DARK;
             currentAccent = props.getProperty("accent_color", DEFAULT_ACCENT);
             if (LEGACY_DEFAULT_ACCENTS.contains(currentAccent.toLowerCase())) currentAccent = DEFAULT_ACCENT;
+
+            ownWall = Boolean.parseBoolean(props.getProperty("own_wall", "false"));
+            String packId = props.getProperty("theme_pack", "");
+            if (!packId.isEmpty()) {
+                ThemePack p = ThemePack.find(packId);
+                if (p != null) usePack(p);
+            }
 
             String bgPath = props.getProperty("custom_bg_path", "");
             this.customBackgroundPath = bgPath.isEmpty() ? null : bgPath;

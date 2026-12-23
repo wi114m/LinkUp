@@ -175,6 +175,9 @@ public class MainController implements Initializable {
     @FXML private VBox profilePeekBox;
 
     @FXML private VBox railTabs, chatListPage;
+    @FXML private StackPane storiesSlot, bannerSlot;
+    @FXML private Button btnReportApp;
+    private edu.linkup.controller.chat.StoriesRow storiesRow;
     @FXML private HBox filterChips, settingsMeCard;
     @FXML private Label lblSideTitle;
     @FXML private Region sidebarColumn;
@@ -379,7 +382,7 @@ public class MainController implements Initializable {
             applyWallpaper();
             // розмиття залежить від розміру (щоб краї не просвічували) — перераховуємо при зміні вікна
             javafx.beans.value.ChangeListener<Number> blurFit = (o, a, b) -> {
-                if (wallpaperImage != null) applyWallpaperBlur(edu.linkup.utils.ThemeManager.getInstance().getBgBlur());
+                if (wallpaperImage != null) applyWallpaperBlur(edu.linkup.utils.ThemeManager.getInstance().wall().blur());
             };
             bgImage.widthProperty().addListener(blurFit);
             bgImage.heightProperty().addListener(blurFit);
@@ -737,6 +740,8 @@ public class MainController implements Initializable {
                         javafx.application.Platform.runLater(() -> applyPresence(presence));
                     }
 
+                    refreshExtras();
+
                     boolean gotNew = false;
                     if (unreadMsgs != null) {
                         for (edu.linkup.model.Message msg : unreadMsgs) {
@@ -817,6 +822,26 @@ public class MainController implements Initializable {
         globalPollerThread.start();
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean extrasBusy = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Налаштування із сервера, папки й історії. Кожне саме знає, як часто питати; нові повідомлення на них не чекають. */
+    private void refreshExtras() {
+        String uid = currentUser != null ? currentUser.getId() : null;
+        if (uid == null || !extrasBusy.compareAndSet(false, true)) return;
+        Thread t = new Thread(() -> {
+            try {
+                edu.linkup.utils.RemoteConfig.refresh();
+                if (edu.linkup.utils.RemoteConfig.on(edu.linkup.utils.RemoteConfig.FOLDERS))
+                    edu.linkup.utils.ChatFolders.sync(uid, this::showFolders);
+                Platform.runLater(() -> { if (storiesRow != null) storiesRow.refresh(false); });
+            } finally {
+                extrasBusy.set(false);
+            }
+        }, "extras");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private final Runnable langListener = this::applyTranslations;
 
     private void applyTranslations() {
@@ -862,6 +887,9 @@ public class MainController implements Initializable {
         if (lblMenuContactDesc != null)   lblMenuContactDesc.setText(tr("main.menu_add_contact_desc", "Почати особистий чат"));
 
         if (rail != null) rail.applyTexts();
+        if (storiesRow != null) storiesRow.applyTexts();
+        if (btnReportApp != null) btnReportApp.setText(tr("report.t_app", "Проблема із застосунком"));
+        showBanner();
         // Динамічний вміст будувався старою мовою — перебудовуємо
         if (isPeekOpen) closeProfilePeek();
         if (isNewsOpen) toggleNewsPanel();
@@ -1189,6 +1217,9 @@ public class MainController implements Initializable {
                         new KeyValue(meBar.minHeightProperty(), 0, ease),
                         new KeyValue(meBar.maxHeightProperty(), 0, ease),
                         new KeyValue(clip.heightProperty(), 0, ease),
+                        new KeyValue(storiesSlot.minHeightProperty(), 0, ease),
+                        new KeyValue(storiesSlot.maxHeightProperty(), 0, ease),
+                        new KeyValue(storiesSlot.opacityProperty(), 0, ease),
                         new KeyValue(meBar.translateYProperty(), -12, ease)));
         if (createBtnWrap != null) {
             t.getKeyFrames().add(new KeyFrame(edu.linkup.utils.Motion.ui(260),
@@ -1227,7 +1258,10 @@ public class MainController implements Initializable {
         Interpolator spring = SETTINGS_SPRING;
         Interpolator ease = edu.linkup.utils.Motion.EMPHASIZED;
         Timeline t = new Timeline(
-                new KeyFrame(edu.linkup.utils.Motion.ui(360), new KeyValue(searchTopPad, 2, ease)),
+                new KeyFrame(edu.linkup.utils.Motion.ui(360), new KeyValue(searchTopPad, 2, ease),
+                        new KeyValue(storiesSlot.minHeightProperty(), STORIES_H, ease),
+                        new KeyValue(storiesSlot.maxHeightProperty(), STORIES_H, ease),
+                        new KeyValue(storiesSlot.opacityProperty(), 1, ease)),
                 new KeyFrame(edu.linkup.utils.Motion.ui(360),
                         new KeyValue(meBar.minHeightProperty(), h1, ease),
                         new KeyValue(meBar.maxHeightProperty(), h1, ease),
@@ -1973,6 +2007,8 @@ public class MainController implements Initializable {
             loadSidebarContent();
         });
         Platform.runLater(() -> {
+            showFolders();
+            if (storiesRow != null) storiesRow.applyTexts();
             outboxView();
             edu.linkup.utils.Outbox.get().bindUser(user != null ? user.getId() : null);
         });
@@ -5196,6 +5232,7 @@ public class MainController implements Initializable {
             @Override public void openVideo(String url, Image poster, StackPane source) { openVideoPreview(url, poster, source); }
             @Override public void openStickerPack(String shortName) { MainController.this.openStickerPack(shortName); }
             @Override public void scrollToMessage(String messageId) { scrollToAndHighlightMessage(messageId); }
+            @Override public edu.linkup.controller.chat.Sheets.Host sheets() { return sheets; }
         });
         return renderer;
     }
@@ -7357,6 +7394,7 @@ public class MainController implements Initializable {
                 String.valueOf(c.getLastSenderId()), String.valueOf(c.getUnreadCount()), String.valueOf(c.getUnreadMentions()),
                 String.valueOf(c.isPinned()), String.valueOf(c.isMuted()), String.valueOf(c.getMembersCount()),
                 String.valueOf(c.getStreak()), String.valueOf(c.getSecretState()), String.valueOf(isBotChat(c)),
+                String.valueOf(c.isMarkedUnread()),
                 edu.linkup.utils.LanguageManager.getInstance().getCurrentLang());
     }
 
@@ -7791,8 +7829,12 @@ public class MainController implements Initializable {
         Label badge = new Label(chat.getUnreadCount() > 99 ? "99+" : String.valueOf(chat.getUnreadCount()));
         badge.getStyleClass().add("chat-unread-badge");
         badge.setId("unread-badge");
-        badge.setVisible(chat.getUnreadCount() > 0);
-        badge.setManaged(chat.getUnreadCount() > 0);
+        if (chat.getUnreadCount() <= 0) {   // позначено непрочитаним — крапка без числа
+            badge.setText("");
+            badge.getStyleClass().add("chat-unread-dot");
+        }
+        badge.setVisible(chat.looksUnread());
+        badge.setManaged(chat.looksUnread());
         // Мене згадали (~тег / відповідь) — окремий значок «~» перед лічильником, як «@» у Telegram
         HBox badges = new HBox(4, badge);
         badges.setAlignment(Pos.CENTER_RIGHT);
@@ -7950,7 +7992,11 @@ public class MainController implements Initializable {
         });
 
         // «Мої нотатки» завжди зверху й не видаляються — меню їм не потрібне
-        if (!chat.isNotes()) contextMenu.getItems().addAll(pinItem, deleteItem);
+        if (!chat.isNotes()) {
+            contextMenu.getItems().add(pinItem);
+            if (!chat.isSecret()) contextMenu.getItems().add(unreadItem(chat));
+            contextMenu.getItems().add(deleteItem);
+        }
 
         contextMenu.setOnShown(event -> {
             Node menuSkinNode = contextMenu.getSkin().getNode();
@@ -8895,7 +8941,8 @@ public class MainController implements Initializable {
     private void applyWallpaper() {
         if (bgImage == null) return;
         edu.linkup.utils.ThemeManager tm = edu.linkup.utils.ThemeManager.getInstance();
-        String path = tm.getCustomBackgroundPath();
+        edu.linkup.utils.ThemeManager.Wall wall = tm.wall();
+        String path = wall.path();
         bgImage.setStyle("");
         bgImage.setScaleX(1);
         bgImage.setScaleY(1);
@@ -8924,10 +8971,21 @@ public class MainController implements Initializable {
                     });
                 }
                 bgImage.getChildren().clear();
-                bgImage.setBackground(new Background(new BackgroundImage(wallpaperImage,
-                        BackgroundRepeat.NO_REPEAT, BackgroundRepeat.NO_REPEAT, BackgroundPosition.CENTER,
-                        new BackgroundSize(1, 1, true, true, false, true))));
-                applyWallpaperBlur(tm.getBgBlur());
+                boolean tile = wall.tile() > 0;
+                BackgroundRepeat repeat = tile ? BackgroundRepeat.REPEAT : BackgroundRepeat.NO_REPEAT;
+                bgImage.setBackground(new Background(new BackgroundImage(wallpaperImage, repeat, repeat,
+                        tile ? BackgroundPosition.DEFAULT : BackgroundPosition.CENTER,
+                        tile ? new BackgroundSize(wall.tile(), BackgroundSize.AUTO, false, false, false, false)
+                                : new BackgroundSize(1, 1, true, true, false, true))));
+                if (wall.dim() > 0) {
+                    Region dim = new Region();
+                    dim.prefWidthProperty().bind(bgImage.widthProperty());
+                    dim.prefHeightProperty().bind(bgImage.heightProperty());
+                    dim.setStyle("-fx-background-color: " + tm.getPack().chatBackground() + ";");
+                    dim.setOpacity(wall.dim());
+                    bgImage.getChildren().add(dim);
+                }
+                applyWallpaperBlur(wall.blur());
                 return;
             }
             System.out.println("[UI SYSTEM] Файл шпалер не знайдено (" + path + ") — повертаємо стандартний фон.");
@@ -9944,6 +10002,10 @@ public class MainController implements Initializable {
         updateMentionJumpButton();
         chat.setUnreadMentions(0);
         chat.setUnreadCount(0);
+        if (chat.isMarkedUnread()) {
+            chat.setMarkedUnread(false);
+            new Thread(() -> supabaseService.markUnread(chat.getChatId(), false), "mark-read").start();
+        }
         if (itemNode != null) {
             Node mb = itemNode.lookup("#mention-badge");
             if (mb != null) { mb.setVisible(false); mb.setManaged(false); }
@@ -10135,113 +10197,14 @@ public class MainController implements Initializable {
         if (typingTimeline != null) typingTimeline.pause();
     }
 
+    /** Вікна з модулів чату: картка поверх головного вікна і спливне повідомлення. */
+    private final edu.linkup.controller.chat.Sheets.Host sheets = new edu.linkup.controller.chat.Sheets.Host() {
+        @Override public Runnable sheet(VBox body, double width) { return showGlassSheet(body, width); }
+        @Override public void toast(String text) { showToast(text); }
+    };
+
     private void showReportDialog(String chatId, String messageId) {
-        javafx.scene.layout.StackPane overlay = new javafx.scene.layout.StackPane();
-        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.5);");
-        overlay.setOpacity(0);
-        javafx.scene.layout.VBox card = new javafx.scene.layout.VBox(15);
-        card.setMaxWidth(350);
-        card.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        card.setAlignment(javafx.geometry.Pos.TOP_CENTER);
-        card.setStyle("-fx-background-color: -fx-bg-elevated; -fx-background-radius: 22; -fx-padding: 25; " +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 20, 0, 0, 5); " +
-                "-fx-border-color: -fx-divider-color; -fx-border-radius: 22; -fx-border-width: 1;");
-
-        javafx.scene.control.Label title = new javafx.scene.control.Label(tr("report.msg_title", "Скарга на повідомлення"));
-        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary;");
-
-        javafx.scene.control.Label desc = new javafx.scene.control.Label(tr("report.msg_desc", "Оберіть причину скарги:"));
-        desc.setWrapText(true);
-        desc.setStyle("-fx-font-size: 13px; -fx-text-fill: -fx-text-muted; -fx-text-alignment: center;");
-
-        javafx.scene.layout.VBox optionsBox = new javafx.scene.layout.VBox(8);
-        javafx.scene.control.ToggleGroup group = new javafx.scene.control.ToggleGroup();
-
-        String[] reasons = {tr("report.r_spam", "Спам або реклама"), tr("report.r_abuse", "Образа або агресія"), tr("report.r_scam", "Шахрайство / фішинг"), tr("report.r_content", "Неприйнятний контент"), tr("report.r_other", "Інше")};
-
-        for (String reason : reasons) {
-            javafx.scene.control.ToggleButton tb = new javafx.scene.control.ToggleButton(reason);
-            tb.setToggleGroup(group);
-            tb.setMaxWidth(Double.MAX_VALUE);
-            tb.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-
-            String normalStyle = "-fx-background-color: -lu-field; -fx-background-radius: 12; -fx-border-color: transparent; " +
-                    "-fx-border-radius: 12; -fx-text-fill: -fx-text-primary; -fx-padding: 10 15; -fx-cursor: hand;";
-            String selectedStyle = "-fx-background-color: -lu-danger-soft; -fx-background-radius: 12; -fx-border-color: -fx-danger; " +
-                    "-fx-border-radius: 12; -fx-text-fill: -fx-danger; -fx-font-weight: bold; -fx-padding: 10 15; -fx-cursor: hand;";
-
-            tb.setStyle(normalStyle);
-
-            tb.selectedProperty().addListener((obs, oldVal, newVal) -> {
-                tb.setStyle(newVal ? selectedStyle : normalStyle);
-            });
-
-            optionsBox.getChildren().add(tb);
-        }
-        // за замовчуванням вибираємо перший пункт
-        ((javafx.scene.control.ToggleButton) optionsBox.getChildren().get(0)).setSelected(true);
-
-        // кнопки управління
-        javafx.scene.layout.HBox actions = new javafx.scene.layout.HBox(15);
-        actions.setAlignment(javafx.geometry.Pos.CENTER);
-        actions.setPadding(new javafx.geometry.Insets(10, 0, 0, 0));
-
-        javafx.scene.control.Button btnCancel = new javafx.scene.control.Button(tr("common.cancel", "Скасувати"));
-        btnCancel.setStyle("-fx-background-color: -lu-field; " +
-                "-fx-background-radius: 12; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 20; -fx-font-weight: bold;");
-
-        javafx.scene.control.Button btnSubmit = new javafx.scene.control.Button(tr("common.send", "Надіслати"));
-        btnSubmit.setStyle("-fx-background-color: -fx-danger; -fx-text-fill: white; -fx-font-weight: bold; " +
-                "-fx-background-radius: 12; -fx-cursor: hand; -fx-padding: 8 20;");
-
-        actions.getChildren().addAll(btnCancel, btnSubmit);
-        card.getChildren().addAll(title, desc, optionsBox, actions);
-        overlay.getChildren().add(card);
-
-        rootStack.getChildren().add(overlay);
-
-        javafx.animation.FadeTransition fadeIn = new javafx.animation.FadeTransition(edu.linkup.utils.Motion.T_BASE, overlay);
-        fadeIn.setToValue(1);
-
-        card.setScaleX(0.8); card.setScaleY(0.8);
-        javafx.animation.ScaleTransition scaleUp = new javafx.animation.ScaleTransition(edu.linkup.utils.Motion.T_MEDIUM, card);
-        scaleUp.setToX(1); scaleUp.setToY(1);
-        scaleUp.setInterpolator(edu.linkup.utils.Motion.EASE_OUT);
-
-        new javafx.animation.ParallelTransition(fadeIn, scaleUp).play();
-
-        Runnable closeDialog = () -> {
-            javafx.animation.FadeTransition fadeOut = new javafx.animation.FadeTransition(edu.linkup.utils.Motion.T_BASE, overlay);
-            fadeOut.setToValue(0);
-            fadeOut.setOnFinished(e -> rootStack.getChildren().remove(overlay));
-            fadeOut.play();
-        };
-
-        btnCancel.setOnAction(e -> closeDialog.run());
-
-        // закривати, якщо клікнути на темний фон поза карткою
-        overlay.setOnMouseClicked(e -> {
-            if (e.getTarget() == overlay) closeDialog.run();
-        });
-
-        btnSubmit.setOnAction(e -> {
-            javafx.scene.control.ToggleButton selected = (javafx.scene.control.ToggleButton) group.getSelectedToggle();
-            if (selected == null) return;
-
-            String reason = selected.getText();
-            closeDialog.run();
-
-            new Thread(() -> {
-                boolean success = supabaseService.reportContent(chatId, messageId, currentUser.getId(), reason);
-                Platform.runLater(() -> {
-                    if (success) {
-                        showToast(tr("report.sent", "Скаргу надіслано"));
-                    } else {
-                        showToast(tr("report.msg_gone", "Повідомлення вже не існує"));
-                    }
-                });
-            }).start();
-        });
+        edu.linkup.controller.chat.ReportSheet.message(sheets, chatId, messageId);
     }
 
     // =========================================================================
@@ -10281,89 +10244,14 @@ public class MainController implements Initializable {
 
     public void showReportDialogFromProfile(User user) {
         if (user == null || currentUser == null) return;
+        edu.linkup.controller.chat.ReportSheet.user(sheets, user.getId(), () -> blockInBackground(user));
+    }
 
-        StackPane overlay = new StackPane();
-        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.55);");
-        overlay.setOpacity(0);
-
-        VBox card = new VBox(15);
-        card.setMaxWidth(350);
-        card.setAlignment(Pos.TOP_CENTER);
-        card.setStyle("-fx-background-color: -fx-bg-elevated; -fx-background-radius: 22; -fx-padding: 25; " +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 20, 0, 0, 5); " +
-                "-fx-border-color: -fx-divider-color; -fx-border-radius: 22; -fx-border-width: 1;");
-
-        Label title = new Label(tr("report.user_title", "Скарга на профіль користувача"));
-        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary;");
-
-        Label desc = new Label(edu.linkup.utils.I18n.f("report.user_desc", "Оберіть причину скарги на акаунт {0}:", user.getFirstName()));
-        desc.setWrapText(true);
-        desc.setStyle("-fx-font-size: 13px; -fx-text-fill: -fx-text-muted; -fx-text-alignment: center;");
-
-        VBox optionsBox = new VBox(8);
-        ToggleGroup group = new ToggleGroup();
-
-        // 🔥 ВДОСКОНАЛЕНІ ПРИЧИНИ ДЛЯ ПРОФІЛЮ КОРИСТУВАЧА
-        String[] reasons = {tr("report.u_spam", "Спам / бот-акаунт"), tr("report.u_abuse", "Агресивна поведінка / кібербулінг"), tr("report.r_scam", "Шахрайство / фішинг"), tr("report.u_fake", "Фейковий / вкрадений профіль"), tr("report.r_other", "Інше")};
-
-        for (String reason : reasons) {
-            ToggleButton tb = new ToggleButton(reason);
-            tb.setToggleGroup(group);
-            tb.setMaxWidth(Double.MAX_VALUE);
-            tb.setAlignment(Pos.CENTER_LEFT);
-
-            String normalStyle = "-fx-background-color: -lu-field; -fx-background-radius: 12; -fx-border-color: transparent; " +
-                    "-fx-border-radius: 12; -fx-text-fill: -fx-text-primary; -fx-padding: 10 15; -fx-cursor: hand;";
-            String selectedStyle = "-fx-background-color: -lu-danger-soft; -fx-background-radius: 12; -fx-border-color: -fx-danger; " +
-                    "-fx-border-radius: 12; -fx-text-fill: -fx-danger; -fx-font-weight: bold; -fx-padding: 10 15; -fx-cursor: hand;";
-
-            tb.setStyle(normalStyle);
-            tb.selectedProperty().addListener((obs, oldV, newV) -> tb.setStyle(newV ? selectedStyle : normalStyle));
-            optionsBox.getChildren().add(tb);
-        }
-        ((ToggleButton) optionsBox.getChildren().get(0)).setSelected(true);
-
-        HBox actions = new HBox(15);
-        actions.setAlignment(Pos.CENTER);
-        actions.setPadding(new Insets(10, 0, 0, 0));
-
-        Button btnCancel = new Button(tr("common.cancel", "Скасувати"));
-        btnCancel.setStyle("-fx-background-color: -lu-field; -fx-background-radius: 12; -fx-text-fill: -fx-text-primary; -fx-cursor: hand; -fx-padding: 8 20; -fx-font-weight: bold;");
-
-        Button btnSubmit = new Button(tr("common.send", "Надіслати"));
-        btnSubmit.setStyle("-fx-background-color: -fx-danger; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 12; -fx-cursor: hand; -fx-padding: 8 20;");
-
-        actions.getChildren().addAll(btnCancel, btnSubmit);
-        card.getChildren().addAll(title, desc, optionsBox, actions);
-        overlay.getChildren().add(card);
-        rootStack.getChildren().add(overlay);
-
-        FadeTransition fadeIn = new FadeTransition(edu.linkup.utils.Motion.T_BASE, overlay); fadeIn.setToValue(1);
-        card.setScaleX(0.8); card.setScaleY(0.8);
-        ScaleTransition scaleUp = new ScaleTransition(edu.linkup.utils.Motion.T_BASE, card); scaleUp.setToX(1); scaleUp.setToY(1); scaleUp.setInterpolator(SMOOTH_CURVE);
-        new ParallelTransition(fadeIn, scaleUp).play();
-
-        Runnable closeDialog = () -> {
-            FadeTransition fadeOut = new FadeTransition(edu.linkup.utils.Motion.T_FAST, overlay); fadeOut.setToValue(0);
-            fadeOut.setOnFinished(e -> rootStack.getChildren().remove(overlay));
-            fadeOut.play();
-        };
-
-        btnCancel.setOnAction(e -> closeDialog.run());
-        overlay.setOnMouseClicked(e -> { if (e.getTarget() == overlay) closeDialog.run(); });
-
-        btnSubmit.setOnAction(e -> {
-            ToggleButton selected = (ToggleButton) group.getSelectedToggle();
-            if (selected == null) return;
-            String reason = selected.getText();
-            closeDialog.run();
-
-            new Thread(() -> {
-                // Надсилаємо скаргу на рівні чату без прив'язки до повідомлення (messageId = null)
-                boolean success = supabaseService.reportContent(currentChatHead != null ? currentChatHead.getChatId() : null, null, currentUser.getId(), reason);
-                Platform.runLater(() -> showToast(success ? tr("report.sent", "Скаргу надіслано") : tr("common.send_error", "Помилка відправки")));
-            }).start();
-        });
+    private void blockInBackground(User user) {
+        new Thread(() -> {
+            supabaseService.blockUser(currentUser.getId(), user.getId(), "Локальне блокування користувачем");
+            Platform.runLater(this::loadSidebarContent);
+        }, "block-user").start();
     }
 
     public void showBlockConfirmationDialog(User user) {
@@ -10418,11 +10306,7 @@ public class MainController implements Initializable {
             closeDialog.run();
             showToast(tr("block.done", "Користувача заблоковано"));
 
-            new Thread(() -> {
-                // 🔥 ТЕПЕР ЦЕ ПЕРСОНАЛЬНИЙ БЛОК: Запис іде в чорний список, а статус та причина шифруються!
-                supabaseService.blockUser(currentUser.getId(), user.getId(), "Локальне блокування користувачем");
-                Platform.runLater(() -> loadSidebarContent());
-            }).start();
+            blockInBackground(user);
         });
     }
 
@@ -10976,6 +10860,9 @@ public class MainController implements Initializable {
     private static final String IC_TRASH = "M20.25 4.5L16.5 4.5L16.5 3.75A2.25 2.25 0 0 0 14.25 1.5L9.75 1.5A2.25 2.25 0 0 0 7.5 3.75L7.5 4.5L3.75 4.5A0.75 0.75 0 0 0 3.75 6L4.5 6L4.5 19.5A1.5 1.5 0 0 0 6 21L18 21A1.5 1.5 0 0 0 19.5 19.5L19.5 6L20.25 6A0.75 0.75 0 0 0 20.25 4.5ZM9 3.75A0.75 0.75 0 0 1 9.75 3L14.25 3A0.75 0.75 0 0 1 15 3.75L15 4.5L9 4.5ZM18 19.5L6 19.5L6 6L18 6ZM10.5 9.75L10.5 15.75A0.75 0.75 0 0 1 9 15.75L9 9.75A0.75 0.75 0 0 1 10.5 9.75ZM15 9.75L15 15.75A0.75 0.75 0 0 1 13.5 15.75L13.5 9.75A0.75 0.75 0 0 1 15 9.75Z";
     private static final String IC_LEAVE = "M11.25 20.25A0.75 0.75 0 0 1 10.5 21L4.5 21A0.75 0.75 0 0 1 3.75 20.25L3.75 3.75A0.75 0.75 0 0 1 4.5 3L10.5 3A0.75 0.75 0 0 1 10.5 4.5L5.25 4.5L5.25 19.5L10.5 19.5A0.75 0.75 0 0 1 11.25 20.25ZM21.53 11.47L17.78 7.72A0.75 0.75 0 0 0 16.72 8.78L19.19 11.25L10.5 11.25A0.75 0.75 0 0 0 10.5 12.75L19.19 12.75L16.72 15.22A0.75 0.75 0 0 0 17.78 16.28L21.53 12.53A0.75 0.75 0 0 0 21.53 11.47Z";
     private static final String IC_COPY = "M20.25 3L8.25 3A0.75 0.75 0 0 0 7.5 3.75L7.5 7.5L3.75 7.5A0.75 0.75 0 0 0 3 8.25L3 20.25A0.75 0.75 0 0 0 3.75 21L15.75 21A0.75 0.75 0 0 0 16.5 20.25L16.5 16.5L20.25 16.5A0.75 0.75 0 0 0 21 15.75L21 3.75A0.75 0.75 0 0 0 20.25 3ZM15 19.5L4.5 19.5L4.5 9L15 9ZM19.5 15L16.5 15L16.5 8.25A0.75 0.75 0 0 0 15.75 7.5L9 7.5L9 4.5L19.5 4.5Z";
+    private static final String IC_POLL = "M16.28 9.22A0.75 0.75 0 0 1 16.28 10.28L11.03 15.53A0.75 0.75 0 0 1 9.97 15.53L7.72 13.28A0.75 0.75 0 0 1 8.78 12.22L10.5 13.94L15.22 9.22A0.75 0.75 0 0 1 16.28 9.22ZM21 4.5L21 19.5A1.5 1.5 0 0 1 19.5 21L4.5 21A1.5 1.5 0 0 1 3 19.5L3 4.5A1.5 1.5 0 0 1 4.5 3L19.5 3A1.5 1.5 0 0 1 21 4.5ZM19.5 19.5L19.5 4.5L4.5 4.5L4.5 19.5L19.5 19.5Z";
+    private static final String IC_REPORT = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM11.25 12.75L11.25 7.5A0.75 0.75 0 0 1 12.75 7.5L12.75 12.75A0.75 0.75 0 0 1 11.25 12.75ZM13.12 16.12A1.12 1.12 0 1 1 12 15A1.12 1.12 0 0 1 13.12 16.12Z";
+    private static final String IC_UNREAD = "M12 2.25A9.75 9.75 0 0 0 3.39 16.58L2.33 19.77A1.5 1.5 0 0 0 4.23 21.67L7.42 20.61A9.75 9.75 0 1 0 12 2.25ZM12 20.25A8.24 8.24 0 0 1 7.87 19.14A0.75 0.75 0 0 0 7.26 19.08L3.75 20.25L4.92 16.74A0.75 0.75 0 0 0 4.86 16.13A8.25 8.25 0 1 1 12 20.25Z";
     private static final String IC_CLOSE = "M19.28 18.22A0.75 0.75 0 0 1 18.22 19.28L12 13.06L5.78 19.28A0.75 0.75 0 0 1 4.72 18.22L10.94 12L4.72 5.78A0.75 0.75 0 0 1 5.78 4.72L12 10.94L18.22 4.72A0.75 0.75 0 0 1 19.28 5.78L13.06 12Z";
     private static final String IC_BACK = "M21 12A0.75 0.75 0 0 1 20.25 12.75L5.56 12.75L11.03 18.22A0.75 0.75 0 0 1 9.97 19.28L3.22 12.53A0.75 0.75 0 0 1 3.22 11.47L9.97 4.72A0.75 0.75 0 0 1 11.03 5.78L5.56 11.25L20.25 11.25A0.75 0.75 0 0 1 21 12Z";
     private static final String IC_CLOCK = "M12 2.25A9.75 9.75 0 1 0 21.75 12A9.76 9.76 0 0 0 12 2.25ZM12 20.25A8.25 8.25 0 1 1 20.25 12A8.26 8.26 0 0 1 12 20.25ZM18 12A0.75 0.75 0 0 1 17.25 12.75L12 12.75A0.75 0.75 0 0 1 11.25 12L11.25 6.75A0.75 0.75 0 0 1 12.75 6.75L12.75 11.25L17.25 11.25A0.75 0.75 0 0 1 18 12Z";
@@ -11086,6 +10973,12 @@ public class MainController implements Initializable {
             return box;
         }
 
+        if (canPoll(chat)) {
+            box.getChildren().add(menuItem(IC_POLL, "create-chip-group",
+                    tr("poll.new", "Нове опитування"), tr("poll.menu_desc", "Запитання з варіантами відповіді"), false,
+                    () -> { closeChatMenu(); openPollEditor(); }));
+        }
+
         if (chat.isNotes()) {
             box.getChildren().add(menuItem(IC_ALARM, "create-chip-channel",
                     tr("planner.reminders", "Нагадування"), tr("planner.reminders_desc", "Усі заплановані нагадування"), false,
@@ -11109,6 +11002,13 @@ public class MainController implements Initializable {
                         () -> { closeChatMenu(); applyMute(chat, null); })
                 : menuItem(IC_BELL_OFF, "create-chip-channel", tr("chatmenu.mute", "Вимкнути сповіщення"), tr("chatmenu.mute_desc", "Без звуку і спливаючих вікон"), false,
                         () -> switchChatMenuPage(buildChatMenuMute())));
+
+        boolean admin = "owner".equals(chat.getMyRole()) || "admin".equals(chat.getMyRole());
+        if ("private".equals(chat.getType()) || (chat.isGroup() || chat.isChannel()) && admin) {
+            box.getChildren().add(menuItem(IC_TIMER, "create-chip-contact",
+                    tr("autodel.title", "Автовидалення"), tr("autodel.desc", "Нові повідомлення зникатимуть самі"), false,
+                    () -> switchChatMenuPage(buildAutoDeletePage(chat))));
+        }
 
         if (!chat.isNotes()) {
             boolean exc = edu.linkup.utils.FocusMode.isException(chat.getChatId());
@@ -11150,14 +11050,17 @@ public class MainController implements Initializable {
         String delTitle = !multi ? tr("context.delete_chat", "Видалити чат")
                 : owner ? (chat.isChannel() ? tr("chat_info.delete_channel", "Видалити канал") : tr("chat_info.delete_group", "Видалити групу"))
                 : (chat.isChannel() ? tr("chat_info.leave_channel", "Покинути канал") : tr("chat_info.leave_group", "Покинути групу"));
+        if (multi && !owner) {
+            box.getChildren().add(menuItem(IC_REPORT, "create-chip-find", tr("context.report", "Поскаржитися"), null, false,
+                    () -> { closeChatMenu(); edu.linkup.controller.chat.ReportSheet.chat(sheets, chat.getChatId(), chat.isChannel()); }));
+        }
         box.getChildren().add(menuItem(multi && !owner ? IC_LEAVE : IC_TRASH, "chat-chip-red", delTitle, null, true,
                 () -> { closeChatMenu(); confirmDeleteChat(chat); }));
         return box;
     }
 
-    /** Сторінка «Вимкнути сповіщення на…». */
-    private VBox buildChatMenuMute() {
-        edu.linkup.model.ChatHead chat = currentChatHead;
+    /** Сторінка меню «⋮» зі стрілкою назад і заголовком. */
+    private VBox chatMenuPage(String name) {
         VBox box = new VBox(2);
         box.getStyleClass().add("create-box");
         box.setPadding(new Insets(6, 0, 10, 0));
@@ -11172,12 +11075,64 @@ public class MainController implements Initializable {
         backBtn.setMinSize(32, 32);
         backBtn.setMaxSize(32, 32);
         backBtn.setOnMouseClicked(e -> switchChatMenuPage(buildChatMenuMain()));
-        Label title = new Label(tr("chatmenu.mute", "Вимкнути сповіщення"));
+        Label title = new Label(name);
         title.getStyleClass().add("create-title");
         HBox header = new HBox(8, backBtn, title);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(2, 12, 6, 12));
         box.getChildren().add(header);
+        return box;
+    }
+
+    private static final int[] AUTO_DELETE_TTLS = {0, 86_400, 604_800, 2_592_000};
+
+    /** Сторінка «Автовидалення»: поточне значення дізнаємось із сервера, коли сторінку вже видно. */
+    private VBox buildAutoDeletePage(ChatHead chat) {
+        VBox box = chatMenuPage(tr("autodel.title", "Автовидалення"));
+        VBox options = new VBox(2);
+        fillAutoDelete(options, chat, -1);
+        box.getChildren().add(options);
+        new Thread(() -> {
+            int ttl = supabaseService.getMessageTtl(chat.getChatId());
+            if (ttl >= 0) Platform.runLater(() -> fillAutoDelete(options, chat, ttl));
+        }, "auto-delete").start();
+        return box;
+    }
+
+    private void fillAutoDelete(VBox options, ChatHead chat, int now) {
+        options.getChildren().clear();
+        for (int ttl : AUTO_DELETE_TTLS) {
+            boolean current = ttl == now;
+            options.getChildren().add(menuItem(ttl == 0 ? IC_INFINITY : IC_TIMER, current ? "secret-chip" : "create-chip-channel",
+                    autoDeleteLabel(ttl), current ? tr("secret.ttl_current", "Зараз") : null, false, () -> {
+                        closeChatMenu();
+                        if (!current) applyAutoDelete(chat, ttl);
+                    }));
+        }
+    }
+
+    private static String autoDeleteLabel(int ttl) {
+        return switch (ttl) {
+            case 86_400 -> tr("svc.day1", "1 день");
+            case 604_800 -> tr("svc.day7", "7 днів");
+            case 2_592_000 -> tr("svc.day30", "30 днів");
+            default -> tr("secret.ttl_off", "Вимкнено");
+        };
+    }
+
+    /** Повідомлення про зміну в чат пише сам сервер. */
+    private void applyAutoDelete(ChatHead chat, int ttl) {
+        new Thread(() -> {
+            boolean ok = supabaseService.setMessageTtl(chat.getChatId(), ttl);
+            Platform.runLater(() -> showToast(ok ? tr("autodel.title", "Автовидалення") + ": " + autoDeleteLabel(ttl)
+                    : tr("create_group.err_generic", "Не вдалося. Спробуйте ще раз.")));
+        }, "auto-delete").start();
+    }
+
+    /** Сторінка «Вимкнути сповіщення на…». */
+    private VBox buildChatMenuMute() {
+        edu.linkup.model.ChatHead chat = currentChatHead;
+        VBox box = chatMenuPage(tr("chatmenu.mute", "Вимкнути сповіщення"));
 
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
         Object[][] opts = {
@@ -11967,7 +11922,16 @@ public class MainController implements Initializable {
     private void setupRail() {
         rail = new edu.linkup.controller.chat.SideRail(railTabs, filterChips, lblSideTitle, chatListPage, settingsPage,
                 new edu.linkup.controller.chat.SideRail.Host() {
-                    @Override public void rebuildList() { rebuildSidebar(); }
+                    @Override public void rebuildList() {
+                        boolean chats = rail == null || rail.tab() == edu.linkup.controller.chat.SideRail.Tab.CHATS;
+                        storiesSlot.setVisible(chats);
+                        storiesSlot.setManaged(chats);
+                        rebuildSidebar();
+                    }
+                    @Override public void editFolder(edu.linkup.utils.ChatFolders.Folder f) { openFolder(f); }
+                    @Override public void deleteFolder(edu.linkup.utils.ChatFolders.Folder f) {
+                        edu.linkup.controller.chat.FolderSheet.confirmDelete(sheets, () -> removeFolder(f));
+                    }
                     @Override public void beforeTabChange() {
                         if (searchExpanded) exitSearch();
                         if (isNewsOpen) toggleNewsPanel();
@@ -11983,6 +11947,173 @@ public class MainController implements Initializable {
                 edu.linkup.controller.chat.SideRail.decorateRows(chatListContainer.getChildren()));
         chatContainer.visibleProperty().addListener((o, a, b) -> { chatOnScreen = b; applyColumns(); });
         Platform.runLater(this::applyColumns);
+        setupStories();
+        edu.linkup.utils.RemoteConfig.setOnChange(() -> {
+            applyTranslations();
+            showFolders();
+            if (currentChatHead != null) updateCallButtons(currentChatHead);
+        });
+        if (attachBtn != null) attachBtn.setOnContextMenuRequested(e -> { showAttachMenu(); e.consume(); });
+    }
+
+    /** Висота рядка історій: під час пошуку він згортається до нуля. */
+    private static final double STORIES_H = 86;
+
+    private void setupStories() {
+        storiesSlot.setMinHeight(STORIES_H);
+        storiesSlot.setMaxHeight(STORIES_H);
+        storiesRow = new edu.linkup.controller.chat.StoriesRow(storiesSlot, new edu.linkup.controller.chat.StoriesRow.Host() {
+            @Override public void avatar(Squircle t, String id, String name, String url) { storyAvatar(t, id, name, url); }
+            @Override public String myId() { return currentUser != null ? currentUser.getId() : ""; }
+            @Override public String myName() { return currentUser != null ? currentUser.getFirstName() : ""; }
+            @Override public String myAvatar() { return currentUser != null ? currentUser.getAvatarUrl() : null; }
+            @Override public void add() {
+                edu.linkup.controller.chat.StoryComposer.open(sheets, rootStack.getScene().getWindow(), () -> storiesRow.refresh(true));
+            }
+            @Override public void open(List<edu.linkup.utils.Stories.Author> authors, int index) {
+                edu.linkup.controller.chat.StoryViewer.open(rootStack, authors, index, new edu.linkup.controller.chat.StoryViewer.Host() {
+                    @Override public Runnable sheet(VBox body, double width) { return showGlassSheet(body, width); }
+                    @Override public void toast(String text) { showToast(text); }
+                    @Override public void avatar(Squircle t, String id, String name, String url) { storyAvatar(t, id, name, url); }
+                    @Override public void changed(boolean reload) { if (reload) storiesRow.refresh(true); else storiesRow.repaint(); }
+                });
+            }
+        });
+    }
+
+    private void storyAvatar(Squircle target, String id, String name, String url) {
+        target.setFill(initialsPattern(id, name));
+        if (url != null && !url.isBlank()) loadAvatarAsync(url, target);
+    }
+
+    // ── папки ──
+
+    /** Перемалювати вкладки папок; вимкнені на сервері — не показуємо. */
+    private void showFolders() {
+        if (rail == null || currentUser == null) return;
+        boolean on = edu.linkup.utils.RemoteConfig.on(edu.linkup.utils.RemoteConfig.FOLDERS);
+        List<edu.linkup.utils.ChatFolders.Folder> list = on ? edu.linkup.utils.ChatFolders.list(currentUser.getId()) : List.of();
+        rail.setFolders(list, on && list.size() < edu.linkup.utils.ChatFolders.MAX);
+    }
+
+    private void openFolder(edu.linkup.utils.ChatFolders.Folder folder) {
+        edu.linkup.controller.chat.FolderSheet.open(sheets, folder, lastSidebarChats, f -> {
+            edu.linkup.utils.ChatFolders.save(currentUser.getId(), f);
+            showFolders();
+        }, () -> removeFolder(folder));
+    }
+
+    private void removeFolder(edu.linkup.utils.ChatFolders.Folder folder) {
+        edu.linkup.utils.ChatFolders.remove(currentUser.getId(), folder.id);
+        showFolders();
+    }
+
+    // ── «непрочитане» ──
+
+    private javafx.scene.control.MenuItem unreadItem(ChatHead chat) {
+        boolean unread = chat.looksUnread();
+        javafx.scene.control.MenuItem item = new javafx.scene.control.MenuItem(unread
+                ? tr("context.mark_read", "Позначити прочитаним") : tr("context.mark_unread", "Позначити непрочитаним"));
+        item.getStyleClass().add("menu-item");
+        SVGPath icon = new SVGPath();
+        icon.setContent(IC_UNREAD);
+        icon.getStyleClass().add("svg-path-secondary");
+        icon.setScaleX(0.85);
+        icon.setScaleY(0.85);
+        StackPane box = new StackPane(icon);
+        box.setPrefSize(20, 20);
+        item.setGraphic(box);
+        item.setOnAction(e -> markChatUnread(chat, !unread));
+        return item;
+    }
+
+    private void markChatUnread(ChatHead chat, boolean unread) {
+        int count = chat.getUnreadCount();
+        boolean marked = chat.isMarkedUnread();
+        chat.setMarkedUnread(unread);
+        if (!unread) chat.setUnreadCount(0);
+        rebuildSidebar();
+        rail.countUnread(lastSidebarChats);
+        new Thread(() -> {
+            if (count > 0 && !unread) supabaseService.markMessagesAsRead(chat.getChatId(), currentUser.getId());
+            boolean ok = marked == unread || supabaseService.markUnread(chat.getChatId(), unread);
+            if (ok) return;
+            Platform.runLater(() -> {
+                chat.setMarkedUnread(marked);
+                rebuildSidebar();
+                rail.countUnread(lastSidebarChats);
+                showToast(tr("context.mark_error", "Не вдалося позначити чат"));
+            });
+        }, "mark-unread").start();
+    }
+
+    // ── опитування ──
+
+    private boolean canPoll(ChatHead chat) {
+        return chat != null && !chat.isSecret() && !isBotChat(chat) && attachBtn != null && attachBtn.isVisible()
+                && chatInputPanel.isVisible() && edu.linkup.utils.RemoteConfig.on(edu.linkup.utils.RemoteConfig.POLLS);
+    }
+
+    private void openPollEditor() {
+        ChatHead chat = currentChatHead;
+        if (chat == null) return;
+        edu.linkup.controller.chat.PollEditor.open(sheets, content -> {
+            if (isChatOpen(chat.getChatId())) sendFileMessage(content);
+            else outboxView().send(chat.getChatId(), content, null, null);
+        });
+    }
+
+    /** Правий клік по скріпці: файл або опитування. Звичайний клік одразу відкриває вибір файлу. */
+    private void showAttachMenu() {
+        if (attachBtn.isDisabled()) return;
+        javafx.scene.control.MenuItem file = new javafx.scene.control.MenuItem(tr("file.send_title", "Надіслати файл"));
+        file.setOnAction(e -> onAttachFile());
+        javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(file);
+        menu.getStyleClass().add("context-menu");
+        if (canPoll(currentChatHead)) {
+            javafx.scene.control.MenuItem poll = new javafx.scene.control.MenuItem(tr("poll.new", "Нове опитування"));
+            poll.setOnAction(e -> openPollEditor());
+            menu.getItems().add(poll);
+        }
+        menu.show(attachBtn, javafx.geometry.Side.TOP, 0, -6);
+    }
+
+    // ── оголошення від команди ──
+
+    private void showBanner() {
+        if (bannerSlot == null) return;
+        edu.linkup.utils.RemoteRules.Banner b = edu.linkup.utils.RemoteConfig.banner();
+        String text = b == null ? null : b.text(edu.linkup.utils.LanguageManager.getInstance().getCurrentLang());
+        bannerSlot.setVisible(text != null);
+        bannerSlot.setManaged(text != null);
+        bannerSlot.getChildren().clear();
+        if (text == null) return;
+        Label l = new Label(text);
+        l.setWrapText(true);
+        l.setMinHeight(Region.USE_PREF_SIZE);
+        l.getStyleClass().add("server-banner-text");
+        HBox.setHgrow(l, Priority.ALWAYS);
+        SVGPath x = new SVGPath();
+        x.setContent(IC_CLOSE);
+        x.getStyleClass().add("server-banner-close");
+        x.setScaleX(0.6);
+        x.setScaleY(0.6);
+        Button close = new Button();
+        close.setGraphic(x);
+        close.getStyleClass().add("server-banner-btn");
+        close.setAccessibleText(tr("common.close", "Закрити"));
+        close.setOnAction(e -> { edu.linkup.utils.RemoteConfig.closeBanner(b.id()); showBanner(); });
+        HBox box = new HBox(6, l, close);
+        box.setAlignment(Pos.CENTER_LEFT);
+        box.getStyleClass().add("server-banner");
+        bannerSlot.setMinHeight(Region.USE_PREF_SIZE);
+        if (b.warn()) box.getStyleClass().add("server-banner-warn");
+        bannerSlot.getChildren().add(box);
+    }
+
+    @FXML
+    private void openAppReport() {
+        edu.linkup.controller.chat.ReportSheet.app(sheets);
     }
 
     /** Показати список наново з уже відомих даних (зміна вкладки або фільтра). */
@@ -12291,6 +12422,10 @@ public class MainController implements Initializable {
     private void callCurrentChat(boolean video) {
         ChatHead c = currentChatHead;
         if (!canCall(c)) return;
+        if (!edu.linkup.utils.RemoteConfig.on(edu.linkup.utils.RemoteConfig.CALLS)) {
+            showToast(tr("common.unavailable", "Тимчасово недоступно"));
+            return;
+        }
         edu.linkup.call.CallManager.get().startCall(new edu.linkup.call.CallManager.Peer(
                 c.getPartnerId(), c.getChatId(), c.getName(), c.getPartnerEmail(), c.getAvatarUrl(), null), video);
     }

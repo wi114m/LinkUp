@@ -284,8 +284,13 @@
     -fx-padding: 7 12 7 12 !important;
     -fx-effect: null;
 }
-.msg-bubble-received { -fx-background-color: -fx-bubble-in; }
-.msg-bubble-sent { -fx-background-color: -fx-accent; }
+/* Чужа бульбашка буває світлою в темній темі (.lutheme), тож має власні кольори тексту */
+.msg-bubble-received {
+    -fx-background-color: -fx-bubble-in;
+    -fx-text-primary: -lu-bubble-in-text;
+    -fx-text-secondary: -lu-bubble-in-hint;
+}
+.msg-bubble-sent { -fx-background-color: -lu-bubble-out; }
 /* Кілька повідомлень поспіль: кути, що торкаються сусіда, малі */
 .msg-bubble-sent.bubble-up { -fx-background-radius: 16 4 16 16; }
 .msg-bubble-sent.bubble-down { -fx-background-radius: 16 16 4 16; }
@@ -464,7 +469,7 @@
 .msg-bubble-received .message-time { -fx-text-fill: -fx-text-secondary !important; }
 .msg-bubble-sent .message-time { -fx-text-fill: rgba(255, 255, 255, 0.75) !important; }
 
-.msg-bubble-received .file-card { -fx-background-color: -fx-bg-primary; -fx-background-radius: 12; }
+.msg-bubble-received .file-card { -fx-background-color: -lu-bubble-in-card; -fx-background-radius: 12; }
 .msg-bubble-sent .file-card { -fx-background-color: rgba(255, 255, 255, 0.18); -fx-background-radius: 12; }
 
 .system-message-text {
@@ -758,13 +763,10 @@
 .svc-title { -fx-font-size: 14.5px; -fx-font-weight: bold; }
 .svc-body { -fx-font-size: 14.5px; }
 .svc-hint { -fx-font-size: 11.5px; }
-.svc-option { -fx-background-radius: 12; -fx-padding: 7 11 7 11; -fx-font-size: 13.5px; }
 .msg-bubble-received .svc-title, .msg-bubble-received .svc-body { -fx-text-fill: -fx-text-primary; }
 .msg-bubble-received .svc-kind, .msg-bubble-received .svc-hint { -fx-text-fill: -fx-text-secondary; }
-.msg-bubble-received .svc-option { -fx-text-fill: -fx-text-primary; -fx-background-color: rgba(127, 127, 127, 0.16); }
 .msg-bubble-sent .svc-title, .msg-bubble-sent .svc-body { -fx-text-fill: #ffffff; }
 .msg-bubble-sent .svc-kind, .msg-bubble-sent .svc-hint { -fx-text-fill: rgba(255, 255, 255, 0.78); }
-.msg-bubble-sent .svc-option { -fx-text-fill: #ffffff; -fx-background-color: rgba(255, 255, 255, 0.18); }
 
 /* ───────── Черга надсилання (OutboxView) ───────── */
 .outbox-waiting { -fx-text-fill: -fx-text-secondary; -fx-font-size: 11.5px; }
@@ -783,3 +785,101 @@
 .undo-text { -fx-text-fill: -fx-accent; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 7 12 7 12; }
 .undo-icon { -fx-fill: transparent; -fx-stroke: -fx-accent; -fx-stroke-width: 2px; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
 .undo-hit { -fx-background-color: transparent; -fx-cursor: hand; }
+
+/* ───────── Опитування ───────── */
+.poll-row { -fx-padding: 6 0 5 0; -fx-cursor: hand; }
+.poll-text { -fx-font-size: 14px; }
+.poll-text:chosen { -fx-font-weight: bold; }
+.poll-percent { -fx-font-size: 12.5px; -fx-font-weight: bold; }
+.poll-mark { -fx-min-width: 20; -fx-min-height: 20; -fx-max-width: 20; -fx-max-height: 20; -fx-border-width: 1.6; }
+.poll-mark-one { -fx-background-radius: 10; -fx-border-radius: 10; }
+.poll-mark-multi { -fx-background-radius: 6; -fx-border-radius: 6; }
+.poll-bar { -fx-min-height: 4; -fx-pref-height: 4; -fx-max-height: 4; }
+.poll-bar-fill { -fx-min-height: 4; -fx-max-height: 4; -fx-background-radius: 2; }
+.poll-send { -fx-background-radius: 10; -fx-padding: 8 12 8 12; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; }
+.poll-send:disabled { -fx-opacity: 0.5; }
+.msg-bubble-received .poll-text, .msg-bubble-received .poll-percent { -fx-text-fill: -fx-text-primary; }
+.msg-bubble-received .poll-mark { -fx-border-color: -fx-text-secondary; -fx-background-color: transparent; }
+.msg-bubble-received .poll-row:hover .poll-mark { -fx-border-color: -fx-accent; }
+.msg-bubble-received .poll-mark:chosen { -fx-background-color: -fx-accent; -fx-border-color: -fx-accent; }
+.msg-bubble-received .poll-tick { -fx-fill: white; }
+.msg-bubble-received .poll-bar-fill { -fx-background-color: rgba(127, 127, 127, 0.55); }
+.msg-bubble-received .poll-bar-fill:chosen { -fx-background-color: -fx-accent; }
+.msg-bubble-received .poll-send { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.msg-bubble-sent .poll-text, .msg-bubble-sent .poll-percent { -fx-text-fill: white; }
+.msg-bubble-sent .poll-mark { -fx-border-color: rgba(255, 255, 255, 0.75); -fx-background-color: transparent; }
+.msg-bubble-sent .poll-row:hover .poll-mark { -fx-border-color: white; }
+.msg-bubble-sent .poll-mark:chosen { -fx-background-color: white; -fx-border-color: white; }
+.msg-bubble-sent .poll-tick { -fx-fill: -lu-bubble-out; }
+.msg-bubble-sent .poll-bar-fill { -fx-background-color: rgba(255, 255, 255, 0.5); }
+.msg-bubble-sent .poll-bar-fill:chosen { -fx-background-color: white; }
+.msg-bubble-sent .poll-send { -fx-background-color: white; -fx-text-fill: -lu-bubble-out; }
+
+/* ───────── Невеликі вікна (Sheets) ───────── */
+.sheet-caption { -fx-font-size: 12.5px; -fx-text-fill: -fx-text-secondary; -fx-padding: 4 0 0 2; }
+.sheet-note { -fx-font-size: 12.5px; -fx-text-fill: -fx-text-secondary; }
+.sheet-strong { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.sheet-field {
+    -fx-background-color: -lu-field;
+    -fx-background-radius: 12;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-text-primary;
+    -fx-prompt-text-fill: -lu-hint;
+    -fx-font-size: 14px;
+    -fx-padding: 10 12 10 12;
+}
+.sheet-field .content { -fx-background-color: transparent; -fx-padding: 0; }
+.sheet-danger-link { -fx-background-color: transparent; -fx-text-fill: -fx-danger; -fx-font-size: 13px; -fx-cursor: hand; }
+.sheet-danger-link:hover { -fx-background-color: -lu-danger-soft; -fx-background-radius: 12; }
+.report-reason, .folder-type {
+    -fx-background-color: -lu-field;
+    -fx-background-radius: 12;
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 13.5px;
+    -fx-padding: 10 12 10 12;
+    -fx-cursor: hand;
+}
+.report-reason:hover, .folder-type:hover { -fx-background-color: -lu-field-hover; }
+.report-reason:selected, .folder-type:selected { -fx-background-color: -fx-accent; -fx-text-fill: white; }
+.folder-chat { -fx-padding: 6 4 6 4; -fx-font-size: 13.5px; }
+
+/* ───────── Папки, «непрочитане», оголошення ───────── */
+.sideways, .sideways > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.folder-add { -fx-background-color: -fx-bg-secondary; -fx-background-radius: 10; -fx-padding: 4 6 4 6; -fx-cursor: hand; }
+.folder-add:hover { -fx-background-color: -lu-field-hover; }
+.folder-add-icon { -fx-fill: -fx-text-secondary; }
+.chat-unread-badge.chat-unread-dot, .active-chat-item .chat-unread-badge.chat-unread-dot {
+    -fx-min-width: 12; -fx-max-width: 12; -fx-min-height: 12; -fx-max-height: 12; -fx-padding: 0; -fx-background-radius: 6;
+}
+.banner-slot { -fx-padding: 0 14 8 14; }
+.server-banner { -fx-background-color: -fx-accent-soft; -fx-background-radius: 12; -fx-padding: 9 6 9 12; }
+.server-banner-warn { -fx-background-color: -lu-danger-soft; }
+.server-banner-text { -fx-text-fill: -fx-text-primary; -fx-font-size: 13px; }
+.server-banner-btn { -fx-background-color: transparent; -fx-padding: 2 6 2 6; -fx-cursor: hand; }
+.server-banner-close { -fx-fill: -fx-text-secondary; }
+
+/* ───────── Історії ───────── */
+.stories-row { -fx-padding: 2 10 8 10; }
+.story-item { -fx-min-width: 68; -fx-max-width: 68; -fx-cursor: hand; }
+.story-ring { -fx-min-width: 56; -fx-min-height: 56; -fx-max-width: 56; -fx-max-height: 56; -fx-border-width: 2.4; -fx-border-radius: 17; -fx-border-color: transparent; }
+.story-ring-new { -fx-border-color: -fx-accent; }
+.story-ring-seen { -fx-border-color: -fx-divider-color; }
+.story-item:hover .story-name { -fx-text-fill: -fx-text-primary; }
+.story-name { -fx-font-size: 11.5px; -fx-text-fill: -fx-text-secondary; }
+.story-plus { -fx-min-width: 20; -fx-min-height: 20; -fx-max-width: 20; -fx-max-height: 20; -fx-background-color: -fx-bg-primary, -fx-accent; -fx-background-insets: 0, 2; -fx-background-radius: 10; }
+.story-plus-icon { -fx-fill: white; }
+.story-overlay { -fx-background-color: rgba(0, 0, 0, 0.86); }
+.story-card { -fx-background-color: #101014; -fx-background-radius: 16; }
+.story-top { -fx-padding: 12 12 30 12; -fx-background-color: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent); }
+.story-bottom { -fx-padding: 40 16 16 16; -fx-background-color: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent); }
+.story-bar { -fx-background-color: rgba(255, 255, 255, 0.35); -fx-background-radius: 2; -fx-min-height: 3; -fx-max-height: 3; }
+.story-bar-fill { -fx-background-color: white; -fx-background-radius: 2; -fx-min-height: 3; -fx-max-height: 3; }
+.story-author { -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; }
+.story-time { -fx-text-fill: rgba(255, 255, 255, 0.75); -fx-font-size: 12px; }
+.story-caption { -fx-text-fill: white; -fx-font-size: 15px; -fx-text-alignment: center; }
+.story-icon { -fx-fill: white; }
+.story-close { -fx-background-color: transparent; -fx-padding: 4; -fx-cursor: hand; }
+.story-action { -fx-background-color: rgba(255, 255, 255, 0.18); -fx-background-radius: 12; -fx-text-fill: white; -fx-font-size: 13px; -fx-padding: 8 14 8 14; -fx-cursor: hand; }
+.story-action:hover { -fx-background-color: rgba(255, 255, 255, 0.28); }
+.story-preview { -fx-background-color: -lu-field; -fx-background-radius: 12; }
