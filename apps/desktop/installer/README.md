@@ -34,6 +34,6 @@ go build -trimpath -ldflags "-s -w -H windowsgui" -o setup-stub.exe .
 
 `linux/build.sh` збирає `linkup_<версія>_amd64.deb` (Ubuntu 22.04+, Debian 12+) і `LinkUp-<версія>-linux-x64.tar.gz` з `install.sh` для решти систем. Власна Java всередині.
 
-Збірка йде на GitHub: Actions → «Desktop for Linux» → Run workflow. Там само `linux/check/run.sh` ставить пакет в Ubuntu 22.04, 24.04, Debian 13 і Fedora та перевіряє вікно, відео, дзвінкову бібліотеку й видалення. Адресу сервера на час перевірки закрито.
+Збірка йде на GitHub: Actions → «Desktop for Linux» → Run workflow. Якщо вказати тег випуску (наприклад `desktop-v1.7.0`), пакети після перевірки додадуться до нього. Там само `linux/check/run.sh` ставить пакет в Ubuntu 22.04, 24.04, Debian 13 і Fedora та перевіряє вікно, відео, дзвінкову бібліотеку й видалення. Адресу сервера на час перевірки закрито.
 
 Вбудованого оновлення на Linux немає: програма відкриває сторінку випусків, тож пакети для Linux треба додавати до того самого випуску, що й інсталятор Windows.
