@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '23', cache: maven }
       - run: sudo apt-get update -q && sudo apt-get install -y -q fakeroot binutils xvfb libgtk-3-0 libavcodec58 libavformat58 libasound2 libpulse0
       - name: Tests
@@ -49,12 +49,12 @@ jobs:
         run: |
           if command -v apt-get; then
             apt-get update -q
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -q xvfb openbox xdotool x11-utils imagemagick ffmpeg desktop-file-utils procps fonts-noto-color-emoji ca-certificates
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q xvfb openbox xdotool x11-utils imagemagick ffmpeg desktop-file-utils procps fonts-noto-color-emoji ca-certificates pulseaudio pulseaudio-utils unzip
           else
-            dnf install -y -q xorg-x11-server-Xvfb openbox xdotool xprop ImageMagick desktop-file-utils procps-ng util-linux shadow-utils tar gzip gtk3 libXtst alsa-lib pulseaudio-libs xdg-utils libsecret ffmpeg-free libavcodec-free libavformat-free google-noto-color-emoji-fonts
+            dnf install -y -q xorg-x11-server-Xvfb openbox xdotool xprop ImageMagick desktop-file-utils procps-ng util-linux shadow-utils tar gzip gtk3 libXtst alsa-lib pulseaudio-libs xdg-utils libsecret ffmpeg-free libavcodec-free libavformat-free google-noto-color-emoji-fonts unzip pulseaudio pulseaudio-utils alsa-plugins-pulseaudio libXrandr libXcomposite libXdamage libXfixes mesa-libgbm libdrm --allowerasing
           fi
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '23' }
       - uses: actions/download-artifact@v4
         with: { name: linkup-linux, path: packages }

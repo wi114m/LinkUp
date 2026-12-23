@@ -1,0 +1,11 @@
+#!/bin/sh
+# Ярлик копіюємо самі: xdg-desktop-menu зі стандартного скрипта зупиняє встановлення там, де немає робочого столу
+set -e
+if [ "$1" = configure ]; then
+  mkdir -p /usr/share/applications
+  cp /opt/linkup/lib/linkup-LinkUp.desktop /usr/share/applications/linkup.desktop
+  chmod 644 /usr/share/applications/linkup.desktop
+  ln -sf /opt/linkup/bin/LinkUp /usr/bin/linkup
+  if command -v update-desktop-database >/dev/null; then update-desktop-database -q /usr/share/applications || true; fi
+fi
+exit 0

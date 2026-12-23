@@ -26,7 +26,7 @@ jpackage --type deb --name LinkUp --app-image "$out/LinkUp" --dest "$out" --app-
   --vendor LinkUp --description "LinkUp messenger" --about-url https://github.com/wi114m/LinkUp \
   --resource-dir "$here/res" --icon src/main/resources/edu/linkup/images/linkup-logo-256.png \
   --linux-package-name linkup --linux-deb-maintainer noreply@github.com --linux-shortcut --linux-menu-group Network \
-  --linux-package-deps "libgtk-3-0, libpulse0, libsecret-tools, xdg-utils, $(av libavcodec 61 60 59 58), $(av libavformat 61 60 59 58)"
+  --linux-package-deps "libgtk-3-0, libpulse0, libasound2-plugins, libxtst6, libxrandr2, libxcomposite1, libxdamage1, libxfixes3, libgbm1, libdrm2, libsecret-tools, xdg-utils, $(av libavcodec 61 60 59 58), $(av libavformat 61 60 59 58)"
 
 install -m 755 "$here/install.sh" "$out/LinkUp/install.sh"
 tar -C "$out" --owner=0 --group=0 -czf "$out/LinkUp-$version-linux-x64.tar.gz" LinkUp

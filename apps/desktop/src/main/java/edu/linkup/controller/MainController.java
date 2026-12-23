@@ -3909,7 +3909,10 @@ public class MainController implements Initializable {
             Runnable attach = () -> {
                 if (nativeMode) return;
                 nativeMode = edu.linkup.utils.NativeWindow.attach(stage, this::isTitleBarCaption);
-                if (!nativeMode) return;
+                if (!nativeMode) {
+                    edu.linkup.utils.EdgeResize.install(stage, () -> isMaximized || windowAnimating);
+                    return;
+                }
                 if (rootStack != null) rootStack.setClip(null);
                 Runnable sync = () -> {
                     boolean m = edu.linkup.utils.NativeWindow.isMaximized(stage);
