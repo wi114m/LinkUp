@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Premium-оформлення профілю (users.profile_style) — той самий формат, що й на десктопі:
@@ -21,8 +22,25 @@ public final class ProfileStyle {
     }
 
     public static final List<String> FONTS = Arrays.asList("default", "rounded", "serif", "mono", "display");
-    public static final List<String> FRAMES = Arrays.asList("none", "glow", "neon", "rainbow", "aurora", "orbit", "pulse");
-    public static final List<String> EFFECTS = Arrays.asList("none", "stars", "snow", "bubbles", "sparkles", "aurora");
+    /** Порядок = від звичайних до легендарних; рідкість і чи доступна одразу — у RARITY / FREE. */
+    public static final List<String> FRAMES = Arrays.asList("none", "glow", "neon", "orbit", "pulse", "rainbow", "ember", "frost",
+            "aurora", "comet", "sakura", "glitch", "holo", "storm", "cosmos", "halo");
+    public static final List<String> EFFECTS = Arrays.asList("none", "stars", "snow", "bubbles", "rain",
+            "sparkles", "fireflies", "petals", "aurora", "meteors");
+    /** Доступні всім без боксів (так само в public.decor_items на сервері). */
+    public static final List<String> FREE = Arrays.asList("frame:none", "frame:glow", "frame:neon", "frame:orbit",
+            "effect:none", "effect:stars", "effect:snow");
+
+    /** 0 звичайна · 1 рідкісна · 2 епічна · 3 легендарна (як public.decor_items.rarity). */
+    public static int rarity(String key) {
+        switch (key) {
+            case "frame:aurora": case "frame:comet": case "frame:sakura": case "frame:glitch":
+            case "effect:sparkles": case "effect:fireflies": case "effect:petals": return 1;
+            case "frame:holo": case "frame:storm": case "effect:aurora": case "effect:meteors": return 2;
+            case "frame:cosmos": case "frame:halo": return 3;
+            default: return 0;
+        }
+    }
     public static final int MAX_LINKS = 4;
 
     public String gradientFrom, gradientTo;
@@ -73,15 +91,15 @@ public final class ProfileStyle {
         JsonObject m = new JsonObject();
         if (hasGradient()) {
             JsonArray g = new JsonArray();
-            g.add(gradientFrom.toLowerCase());
-            g.add(gradientTo.toLowerCase());
+            g.add(gradientFrom.toLowerCase(Locale.ROOT));
+            g.add(gradientTo.toLowerCase(Locale.ROOT));
             m.add("nameGradient", g);
         }
         if (nameFont != null) m.addProperty("nameFont", nameFont);
         if (frame != null) m.addProperty("frame", frame);
         if (bannerEffect != null) m.addProperty("bannerEffect", bannerEffect);
         if (emojiStatus != null) m.addProperty("emojiStatus", emojiStatus);
-        if (accent != null) m.addProperty("accent", accent.toLowerCase());
+        if (accent != null) m.addProperty("accent", accent.toLowerCase(Locale.ROOT));
         if (!links.isEmpty()) {
             JsonArray ls = new JsonArray();
             for (Link l : links) {

@@ -1,40 +1,59 @@
 package com.linkup.linkupmobile.ui.auth;
 
-import com.linkup.linkupmobile.utils.L;
-
 import android.animation.ObjectAnimator;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.model.User;
 import com.linkup.linkupmobile.data.repository.AuthRepository;
 import com.linkup.linkupmobile.ui.main.MainActivity;
+import com.linkup.linkupmobile.utils.AppLock;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.ScreenGuard;
 import com.linkup.linkupmobile.utils.SessionManager;
 import com.linkup.linkupmobile.utils.TokenManager;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Крок "код з пошти" всередині розгорнутої шторки екрана входу (без окремого вікна).
@@ -117,7 +136,7 @@ public class OtpStep {
             child.setAlpha(0f);
             child.setTranslationY(dy);
             child.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(30L + i * 55L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+                    .setStartDelay(30L + i * 55L).setDuration(Motion.SLOW).setInterpolator(EASE).start();
         }
         startResendTimer();
         handler.postDelayed(() -> {
@@ -131,7 +150,7 @@ public class OtpStep {
     public void hide(Runnable onHidden) {
         hideKeyboard();
         cancelTimer();
-        root.animate().alpha(0f).translationY(dp(16)).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).setInterpolator(EASE)
+        root.animate().alpha(0f).translationY(dp(16)).setDuration(Motion.FAST).setInterpolator(EASE)
                 .withEndAction(() -> {
                     root.setVisibility(View.GONE);
                     root.setTranslationY(0f);
@@ -167,8 +186,8 @@ public class OtpStep {
 
         hidden = new EditText(activity);
         hidden.setInputType(InputType.TYPE_CLASS_NUMBER);
-        hidden.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
-        hidden.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        hidden.setFilters(new InputFilter[]{new InputFilter.LengthFilter(32)});
+        hidden.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         hidden.setCursorVisible(false);
         hidden.setBackground(null);
         hidden.setTextColor(Color.TRANSPARENT);
@@ -177,12 +196,12 @@ public class OtpStep {
         hidden.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
         // поле лежить під комірками: довге натискання по ньому дає системне "Вставити"
         ViewGroup parent = (ViewGroup) row.getParent();
-        android.widget.FrameLayout holder = new android.widget.FrameLayout(activity);
+        FrameLayout holder = new FrameLayout(activity);
         int idx = parent.indexOfChild(row);
         ViewGroup.LayoutParams rowLp = row.getLayoutParams();
         parent.removeView(row);
-        holder.addView(hidden, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        holder.addView(row, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        holder.addView(hidden, new FrameLayout.LayoutParams(-1, -1));
+        holder.addView(row, new FrameLayout.LayoutParams(-1, -2));
         parent.addView(holder, idx, rowLp);
 
         hidden.addTextChangedListener(new TextWatcher() {
@@ -244,18 +263,18 @@ public class OtpStep {
     private void buildHelpers() {
         View holder = (View) root.findViewById(R.id.otpCells).getParent();
         ViewGroup parent = (ViewGroup) holder.getParent();
-        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
-        row.setGravity(android.view.Gravity.CENTER);
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER);
         mailChip = chip(L.t("Відкрити пошту"), R.drawable.lu_ic_mark_email, false);
         mailChip.setOnClickListener(v -> openMail());
         pasteChip = chip("", R.drawable.lu_ic_copy, true);
         pasteChip.setVisibility(View.GONE);
-        pasteChip.setOnClickListener(v -> pasteFromClipboard(false));
+        pasteChip.setOnClickListener(v -> pasteFromClipboard(true));
         row.addView(mailChip);
-        android.widget.LinearLayout.LayoutParams pl = new android.widget.LinearLayout.LayoutParams(-2, -2);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
         pl.setMarginStart(dp(8));
         row.addView(pasteChip, pl);
-        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, -2);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(16);
         parent.addView(row, parent.indexOfChild(holder) + 1, lp);
     }
@@ -264,49 +283,62 @@ public class OtpStep {
         TextView t = new TextView(activity);
         t.setText(text);
         t.setTextSize(13.5f);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
-        int acc = com.linkup.linkupmobile.utils.LuTheme.accent(activity);
+        t.setTypeface(LuFont.bold());
+        int acc = LuTheme.accent(activity);
         t.setTextColor(accent ? Color.WHITE : acc);
-        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        t.setGravity(Gravity.CENTER_VERTICAL);
         t.setPadding(dp(14), dp(9), dp(16), dp(9));
         t.setCompoundDrawablePadding(dp(7));
-        android.graphics.drawable.Drawable d = ContextCompat.getDrawable(activity, icon);
+        Drawable d = ContextCompat.getDrawable(activity, icon);
         if (d != null) {
             d = d.mutate();
             d.setTint(accent ? Color.WHITE : acc);
             d.setBounds(0, 0, dp(17), dp(17));
             t.setCompoundDrawablesRelative(d, null, null, null);
         }
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(18));
-        g.setColor(accent ? acc : androidx.core.graphics.ColorUtils.setAlphaComponent(acc, 0x1F));
+        g.setColor(accent ? acc : ColorUtils.setAlphaComponent(acc, 0x1F));
         t.setBackground(g);
         return t;
     }
 
     /** 6 цифр поспіль у буфері (лист із кодом) — пропонуємо вставити одним тапом. */
     private void checkClipboard() {
-        clipCode = readClipCode();
-        boolean show = clipCode != null && (hidden == null || hidden.getText().length() == 0) && !busy;
+        // з Android 12 кожне читання буфера система показує людині — читаємо лише після тапу на «Вставити»
+        boolean ask = Build.VERSION.SDK_INT >= 31;
+        clipCode = ask ? null : readClipCode();
+        boolean show = (ask ? freshText() : clipCode != null) && (hidden == null || hidden.getText().length() == 0) && !busy;
         if (show) {
-            pasteChip.setText(L.t("Вставити ") + clipCode);
+            pasteChip.setText(ask ? L.t("Вставити ").trim() : L.t("Вставити ") + clipCode);
             if (pasteChip.getVisibility() != View.VISIBLE) {
                 pasteChip.setVisibility(View.VISIBLE);
                 pasteChip.setScaleX(0.6f);
                 pasteChip.setScaleY(0.6f);
                 pasteChip.setAlpha(0f);
-                pasteChip.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                pasteChip.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(Motion.SLOW).setInterpolator(Motion.POP).start();
             }
         } else pasteChip.setVisibility(View.GONE);
     }
 
+    /** У буфері щойно скопійований текст (вміст не читаємо, лише опис). */
+    private boolean freshText() {
+        try {
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipDescription d = cm != null && cm.hasPrimaryClip() ? cm.getPrimaryClipDescription() : null;
+            return d != null && d.hasMimeType("text/*") && System.currentTimeMillis() - d.getTimestamp() < 3 * 60_000L;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private String readClipCode() {
         try {
-            android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) return null;
             CharSequence txt = cm.getPrimaryClip().getItemAt(0).coerceToText(activity);
             if (txt == null) return null;
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<!\\d)(\\d{3})[ -]?(\\d{3})(?!\\d)").matcher(txt);
+            Matcher m = Pattern.compile("(?<!\\d)(\\d{3})[ -]?(\\d{3})(?!\\d)").matcher(txt);
             return m.find() ? m.group(1) + m.group(2) : null;
         } catch (Exception e) {
             return null;
@@ -332,7 +364,7 @@ public class OtpStep {
             activity.startActivity(i);
         } catch (Exception e) {
             try {
-                activity.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://mail.google.com")));
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://mail.google.com")));
             } catch (Exception e2) {
                 Toast.makeText(activity, L.t("Не знайдено поштового застосунку"), Toast.LENGTH_SHORT).show();
             }
@@ -350,7 +382,7 @@ public class OtpStep {
     private void popDigit(EditText input) {
         input.setScaleX(0.5f);
         input.setScaleY(0.5f);
-        input.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+        input.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start();
     }
 
     private void resetCellStyle(EditText input) {
@@ -388,7 +420,7 @@ public class OtpStep {
                 } else {
                     new TokenManager(activity).saveSession(user.getId(), user.getToken(), user.getFirstName(), user.getAvatarUrl());
                     new SessionManager(activity).saveUser(user);
-                    com.linkup.linkupmobile.utils.AppLock.markUnlocked(); // щойно увійшли поштою — PIN не питаємо
+                    AppLock.markUnlocked(); // щойно увійшли поштою — PIN не питаємо
                     Intent intent = new Intent(activity, MainActivity.class);
                     intent.putExtra("CURRENT_USER", user);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -427,12 +459,12 @@ public class OtpStep {
         EditText input = new EditText(activity);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setHint(hint != null && !hint.isEmpty() ? L.t("Підказка: ") + hint : L.t("Хмарний пароль"));
-        com.linkup.linkupmobile.utils.ScreenGuard.sensitiveField(input);
+        ScreenGuard.sensitiveField(input);
         FrameLayout box = new FrameLayout(activity);
         box.setPadding(dp(20), dp(10), dp(20), 0);
         box.addView(input);
 
-        com.linkup.linkupmobile.utils.ScreenGuard.secure(com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+        ScreenGuard.secure(Glass.dialog(new MaterialAlertDialogBuilder(activity)
                 .setTitle(L.t("Хмарний пароль"))
                 .setMessage(L.t("На акаунті увімкнено додатковий пароль. Введіть його, щоб увійти."))
                 .setView(box)
@@ -481,7 +513,7 @@ public class OtpStep {
             c.setTextColor(red);
         }
         View row = root.findViewById(R.id.otpCells);
-        ObjectAnimator.ofFloat(row, View.TRANSLATION_X, 0, 16, -16, 10, -10, 4, 0).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        ObjectAnimator.ofFloat(row, View.TRANSLATION_X, 0, 16, -16, 10, -10, 4, 0).setDuration(Motion.SLOW).start();
         handler.postDelayed(() -> {
             clearCells();
             btnVerify.setBackgroundTintList(null);

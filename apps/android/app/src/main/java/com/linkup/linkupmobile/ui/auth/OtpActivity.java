@@ -1,35 +1,53 @@
 package com.linkup.linkupmobile.ui.auth;
 
-import com.linkup.linkupmobile.utils.L;
-
 import android.animation.ObjectAnimator;
+import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.model.User;
 import com.linkup.linkupmobile.data.repository.AuthRepository;
+import com.linkup.linkupmobile.ui.LuActivity;
 import com.linkup.linkupmobile.ui.main.MainActivity;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.SafeArea;
+import com.linkup.linkupmobile.utils.ScreenGuard;
 import com.linkup.linkupmobile.utils.SessionManager;
 import com.linkup.linkupmobile.utils.TokenManager;
 
-public class OtpActivity extends AppCompatActivity {
+public class OtpActivity extends LuActivity {
 
     private String userEmail;
     private AuthRepository authRepository;
@@ -50,7 +68,7 @@ public class OtpActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         // Робимо екран на всю висоту (Edge-to-edge)
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this); // справжні відступи системних панелей
+        EdgeToEdge.apply(this); // справжні відступи системних панелей
 
         setContentView(R.layout.activity_otp);
 
@@ -65,16 +83,16 @@ public class OtpActivity extends AppCompatActivity {
 
         View root = findViewById(R.id.otpRoot);
         if (root != null) {
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-                androidx.core.graphics.Insets systemBars = com.linkup.linkupmobile.utils.SafeArea.of(insets);
-                androidx.core.graphics.Insets ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime());
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                Insets systemBars = SafeArea.of(insets);
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
                 // Шторка на весь екран: верх — під статус-баром (так само, як закінчується анімація входу),
                 // низ — над клавіатурою або жестовою панеллю
-                boolean imeVisible = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+                boolean imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
                 v.setPadding(0, 0, 0, imeVisible ? ime.bottom : 0);
                 View sheetView = findViewById(R.id.otpSheet);
-                if (sheetView != null && sheetView.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
-                    android.view.ViewGroup.MarginLayoutParams lp = (android.view.ViewGroup.MarginLayoutParams) sheetView.getLayoutParams();
+                if (sheetView != null && sheetView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) sheetView.getLayoutParams();
                     lp.topMargin = systemBars.top + LoginActivity.sheetTopGap(this);
                     sheetView.setLayoutParams(lp);
                 }
@@ -94,31 +112,29 @@ public class OtpActivity extends AppCompatActivity {
         playEnterAnimation();
     }
 
-    // ==========================================
-    // ПЕРЕХІД "ШТОРКА НА ВЕСЬ ЕКРАН"
-    // ==========================================
+    // Перехід шторкою на весь екран
 
     private boolean backToLogin = false;
 
     /** Елементи шторки випливають по черзі (шторку вже розгорнув екран входу). */
     private void playEnterAnimation() {
-        android.view.ViewGroup content = findViewById(R.id.otpContent);
+        ViewGroup content = findViewById(R.id.otpContent);
         if (content == null) return;
         float dy = 28 * getResources().getDisplayMetrics().density;
-        android.view.animation.PathInterpolator ease = new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
+        PathInterpolator ease = new PathInterpolator(0.2f, 0f, 0f, 1f);
         for (int i = 0; i < content.getChildCount(); i++) {
             View child = content.getChildAt(i);
             child.setAlpha(0f);
             child.setTranslationY(dy);
             child.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(40L + i * 55L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(ease).start();
+                    .setStartDelay(40L + i * 55L).setDuration(Motion.SLOW).setInterpolator(ease).start();
         }
         // Клавіатуру — після появи комірок
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (isFinishing() || otpInputs[0] == null) return;
             otpInputs[0].requestFocus();
-            android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showSoftInput(otpInputs[0], android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(otpInputs[0], InputMethodManager.SHOW_IMPLICIT);
         }, 520);
     }
 
@@ -126,13 +142,13 @@ public class OtpActivity extends AppCompatActivity {
     private void goBackToLogin() {
         if (backToLogin) return;
         backToLogin = true;
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         View focus = getCurrentFocus();
         if (imm != null && focus != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
         View content = findViewById(R.id.otpContent);
         if (content == null) { finish(); return; }
         content.animate().alpha(0f).translationY(20 * getResources().getDisplayMetrics().density)
-                .setDuration(com.linkup.linkupmobile.utils.Motion.FAST).withEndAction(this::finish).start();
+                .setDuration(Motion.FAST).withEndAction(this::finish).start();
     }
 
     private void initViews() {
@@ -184,7 +200,7 @@ public class OtpActivity extends AppCompatActivity {
                     // Використовуємо afterTextChanged, щоб клавіатура встигла 100% відрендерити цифру
                     if (s.length() == 1) {
 
-                        // 🔥 МАГІЯ: Цифра красиво "вистрибує" (Pop-ефект)
+                        // Цифра з'являється пружно
                         animateDigitAppearance(otpInputs[currentIndex]);
 
                         // Переходимо на наступне поле
@@ -215,9 +231,9 @@ public class OtpActivity extends AppCompatActivity {
 
         // Автоматично викликаємо клавіатуру
         otpInputs[0].requestFocus();
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) {
-            imm.showSoftInput(otpInputs[0], android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            imm.showSoftInput(otpInputs[0], InputMethodManager.SHOW_IMPLICIT);
         }
     }
 
@@ -230,8 +246,8 @@ public class OtpActivity extends AppCompatActivity {
         input.animate()
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP) // Сильна пружина
+                .setDuration(Motion.NORMAL)
+                .setInterpolator(Motion.POP) // Сильна пружина
                 .start();
     }
 
@@ -260,8 +276,8 @@ public class OtpActivity extends AppCompatActivity {
                         intent.putExtra("EMAIL", userEmail);
                         intent.putExtra("TICKET", user.getToken()); // одноразовий квиток з verify-code
                         startActivity(intent);
-                        if (android.os.Build.VERSION.SDK_INT >= 34) {
-                            overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_OPEN, R.anim.slide_in_right, R.anim.slide_out_left);
+                        if (Build.VERSION.SDK_INT >= 34) {
+                            overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.slide_in_right, R.anim.slide_out_left);
                         } else {
                             //noinspection deprecation
                             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
@@ -303,16 +319,16 @@ public class OtpActivity extends AppCompatActivity {
     /** Другий крок входу: хмарний пароль (увімкнений на десктопі). */
     private void showCloudPasswordDialog(String ticket, String hint, AuthRepository.VerifyOtpCallback callback) {
         if (isFinishing() || isDestroyed()) return;
-        android.widget.EditText input = new android.widget.EditText(this);
-        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setHint(hint != null && !hint.isEmpty() ? L.t("Підказка: ") + hint : L.t("Хмарний пароль"));
-        com.linkup.linkupmobile.utils.ScreenGuard.sensitiveField(input);
+        ScreenGuard.sensitiveField(input);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        FrameLayout box = new FrameLayout(this);
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(input);
 
-        com.linkup.linkupmobile.utils.ScreenGuard.secure(com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        ScreenGuard.secure(Glass.dialog(new MaterialAlertDialogBuilder(this)
                 .setTitle(L.t("Хмарний пароль"))
                 .setMessage(L.t("На акаунті увімкнено додатковий пароль. Введіть його, щоб увійти."))
                 .setView(box)
@@ -330,9 +346,7 @@ public class OtpActivity extends AppCompatActivity {
                 .show()));
     }
 
-    // ==========================================
-    // 🔥 МАГІЯ КОЛЬОРУ ТА АНІМАЦІЙ
-    // ==========================================
+    // Колір і анімація
 
     /**
      * Каскадно підсвічує віконця зеленим і плавно запускає наступний екран
@@ -380,11 +394,11 @@ public class OtpActivity extends AppCompatActivity {
 
             // Ефект "трясучки" (Shake)
             ObjectAnimator shake = ObjectAnimator.ofFloat(input, "translationX", 0f, 15f, -15f, 15f, -15f, 0f);
-            shake.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
+            shake.setDuration(Motion.SLOW);
             shake.start();
         }
 
-        // Через секунду автоматично очищаємо поля, щоб юзер міг ввести знову
+        // Через секунду автоматично очищаємо поля, щоб можна було ввести знову
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             for (EditText input : otpInputs) {
                 input.setText("");
@@ -395,9 +409,9 @@ public class OtpActivity extends AppCompatActivity {
             otpInputs[0].requestFocus();
 
             // Піднімаємо клавіатуру знову
-            android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) {
-                imm.showSoftInput(otpInputs[0], android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                imm.showSoftInput(otpInputs[0], InputMethodManager.SHOW_IMPLICIT);
             }
         }, 1200);
     }
@@ -407,15 +421,12 @@ public class OtpActivity extends AppCompatActivity {
      */
     private void resetInputStyle(EditText input) {
         input.setBackgroundTintList(null);
-        input.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.lu_text_primary));
+        input.setTextColor(ContextCompat.getColor(this, R.color.lu_text_primary));
         input.setScaleX(1f);
         input.setScaleY(1f);
         input.setTranslationX(0f);
     }
 
-    // ==========================================
-    // ІНШІ МЕТОДИ
-    // ==========================================
 
     private void saveSession(User user) {
         TokenManager tokenManager = new TokenManager(this);
@@ -480,7 +491,7 @@ public class OtpActivity extends AppCompatActivity {
     }
 
     private void setupBackPressedHandler() {
-        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 goBackToLogin();
@@ -493,8 +504,8 @@ public class OtpActivity extends AppCompatActivity {
         super.finish();
         // Назад до входу — без системної анімації: шторку плавно стискає сам екран входу
         if (backToLogin) {
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0);
+            if (Build.VERSION.SDK_INT >= 34) {
+                overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0);
             } else {
                 //noinspection deprecation
                 overridePendingTransition(0, 0);

@@ -1,28 +1,37 @@
 package com.linkup.linkupmobile.ui.chat;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.animation.Interpolator;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
 import androidx.core.graphics.ColorUtils;
 
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.MediaInfo;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 
 /**
  * Міні-плеєр (як у Telegram): хто/що грає, ▶/⏸, час, швидкість 1×/1.5×/2×, закрити й тонка смужка прогресу.
@@ -37,7 +46,7 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
     public interface OnHeight { void changed(int px); }
 
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
 
     private final float d;
     private final int accent;
@@ -45,14 +54,20 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
     private final ProgressBar loading;
     private final TextView title, sub, speedChip;
     private final View progress;
+    private final FrameLayout btn;
+    private final LinearLayout row;
+    private final ImageView art, close;
+    private final NowPlaying.Glyph playPlain, nextPlain;
+    private boolean music;
     private VoicePlayer.Track shown;
     private boolean visible, wasPlaying;
     private OnOpen onOpen;
     private OnHeight onHeight;
     private int lastSec = -1;
+    private String artistLine;
     /** Скільки плеєр "займає" зараз: 0..1 — плавно росте при появі й згортається при зникненні. */
     private float presence;
-    private android.animation.ValueAnimator presenceAnim;
+    private ValueAnimator presenceAnim;
 
     public MiniPlayer(Context c) {
         super(c);
@@ -62,11 +77,11 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
         setBackgroundResource(R.drawable.lu_edit_preview);
         setElevation(dp(6));
         // скло вмикаємо, коли плеєр уже у вікні (конструктор далі ще налаштовує тінь)
-        post(() -> com.linkup.linkupmobile.utils.Glass.attach(this, null,
-                new com.linkup.linkupmobile.utils.Glass.Style(getContext().getColor(R.color.lu_glass_field), getContext().getColor(R.color.lu_card))
+        post(() -> Glass.attach(this, null,
+                new Glass.Style(getContext().getColor(R.color.lu_glass_field), getContext().getColor(R.color.lu_card))
                         .blur(20).corners(dp(20)).edge(getContext().getColor(R.color.lu_card_edge), 0),
                 on -> {
-                    setBackground(on ? com.linkup.linkupmobile.utils.Glass.of(this).drawable() : getContext().getDrawable(R.drawable.lu_edit_preview));
+                    setBackground(on ? Glass.of(this).drawable() : getContext().getDrawable(R.drawable.lu_edit_preview));
                     setElevation(on ? 0 : dp(6));
                 }));
         setOutlineProvider(new ViewOutlineProvider() {
@@ -76,13 +91,13 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
         setClipToOutline(true);
         setClickable(true);
 
-        LinearLayout row = new LinearLayout(c);
+        row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), dp(8), dp(6), dp(9));
         addView(row, new LayoutParams(-1, -2));
 
         // ▶ / ⏸ — акцентне коло
-        FrameLayout btn = new FrameLayout(c);
+        btn = new FrameLayout(c);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(accent);
@@ -100,12 +115,24 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
             VoicePlayer.get().togglePause();
         });
 
+        // Музика: мініатюра обкладинки замість кола (з неї вилітає повний плеєр)
+        art = new ImageView(c);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art.setClipToOutline(true);
+        art.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(8)); }
+        });
+        art.setVisibility(GONE);
+        art.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(art, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        art.setOnClickListener(v -> openFull());
+
         // Назва й час
         LinearLayout texts = new LinearLayout(c);
         texts.setOrientation(LinearLayout.VERTICAL);
         title = new TextView(c);
         title.setTextSize(14);
-        title.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        title.setTypeface(LuFont.bold());
         title.setTextColor(c.getColor(R.color.lu_text_primary));
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -120,12 +147,30 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
         tl.setMarginStart(dp(11));
         tl.setMarginEnd(dp(6));
         row.addView(texts, tl);
-        texts.setOnClickListener(v -> { if (onOpen != null && shown != null) onOpen.open(shown); });
+        texts.setOnClickListener(v -> {
+            if (music) openFull();
+            else if (onOpen != null && shown != null) onOpen.open(shown);
+        });
+
+        // Музика: ▶/⏸ і «наступний» — просто значки, як у капсулі Apple Music
+        int ink = c.getColor(R.color.lu_text_primary);
+        playPlain = new NowPlaying.Glyph(c, NowPlaying.Glyph.PLAY, true);
+        playPlain.setColor(ink);
+        playPlain.setVisibility(GONE);
+        playPlain.setContentDescription(L.t("Грати"));
+        row.addView(playPlain, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        playPlain.setOnClickListener(v -> { press(v); VoicePlayer.get().togglePause(); });
+        nextPlain = new NowPlaying.Glyph(c, NowPlaying.Glyph.NEXT, true);
+        nextPlain.setColor(ink);
+        nextPlain.setVisibility(GONE);
+        nextPlain.setContentDescription(L.t("Наступний трек"));
+        row.addView(nextPlain, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        nextPlain.setOnClickListener(v -> { press(v); swipeTo(1); });
 
         // Швидкість
         speedChip = new TextView(c);
         speedChip.setTextSize(12);
-        speedChip.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        speedChip.setTypeface(LuFont.bold());
         speedChip.setTextColor(accent);
         speedChip.setGravity(Gravity.CENTER);
         speedChip.setMinWidth(dp(42));
@@ -140,11 +185,11 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
             speedChip.setText(VoicePlayer.speedLabel(VoicePlayer.get().cycleSpeed()));
             v.setScaleX(0.8f);
             v.setScaleY(0.8f);
-            v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+            v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
         });
 
         // Закрити
-        ImageView close = new ImageView(c);
+        close = new ImageView(c);
         close.setImageResource(R.drawable.lu_ic_close_dark);
         close.setPadding(dp(8), dp(8), dp(8), dp(8));
         close.setBackgroundResource(android.R.drawable.list_selector_background);
@@ -165,6 +210,67 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
     private int dp(float v) { return Math.round(v * d); }
 
     public void setOnOpen(OnOpen o) { onOpen = o; }
+
+    /** Повний плеєр, що виростає з цієї капсули. */
+    private void openFull() {
+        Context cx = getContext();
+        while (cx instanceof ContextWrapper && !(cx instanceof Activity))
+            cx = ((ContextWrapper) cx).getBaseContext();
+        if (!(cx instanceof Activity)) return;
+        NowPlaying.open((Activity) cx, this, art, t -> { if (onOpen != null) onOpen.open(t); });
+    }
+
+    /** Наступний / попередній трек: назва й обкладинка від'їжджають убік і приїжджають з іншого. */
+    private void swipeTo(int dir) {
+        boolean ok = dir > 0 ? VoicePlayer.get().next() : VoicePlayer.get().prev();
+        View[] moving = {art, title, sub};
+        for (View v : moving) {
+            v.animate().cancel();
+            float from = ok ? dp(36) * dir : 0f;
+            v.setTranslationX(ok ? from : v.getTranslationX());
+            v.setAlpha(ok ? 0f : v.getAlpha());
+            v.animate().translationX(0f).alpha(1f).setDuration(360).setInterpolator(EASE).start();
+        }
+    }
+
+    // ── Свайп по капсулі вбік — змінити трек (лише музика) ──
+    private float sx, sy;
+    private boolean swiping;
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent e) {
+        if (!music) return false;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: sx = e.getX(); sy = e.getY(); swiping = false; break;
+            case MotionEvent.ACTION_MOVE:
+                float dx = e.getX() - sx, dy = e.getY() - sy;
+                if (Math.abs(dx) > dp(12) && Math.abs(dx) > Math.abs(dy) * 1.5f) { swiping = true; getParent().requestDisallowInterceptTouchEvent(true); return true; }
+                break;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        if (!swiping) return super.onTouchEvent(e);
+        float dx = e.getX() - sx;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_MOVE:
+                float f = dx * 0.45f;
+                art.setTranslationX(f);
+                title.setTranslationX(f);
+                sub.setTranslationX(f);
+                title.setAlpha(1f - Math.min(0.7f, Math.abs(dx) / dp(160)));
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                swiping = false;
+                if (Math.abs(dx) > dp(56)) swipeTo(dx < 0 ? 1 : -1);
+                else for (View v : new View[]{art, title, sub}) v.animate().translationX(0f).alpha(1f).setDuration(300).setInterpolator(SPRING).start();
+                return true;
+        }
+        return true;
+    }
 
     public void setOnHeight(OnHeight h) { onHeight = h; }
 
@@ -187,7 +293,7 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
         super.onDetachedFromWindow();
     }
 
-    // ═════════════ VoicePlayer.Listener ═════════════
+    // VoicePlayer.Listener
 
     @Override
     public void onTrack(VoicePlayer.Track t) {
@@ -195,26 +301,48 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
         boolean changed = shown == null || !t.id.equals(shown.id);
         shown = t;
         lastSec = -1;
-        title.setText(t.title != null ? t.title : (t.voice ? L.t("Голосове повідомлення") : L.t("Аудіо")));
+        music = !t.voice;
+        title.setText(t.title != null ? (music ? NowPlaying.baseName(t.title) : t.title) : (t.voice ? L.t("Голосове повідомлення") : L.t("Аудіо")));
         sub.setText(t.subtitle != null ? t.subtitle : "");
+        btn.setVisibility(music ? GONE : VISIBLE);
+        speedChip.setVisibility(music ? GONE : VISIBLE);
+        close.setVisibility(music ? GONE : VISIBLE);
+        art.setVisibility(music ? VISIBLE : GONE);
+        playPlain.setVisibility(music ? VISIBLE : GONE);
+        nextPlain.setVisibility(music ? VISIBLE : GONE);
+        progress.setVisibility(music ? GONE : VISIBLE);
+        artistLine = null;
+        if (music) {
+            final VoicePlayer.Track want = t;
+            MusicMeta.load(t.url, t.title, info -> {
+                if (shown != want) return;
+                art.setImageBitmap(info.art);
+                if (info.title != null) title.setText(info.title);
+                if (info.artist != null) { sub.setText(info.artist); artistLine = info.artist; }
+            });
+        }
         speedChip.setText(VoicePlayer.speedLabel(VoicePlayer.get().speed()));
         if (!visible) show();
         else if (changed) {
             // наступне голосове — назва м'яко змінюється
             title.setAlpha(0f);
             title.setTranslationY(dp(6));
-            title.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+            title.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
         }
     }
 
     @Override
     public void onState(boolean playing, boolean isLoading, float pr, int positionMs, int durationMs) {
         if (shown == null) return;
+        if (music && playing != wasPlaying) {
+            playPlain.setKind(playing ? NowPlaying.Glyph.PAUSE : NowPlaying.Glyph.PLAY);
+            playPlain.setContentDescription(L.t(playing ? "Пауза" : "Грати"));
+        }
         if (playing != wasPlaying) {
             playIcon.setImageResource(playing ? R.drawable.lu_ic_pause : R.drawable.lu_ic_play);
             playIcon.setScaleX(0.6f);
             playIcon.setScaleY(0.6f);
-            playIcon.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+            playIcon.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
             wasPlaying = playing;
         }
         playIcon.setVisibility(isLoading ? INVISIBLE : VISIBLE);
@@ -225,11 +353,12 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
             lastSec = sec;
             String time = MediaInfo.formatDuration(positionMs) + (durationMs > 0 ? " / " + MediaInfo.formatDuration(durationMs) : "");
             String s = shown.subtitle != null && !shown.subtitle.isEmpty() ? shown.subtitle + " · " + time : time;
+            if (music) s = artistLine != null ? artistLine : (shown.subtitle != null ? shown.subtitle : "");
             sub.setText(s);
         }
     }
 
-    // ═════════════ Поява ═════════════
+    // Поява
 
     /**
      * Поява: плеєр виринає знизу з пружинкою, а місце під ним (відступ списку) росте разом з ним.
@@ -255,9 +384,9 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
         animate().cancel();
         final float from = presence;
         final float d = getResources().getDisplayMetrics().density;
-        presenceAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        presenceAnim = ValueAnimator.ofFloat(0f, 1f);
         presenceAnim.setDuration(ms);
-        presenceAnim.setInterpolator(new android.view.animation.LinearInterpolator());
+        presenceAnim.setInterpolator(new LinearInterpolator());
         presenceAnim.addUpdateListener(an -> {
             float f = (float) an.getAnimatedValue();
             float k = interp.getInterpolation(f);
@@ -270,10 +399,10 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
             setScaleY(s);
             if (onHeight != null) onHeight.changed(occupied());
         });
-        presenceAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+        presenceAnim.addListener(new AnimatorListenerAdapter() {
             private boolean canceled;
-            @Override public void onAnimationCancel(android.animation.Animator an) { canceled = true; }
-            @Override public void onAnimationEnd(android.animation.Animator an) {
+            @Override public void onAnimationCancel(Animator an) { canceled = true; }
+            @Override public void onAnimationEnd(Animator an) {
                 if (canceled) return;
                 presence = to;
                 if (to <= 0f) {
@@ -288,6 +417,6 @@ public final class MiniPlayer extends FrameLayout implements VoicePlayer.Listene
 
     private static void press(View v) {
         v.animate().scaleX(0.86f).scaleY(0.86f).setDuration(80)
-                .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start()).start();
+                .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start()).start();
     }
 }

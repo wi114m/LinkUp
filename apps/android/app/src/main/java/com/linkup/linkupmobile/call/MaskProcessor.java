@@ -150,7 +150,7 @@ final class MaskProcessor implements VideoProcessor {
         changed = true;
     }
 
-    // ═════════════ VideoProcessor ═════════════
+    // VideoProcessor
 
     @Override public void setSink(VideoSink s) { sink = s; }
     @Override public void onCapturerStarted(boolean success) { }
@@ -184,7 +184,7 @@ final class MaskProcessor implements VideoProcessor {
         out.release();
     }
 
-    // ═════════════ Вибір ефектів ═════════════
+    // Вибір ефектів
 
     private void apply() {
         changed = false;
@@ -256,7 +256,7 @@ final class MaskProcessor implements VideoProcessor {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
     }
 
-    // ═════════════ Шейдери ═════════════
+    // Шейдери
 
     private static final String VERTEX =
             "attribute vec2 aPos;\nattribute vec2 aUv;\nvarying vec2 vUv;\n"
@@ -382,7 +382,7 @@ final class MaskProcessor implements VideoProcessor {
         return fb;
     }
 
-    // ═════════════ Кадр ═════════════
+    // Кадр
 
     private VideoFrame composite(VideoFrame frame, VideoFrame.TextureBuffer tb) {
         ensureGl();
@@ -479,7 +479,7 @@ final class MaskProcessor implements VideoProcessor {
         }
     }
 
-    // ═════════════ Маска: частини, анімації, частинки ═════════════
+    // Маска: частини, анімації, частинки
 
     private void drawMask(VideoFrame frame, int w, int h) {
         long ns = frame.getTimestampNs();
@@ -732,7 +732,7 @@ final class MaskProcessor implements VideoProcessor {
         return cur;
     }
 
-    // ═════════════ Розпізнавання ═════════════
+    // Розпізнавання
 
     private void analyze(VideoFrame frame, VideoFrame.TextureBuffer tb) {
         long now = SystemClock.elapsedRealtime();
@@ -872,7 +872,7 @@ final class MaskProcessor implements VideoProcessor {
         return out;
     }
 
-    // ═════════════ Звільнення ═════════════
+    // Звільнення
 
     /** Лише на GL-потоці (SurfaceTextureHelper), до його dispose(). */
     void releaseGl() {

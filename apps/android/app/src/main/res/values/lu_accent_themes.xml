@@ -50,28 +50,28 @@
         <item name="colorSecondary">#797CF5</item>
     </style>
     <style name="LuAccent.Blue" parent="">
-        <item name="luAccent">#6C5CE7</item>
-        <item name="luAccentA14">#146C5CE7</item>
-        <item name="luAccentA1A">#1A6C5CE7</item>
-        <item name="luAccentA1F">#1F6C5CE7</item>
-        <item name="luAccentA26">#266C5CE7</item>
-        <item name="luAccentA33">#336C5CE7</item>
-        <item name="luAccentA40">#406C5CE7</item>
-        <item name="luAccentA4D">#4D6C5CE7</item>
-        <item name="luAccentA66">#666C5CE7</item>
-        <item name="luAccentA99">#996C5CE7</item>
-        <item name="luAccentAB3">#B36C5CE7</item>
-        <item name="luAccentEnd">#8C7FF0</item>
-        <item name="luAccentEndA99">#998C7FF0</item>
-        <item name="luAccentEndAB3">#B38C7FF0</item>
-        <item name="luAccentLight">#BDB6F4</item>
-        <item name="luAccentMid">#9F95EF</item>
-        <item name="luAccentMid2">#8274EB</item>
-        <item name="luAccentPale">#DAD6F9</item>
-        <item name="luAccentSection">#7364E8</item>
-        <item name="colorPrimary">#6C5CE7</item>
-        <item name="colorAccent">#6C5CE7</item>
-        <item name="colorSecondary">#8C7FF0</item>
+        <item name="luAccent">#7A5CFF</item>
+        <item name="luAccentA14">#147A5CFF</item>
+        <item name="luAccentA1A">#1A7A5CFF</item>
+        <item name="luAccentA1F">#1F7A5CFF</item>
+        <item name="luAccentA26">#267A5CFF</item>
+        <item name="luAccentA33">#337A5CFF</item>
+        <item name="luAccentA40">#407A5CFF</item>
+        <item name="luAccentA4D">#4D7A5CFF</item>
+        <item name="luAccentA66">#667A5CFF</item>
+        <item name="luAccentA99">#997A5CFF</item>
+        <item name="luAccentAB3">#B37A5CFF</item>
+        <item name="luAccentEnd">#9A85FF</item>
+        <item name="luAccentEndA99">#999A85FF</item>
+        <item name="luAccentEndAB3">#B39A85FF</item>
+        <item name="luAccentLight">#C7BCFF</item>
+        <item name="luAccentMid">#AE9DFF</item>
+        <item name="luAccentMid2">#8B70FF</item>
+        <item name="luAccentPale">#E3DDFF</item>
+        <item name="luAccentSection">#8166FF</item>
+        <item name="colorPrimary">#7A5CFF</item>
+        <item name="colorAccent">#7A5CFF</item>
+        <item name="colorSecondary">#9A85FF</item>
     </style>
     <style name="LuAccent.Cyan" parent="">
         <item name="luAccent">#06B6D4</item>

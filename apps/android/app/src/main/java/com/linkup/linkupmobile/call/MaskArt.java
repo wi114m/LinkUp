@@ -105,7 +105,7 @@ final class MaskArt {
         c.drawPath(path, fill);
     }
 
-    // ───────── песик ─────────
+    // песик
 
     private static Bitmap dogEar() {
         int w = 220, h = 340;
@@ -178,7 +178,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── котик ─────────
+    // котик
 
     private static Bitmap catEar() {
         int w = 230, h = 250;
@@ -248,7 +248,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── зайчик ─────────
+    // зайчик
 
     private static Bitmap bunnyEar() {
         int w = 140, h = 440;
@@ -296,7 +296,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── демон ─────────
+    // демон
 
     private static Bitmap horn() {
         int w = 160, h = 240;
@@ -324,7 +324,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── ангел ─────────
+    // ангел
 
     private static Bitmap halo() {
         int w = 400, h = 160;
@@ -359,7 +359,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── олень ─────────
+    // олень
 
     private static Bitmap antler() {
         int w = 260, h = 320;
@@ -409,7 +409,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── кібер ─────────
+    // кібер
 
     private static Bitmap visor() {
         int w = 560, h = 200;
@@ -450,7 +450,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── закоханість ─────────
+    // закоханість
 
     private static Bitmap heart() {
         int s = 110;
@@ -484,7 +484,7 @@ final class MaskArt {
         return b;
     }
 
-    // ───────── супергерой ─────────
+    // супергерой
 
     private static Bitmap domino() {
         int w = 560, h = 210;

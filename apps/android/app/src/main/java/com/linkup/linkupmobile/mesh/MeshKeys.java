@@ -3,6 +3,7 @@ package com.linkup.linkupmobile.mesh;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
+import androidx.annotation.NonNull;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -48,7 +49,7 @@ public final class MeshKeys {
     static String b64(byte[] b) { return Base64.encodeToString(b, Base64.NO_WRAP); }
     static byte[] unb64(String s) { return Base64.decode(s, Base64.NO_WRAP); }
 
-    // ───────── свої ключі ─────────
+    // свої ключі
 
     private static final Map<String, KeyPair[]> MINE = new HashMap<>();
 
@@ -101,7 +102,7 @@ public final class MeshKeys {
         return KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(unb64(b64spki)));
     }
 
-    // ───────── ключі контактів (кеш для роботи без мережі) ─────────
+    // ключі контактів (кеш для роботи без мережі)
 
     public static Map<String, Peer> peers(Context c, String uid) {
         Map<String, Peer> out = new HashMap<>();
@@ -141,11 +142,11 @@ public final class MeshKeys {
                 pub.addProperty("s", b64(k[0].getPublic().getEncoded()));
                 pub.addProperty("d", b64(k[1].getPublic().getEncoded()));
                 EdgeClient.action(EdgeClient.FN_PROFILE, "mesh-key", new EdgeClient.ResultCallback() {
-                    @Override public void onSuccess(@androidx.annotation.NonNull JsonObject r) {
+                    @Override public void onSuccess(@NonNull JsonObject r) {
                         sp.edit().putBoolean("registered", true).apply();
                         refreshPeers(app, uid, true);
                     }
-                    @Override public void onError(int status, @androidx.annotation.NonNull String error) { }
+                    @Override public void onError(int status, @NonNull String error) { }
                 }, "pub", pub.toString());
             } else {
                 refreshPeers(app, uid, false);
@@ -157,7 +158,7 @@ public final class MeshKeys {
         SharedPreferences sp = p(app, uid);
         if (!force && System.currentTimeMillis() - sp.getLong("peers_at", 0) < REFRESH_MS) return;
         EdgeClient.action(EdgeClient.FN_PROFILE, "mesh-keys", new EdgeClient.ResultCallback() {
-            @Override public void onSuccess(@androidx.annotation.NonNull JsonObject r) {
+            @Override public void onSuccess(@NonNull JsonObject r) {
                 JsonObject keys = EdgeClient.obj(r, "keys");
                 if (keys == null) return;
                 JsonObject out = new JsonObject();
@@ -175,7 +176,7 @@ public final class MeshKeys {
                 }
                 sp.edit().putString("peers", out.toString()).putLong("peers_at", System.currentTimeMillis()).apply();
             }
-            @Override public void onError(int status, @androidx.annotation.NonNull String error) { }
+            @Override public void onError(int status, @NonNull String error) { }
         });
     }
 }

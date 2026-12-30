@@ -11,6 +11,7 @@ import com.linkup.linkupmobile.utils.L;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +31,7 @@ public final class Bots {
 
     private Bots() { }
 
-    // ═════════════ Моделі ═════════════
+    // Моделі
 
     public static final class Command {
         public final String command, description;
@@ -67,7 +68,7 @@ public final class Bots {
         String sig() { return text + "\u0001" + data + "\u0001" + url; }
     }
 
-    // ═════════════ Хто бот ═════════════
+    // Хто бот
 
     private static final Map<String, Info> BOTS = new ConcurrentHashMap<>();
     private static final Set<String> HUMANS = ConcurrentHashMap.newKeySet();
@@ -109,7 +110,7 @@ public final class Bots {
             final List<String> asked = new ArrayList<>(part);
             EdgeClient.action(FN, "info", new EdgeClient.ResultCallback() {
                 @Override public void onSuccess(@NonNull JsonObject r) {
-                    Set<String> seen = new java.util.HashSet<>();
+                    Set<String> seen = new HashSet<>();
                     for (JsonElement e : EdgeClient.arr(r, "bots")) {
                         if (!e.isJsonObject()) continue;
                         JsonObject b = e.getAsJsonObject();
@@ -151,7 +152,7 @@ public final class Bots {
         return true;
     }
 
-    // ═════════════ Кнопки під повідомленнями ═════════════
+    // Кнопки під повідомленнями
 
     /** messageId → ряди кнопок (порожній список — кнопок немає). */
     private static final Map<String, List<List<Btn>>> KB = new ConcurrentHashMap<>();
@@ -236,7 +237,7 @@ public final class Bots {
             @Override public void onSuccess(@NonNull JsonObject r) {
                 List<String> changed = new ArrayList<>();
                 JsonObject mk = EdgeClient.obj(r, "markups");
-                Set<String> got = new java.util.HashSet<>();
+                Set<String> got = new HashSet<>();
                 if (mk != null) for (Map.Entry<String, JsonElement> e : mk.entrySet()) {
                     List<List<Btn>> rows = parseRows(e.getValue());
                     List<List<Btn>> old = KB.put(e.getKey(), rows);

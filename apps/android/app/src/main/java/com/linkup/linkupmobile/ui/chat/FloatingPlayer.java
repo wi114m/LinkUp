@@ -14,11 +14,20 @@ import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.linkup.linkupmobile.ui.ConceptTabBar;
+import com.linkup.linkupmobile.ui.main.MainActivity;
+import com.linkup.linkupmobile.ui.share.ShareActivity;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.RemoteConfig;
+import com.linkup.linkupmobile.utils.SafeArea;
+import com.linkup.linkupmobile.utils.SoftEdges;
+
+import java.util.WeakHashMap;
 
 /**
  * Глобальний плаваючий міні-плеєр: живе поверх будь-якого екрана застосунку (і поверх профілів, карток, шторок),
@@ -40,9 +49,9 @@ public final class FloatingPlayer {
     public static final String EXTRA_JUMP = "OPEN_JUMP_TO";
 
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
     private static boolean atTop;
-    private static final java.util.WeakHashMap<Activity, Floater> attached = new java.util.WeakHashMap<>();
+    private static final WeakHashMap<Activity, Floater> attached = new WeakHashMap<>();
 
     private FloatingPlayer() { }
 
@@ -60,13 +69,14 @@ public final class FloatingPlayer {
 
     private static boolean excluded(Activity a) {
         String n = a.getClass().getName();
-        return n.contains(".auth.") || n.endsWith("CallActivity") || n.endsWith("CameraActivity")
+        return a instanceof ShareActivity // короткий вибір чату: плеєр лише закривав би список
+                || n.contains(".auth.") || n.endsWith("CallActivity") || n.endsWith("CameraActivity")
                 || n.contains("cropper") || n.endsWith("PaymentActivity");
     }
 
     private static void attach(Activity a) {
         // мʼякі краї прокрутки для всього вікна (після першої розмітки)
-        a.getWindow().getDecorView().post(() -> com.linkup.linkupmobile.utils.SoftEdges.apply(a.getWindow().getDecorView()));
+        a.getWindow().getDecorView().post(() -> SoftEdges.apply(a.getWindow().getDecorView()));
         if (excluded(a) || attached.containsKey(a)) return;
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
         Floater f = new Floater(a, decor);
@@ -75,7 +85,7 @@ public final class FloatingPlayer {
         decor.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
             @Override public void onChildViewAdded(View parent, View child) {
                 // нова шторка / профіль — мʼякі краї прокрутки й плеєр поверх
-                if (child != f) f.post(() -> { com.linkup.linkupmobile.utils.SoftEdges.apply(child); f.bringToFront(); f.update(); });
+                if (child != f) f.post(() -> { SoftEdges.apply(child); f.bringToFront(); f.update(); });
             }
             @Override public void onChildViewRemoved(View parent, View child) {
                 if (child != f) f.post(f::update);
@@ -89,7 +99,13 @@ public final class FloatingPlayer {
         if (f != null) f.update();
     }
 
-    // ═════════════ Сам плеєр ═════════════
+    /** Панель вкладок сховалась / з'явилась — плеєр плавно стає на своє нове місце. */
+    public static void settle(Activity a) {
+        Floater f = attached.get(a);
+        if (f != null && f.getVisibility() == View.VISIBLE) f.place(true);
+    }
+
+    // Сам плеєр
 
     private static final class Floater extends FrameLayout {
         private final Activity act;
@@ -120,8 +136,8 @@ public final class FloatingPlayer {
             addView(player, lp);
             player.setOnOpen(this::open);
             ViewCompat.setOnApplyWindowInsetsListener(this, (v, wi) -> {
-                top = com.linkup.linkupmobile.utils.SafeArea.of(wi).top;
-                bottom = Math.max(com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom, wi.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+                top = SafeArea.of(wi).top;
+                bottom = Math.max(SafeArea.of(wi).bottom, wi.getInsets(WindowInsetsCompat.Type.ime()).bottom);
                 place(false);
                 return wi;
             });
@@ -153,7 +169,7 @@ public final class FloatingPlayer {
 
         /** Чи видно плаваючий плеєр на цьому екрані зараз. */
         private boolean wanted() {
-            if (!playerShown) return false;
+            if (!playerShown || !RemoteConfig.on(RemoteConfig.PLAYER)) return false;
             if (!(act instanceof ChatActivity)) return true;
             for (int i = 0; i < decor.getChildCount(); i++) {
                 View c = decor.getChildAt(i);
@@ -172,26 +188,32 @@ public final class FloatingPlayer {
             }
         }
 
-        /** Положення: прилипає до низу (над навігацією) або до верху (під статус-баром). */
+        /** Положення: прилипає до низу (над панеллю вкладок або навігацією) або до верху — під шапкою екрана, щоб не закрити її кнопок. */
         private void place(boolean animate) {
             int h = getHeight() > 0 ? getHeight() : dp(64);
             int H = decor.getHeight();
-            float ty = atTop ? -(H - h - top - dp(10)) : -(bottom + dp(12));
-            if (animate) animate().translationY(ty).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+            int tabs = ConceptTabBar.spaceIn(decor);
+            float ty = atTop ? -(H - h - top - dp(62)) : -Math.max(bottom + dp(12), tabs > 0 ? tabs + dp(8) : 0);
+            if (animate) animate().translationY(ty).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
             else { animate().cancel(); setTranslationY(ty); }
         }
 
         private void open(VoicePlayer.Track t) {
             if (act instanceof Host && ((Host) act).onPlayerOpen(t)) return;
             if (t.chatId == null) return;
-            Intent i = new Intent(act, com.linkup.linkupmobile.ui.main.MainActivity.class);
-            i.putExtra(com.linkup.linkupmobile.ui.main.MainActivity.EXTRA_OPEN_CHAT, t.chatId);
+            Intent i = new Intent(act, MainActivity.class);
+            i.putExtra(MainActivity.EXTRA_OPEN_CHAT, t.chatId);
             i.putExtra(EXTRA_JUMP, t.id);
             i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             act.startActivity(i);
         }
 
         // ── Перетягування: вертикально — переставити, вбік — зупинити ──
+
+        private boolean music() {
+            VoicePlayer.Track t = VoicePlayer.get().track();
+            return t != null && !t.voice;
+        }
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -209,7 +231,8 @@ public final class FloatingPlayer {
                     if (vel != null) vel.addMovement(e);
                     float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                     if (Math.abs(dy) > slop * 1.5f && Math.abs(dy) > Math.abs(dx)) { drag = true; return true; }
-                    if (Math.abs(dx) > slop * 1.5f && Math.abs(dx) > Math.abs(dy) * 1.3f) { swipe = true; return true; }
+                    // музика: убік — інший трек (це робить сама капсула); зупинити — змахнути вниз
+                    if (!music() && Math.abs(dx) > slop * 1.5f && Math.abs(dx) > Math.abs(dy) * 1.3f) { swipe = true; return true; }
                     return false;
                 default:
                     return false;
@@ -233,7 +256,10 @@ public final class FloatingPlayer {
                 case MotionEvent.ACTION_CANCEL:
                     float vx = 0f, vy = 0f;
                     if (vel != null) { vel.computeCurrentVelocity(1000); vx = vel.getXVelocity(); vy = vel.getYVelocity(); vel.recycle(); vel = null; }
-                    if (drag) {
+                    if (drag && !atTop && dy > dp(40) && music()) { // змахнули вниз — музику зупинено
+                        animate().translationY(getHeight()).setDuration(Motion.NORMAL).setInterpolator(EASE)
+                                .withEndAction(() -> VoicePlayer.get().stop()).start();
+                    } else if (drag) {
                         float center = decor.getHeight() + getTranslationY() - getHeight() / 2f;
                         atTop = vy < -900 * d || (Math.abs(vy) < 900 * d && center < decor.getHeight() / 2f);
                         place(true);
@@ -242,13 +268,13 @@ public final class FloatingPlayer {
                         boolean away = Math.abs(dx) > getWidth() * 0.35f || Math.abs(vx) > 1200 * d;
                         if (away) {
                             float to = Math.signum(dx != 0 ? dx : vx) * getWidth();
-                            player.animate().translationX(to).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
+                            player.animate().translationX(to).alpha(0f).setDuration(Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
                                 VoicePlayer.get().stop();
                                 player.setTranslationX(0f);
                                 player.setAlpha(1f);
                             }).start();
                         } else {
-                            player.animate().translationX(0f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+                            player.animate().translationX(0f).alpha(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
                         }
                     }
                     drag = swipe = false;

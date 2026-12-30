@@ -16,7 +16,9 @@ import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.model.Message;
 import com.linkup.linkupmobile.ui.custom.FlowRow;
 import com.linkup.linkupmobile.ui.custom.LuVector;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 
 import java.util.List;
 
@@ -77,7 +79,7 @@ public final class ReactionChips {
         TextView tv = new TextView(c);
         tv.setId(R.id.lu_reaction_count);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        tv.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        tv.setTypeface(LuFont.bold());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMarginStart(Math.round(4 * d));
         chip.addView(tv, lp);
@@ -111,7 +113,7 @@ public final class ReactionChips {
         chip.setScaleX(0.4f);
         chip.setScaleY(0.4f);
         chip.setAlpha(0f);
-        chip.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW)
-                .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+        chip.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(Motion.SLOW)
+                .setInterpolator(Motion.POP).start();
     }
 }

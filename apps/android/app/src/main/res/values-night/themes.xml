@@ -40,6 +40,13 @@
         <!-- Шрифт застосунку: Manrope -->
         <item name="android:fontFamily">@font/onest</item>
         <item name="fontFamily">@font/onest</item>
+
+        <!-- Вікна-запитання й шторки — в одному стилі: круглі кути, свої кольори, кнопки без КАПСУ -->
+        <item name="alertDialogTheme">@style/ThemeOverlay.Lu.Alert</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Lu.MaterialAlert</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Lu.BottomSheet</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.Lu.Picker</item>
+        <item name="android:timePickerDialogTheme">@style/ThemeOverlay.Lu.Picker</item>
     </style>
 
     <style name="Theme.LinkUpMobile" parent="Base.Theme.LinkUpMobile">

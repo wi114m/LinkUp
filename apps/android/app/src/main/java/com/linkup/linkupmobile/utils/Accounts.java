@@ -4,11 +4,17 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.model.User;
+import com.linkup.linkupmobile.ui.auth.RestartActivity;
+import com.linkup.linkupmobile.ui.auth.WelcomeActivity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +81,7 @@ public final class Accounts {
         return -1;
     }
 
-    // ───────── знімки ─────────
+    // знімки
 
     private static JsonObject dump(SharedPreferences sp, String skip) {
         JsonObject o = new JsonObject();
@@ -119,7 +125,7 @@ public final class Accounts {
         if (!sm.isLoggedIn()) return null;
         String id = sm.getUserId();
         if (id == null || id.isEmpty()) return null;
-        com.linkup.linkupmobile.data.model.User u = sm.getCurrentUser();
+        User u = sm.getCurrentUser();
         JsonObject o = new JsonObject();
         o.addProperty("id", id);
         o.addProperty("name", u != null ? u.getName() : null);
@@ -141,8 +147,8 @@ public final class Accounts {
         TokenManager.resetCache(); // розшифрований токен у пам'яті — від попереднього акаунта
         load(app.getSharedPreferences(DRAFTS, Context.MODE_PRIVATE), o.has("drafts") ? o.getAsJsonObject("drafts") : null, null);
         setLock(app, o.has("lock") && o.get("lock").getAsBoolean());
-        com.linkup.linkupmobile.data.api.EdgeClient.setSessionToken(new TokenManager(app).getToken());
-        com.linkup.linkupmobile.data.api.EdgeClient.setMyUserId(str(o, "id"));
+        EdgeClient.setSessionToken(new TokenManager(app).getToken());
+        EdgeClient.setMyUserId(str(o, "id"));
     }
 
     private static void setLock(Context app, boolean on) {
@@ -150,7 +156,7 @@ public final class Accounts {
         AppLock.setEnabled(app, on);
     }
 
-    // ───────── публічне ─────────
+    // публічне
 
     /** Оновити (або додати) запис активного акаунта — після входу, зміни профілю тощо. */
     public static void syncActive(Context c) {
@@ -230,8 +236,8 @@ public final class Accounts {
         TokenManager.resetCache();
         load(app.getSharedPreferences(DRAFTS, Context.MODE_PRIVATE), null, null);
         setLock(app, false);
-        com.linkup.linkupmobile.data.api.EdgeClient.setSessionToken(null);
-        com.linkup.linkupmobile.data.api.EdgeClient.setMyUserId(null);
+        EdgeClient.setSessionToken(null);
+        EdgeClient.setMyUserId(null);
         ChatShortcuts.clearAll(a);
         AppLock.skipNextColdStart(a);
         relaunch(a, null, 0);
@@ -283,10 +289,10 @@ public final class Accounts {
     /** Перезапуск процесу з екрана входу / чатів (delayMs — дати піти останнім запитам, напр. виходу). */
     public static void relaunch(Context c, String openChat, long delayMs) {
         Context app = c.getApplicationContext();
-        Intent next = new Intent(app, com.linkup.linkupmobile.ui.auth.WelcomeActivity.class);
+        Intent next = new Intent(app, WelcomeActivity.class);
         if (openChat != null) next.putExtra("chat_id", openChat);
-        Runnable go = () -> com.linkup.linkupmobile.ui.auth.RestartActivity.restart(app, next);
-        if (delayMs > 0) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(go, delayMs);
+        Runnable go = () -> RestartActivity.restart(app, next);
+        if (delayMs > 0) new Handler(Looper.getMainLooper()).postDelayed(go, delayMs);
         else go.run();
     }
 }

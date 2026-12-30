@@ -12,6 +12,7 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
+import androidx.core.view.OneShotPreDrawListener;
 
 /**
  * Зміна теми "як у Telegram": перед перемиканням знімаємо екран, після перестворення вікна кладемо
@@ -59,11 +60,11 @@ public final class ThemeSwitch {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
         final Cover cover = new Cover(a, b, cx, cy);
         decor.addView(cover, new ViewGroup.LayoutParams(-1, -1));
-        androidx.core.view.OneShotPreDrawListener.add(cover, () -> {
+        OneShotPreDrawListener.add(cover, () -> {
             float w = decor.getWidth(), h = decor.getHeight();
             float max = (float) Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
             ValueAnimator va = ValueAnimator.ofFloat(0f, max);
-            va.setDuration(Perf.isLowEnd(a) ? 260 : 300);
+            va.setDuration(Perf.isLowEnd(a) ? 340 : 420); // повільніше за звичайну анімацію — зміна всього екрана
             va.setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f));
             va.addUpdateListener(an -> cover.setHole((float) an.getAnimatedValue()));
             va.addListener(new AnimatorListenerAdapter() {

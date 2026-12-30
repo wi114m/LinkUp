@@ -1,15 +1,21 @@
 package com.linkup.linkupmobile.ui.chat;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.graphics.Outline;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Html;
 import android.text.TextUtils;
 import android.util.LruCache;
 import android.util.Patterns;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -23,16 +29,24 @@ import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.utils.AppPrefs;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
-
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -41,11 +55,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 
 /**
  * Прев'ю посилання під текстом повідомлення: сайт, заголовок, опис і картинка (Open Graph).
@@ -69,7 +78,7 @@ public final class LinkPreview {
     }
 
     private static final LruCache<String, Data> MEM = new LruCache<>(120);
-    private static final Map<String, java.util.List<Runnable>> LOADING = new HashMap<>();
+    private static final Map<String, List<Runnable>> LOADING = new HashMap<>();
     private static final Set<String> FAILED = new HashSet<>();
     private static final ExecutorService IO = Executors.newFixedThreadPool(2);
     private static final Handler UI = new Handler(Looper.getMainLooper());
@@ -179,9 +188,9 @@ public final class LinkPreview {
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(9 * dp);
         bg.setColor(mine ? 0x24FFFFFF : (accent & 0x00FFFFFF) | 0x16000000);
-        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, stripe(mine ? 0xE6FFFFFF : accent, dp)});
+        LayerDrawable ld = new LayerDrawable(new Drawable[]{bg, stripe(mine ? 0xE6FFFFFF : accent, dp)});
         ld.setLayerWidth(1, Math.round(3 * dp));
-        ld.setLayerGravity(1, android.view.Gravity.START | android.view.Gravity.FILL_VERTICAL);
+        ld.setLayerGravity(1, Gravity.START | Gravity.FILL_VERTICAL);
         card.setBackground(ld);
         TextView site = (TextView) card.getChildAt(0), title = (TextView) card.getChildAt(1), desc = (TextView) card.getChildAt(2);
         ImageView img = (ImageView) card.getChildAt(3);
@@ -211,10 +220,10 @@ public final class LinkPreview {
 
     /** Вікно, якому належить картка, ще живе (не закривається й не знищене). */
     private static boolean alive(Context c) {
-        while (c instanceof android.content.ContextWrapper && !(c instanceof android.app.Activity))
-            c = ((android.content.ContextWrapper) c).getBaseContext();
-        if (!(c instanceof android.app.Activity)) return true;
-        android.app.Activity a = (android.app.Activity) c;
+        while (c instanceof ContextWrapper && !(c instanceof Activity))
+            c = ((ContextWrapper) c).getBaseContext();
+        if (!(c instanceof Activity)) return true;
+        Activity a = (Activity) c;
         return !a.isFinishing() && !a.isDestroyed();
     }
 
@@ -225,18 +234,18 @@ public final class LinkPreview {
         return g;
     }
 
-    // ═════════════ Завантаження ═════════════
+    // Завантаження
 
     private static void load(Context app, String url, Runnable done) {
-        java.util.List<Runnable> waiting = LOADING.get(url);
+        List<Runnable> waiting = LOADING.get(url);
         if (waiting != null) { waiting.add(done); return; }
-        waiting = new java.util.ArrayList<>();
+        waiting = new ArrayList<>();
         waiting.add(done);
         LOADING.put(url, waiting);
         IO.execute(() -> {
             Data d = fetch(url);
             UI.post(() -> {
-                java.util.List<Runnable> ws = LOADING.remove(url);
+                List<Runnable> ws = LOADING.remove(url);
                 if (d == null || d.empty()) FAILED.add(url);
                 Data keep = d != null ? d : new Data();
                 MEM.put(url, keep);
@@ -249,7 +258,7 @@ public final class LinkPreview {
     private static synchronized OkHttpClient client() {
         if (http == null) {
             // окремий клієнт: без токенів LinkUp, короткі тайм-аути
-            http = EdgeClient.http().newBuilder()
+            http = EdgeClient.files().newBuilder()
                     .connectTimeout(6, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS)
                     .followRedirects(true).followSslRedirects(true).build();
         }
@@ -276,7 +285,7 @@ public final class LinkPreview {
             if (type != null && !type.isEmpty() && !type.contains("html")) return null;
             byte[] buf = new byte[MAX_BYTES];
             int n = 0, k;
-            java.io.InputStream in = b.byteStream();
+            InputStream in = b.byteStream();
             while (n < buf.length && (k = in.read(buf, n, buf.length - n)) > 0) {
                 n += k;
                 if (new String(buf, Math.max(0, n - k - 8), Math.min(n, k + 8), StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT).contains("</head>")) break;
@@ -316,7 +325,7 @@ public final class LinkPreview {
         d.desc = first(meta, "og:description", "twitter:description", "description");
         String img = first(meta, "og:image", "og:image:url", "twitter:image", "twitter:image:src");
         if (img != null) {
-            try { img = java.net.URI.create(base).resolve(img.replace(" ", "%20")).toString(); } catch (Exception ignored) { img = null; }
+            try { img = URI.create(base).resolve(img.replace(" ", "%20")).toString(); } catch (Exception ignored) { img = null; }
             if (img != null && !img.startsWith("http")) img = null;
         }
         d.image = img;
@@ -335,10 +344,10 @@ public final class LinkPreview {
 
     private static String unescape(String s) {
         if (s.indexOf('&') < 0) return s;
-        return android.text.Html.fromHtml(s, android.text.Html.FROM_HTML_MODE_LEGACY).toString();
+        return Html.fromHtml(s, Html.FROM_HTML_MODE_LEGACY).toString();
     }
 
-    // ═════════════ Кеш на диску ═════════════
+    // Кеш на диску
 
     private static File file(Context c, String url) {
         try {
@@ -358,7 +367,7 @@ public final class LinkPreview {
         if (f == null || !f.exists() || System.currentTimeMillis() - f.lastModified() > TTL || f.length() > 16_000) return null;
         try {
             byte[] bytes = new byte[(int) f.length()];
-            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            try (FileInputStream in = new FileInputStream(f)) {
                 int n = 0, k;
                 while (n < bytes.length && (k = in.read(bytes, n, bytes.length - n)) > 0) n += k;
             }

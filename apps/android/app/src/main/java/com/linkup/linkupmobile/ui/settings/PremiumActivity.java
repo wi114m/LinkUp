@@ -10,6 +10,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -21,8 +22,11 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -31,7 +35,6 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -43,19 +46,30 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.model.User;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
 import com.linkup.linkupmobile.data.repository.SettingsRepository;
+import com.linkup.linkupmobile.ui.LuActivity;
+import com.linkup.linkupmobile.ui.custom.Skeleton;
+import com.linkup.linkupmobile.utils.AppPrefs;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -63,6 +77,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -70,9 +85,9 @@ import java.util.Set;
  * оплата через Google Play (сервер перевіряє кожну покупку), сімейний план, історія оплат і повне порівняння Free / Premium.
  * Право на Premium перевіряє лише сервер (billing) — екран тільки показує й надсилає вибір.
  */
-public class PremiumActivity extends AppCompatActivity {
+public class PremiumActivity extends LuActivity {
 
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
     private static final Interpolator SOFT = new PathInterpolator(0.25f, 1.1f, 0.35f, 1f);
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private static final int GOLD_A = 0xFFF6D365, GOLD_B = 0xFFE58E26, GREEN = 0xFF2ECC71, RED = 0xFFFF6B6B;
@@ -103,7 +118,7 @@ public class PremiumActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this); // справжні відступи системних панелей
+        EdgeToEdge.apply(this); // справжні відступи системних панелей
         super.onCreate(savedInstanceState);
         d = getResources().getDisplayMetrics().density;
         accent = LuTheme.accent(this);
@@ -112,7 +127,7 @@ public class PremiumActivity extends AppCompatActivity {
         root = new FrameLayout(this);
         root.setBackgroundColor(col(R.color.lu_bg_solid));
         getLayoutInflater().inflate(R.layout.view_lu_background, root, true);
-        com.linkup.linkupmobile.utils.AppPrefs.applyDoodles(root);
+        AppPrefs.applyDoodles(root);
 
         scroll = new ScrollView(this);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -131,12 +146,12 @@ public class PremiumActivity extends AppCompatActivity {
         ctaBar.setVisibility(View.GONE);
 
         // скелет екрана — поки немає ні збережених, ні свіжих даних
-        loading = com.linkup.linkupmobile.ui.custom.Skeleton.cards(this, 250, 340, 220);
+        loading = Skeleton.cards(this, 250, 340, 220);
         content.addView(loading);
         setContentView(root);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            bars = com.linkup.linkupmobile.utils.SafeArea.of(insets);
+            bars = SafeArea.of(insets);
             topBar.setPadding(dp(8), bars.top + dp(4), dp(16), dp(8));
             content.setPadding(dp(16), bars.top + dp(64), dp(16), bars.bottom + dp(130));
             ctaBar.setPadding(dp(16), dp(18), dp(16), bars.bottom + dp(14));
@@ -153,7 +168,7 @@ public class PremiumActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    // ═════════════════════════ Дані ═════════════════════════
+    // Дані
 
     private boolean rendered;
 
@@ -161,7 +176,7 @@ public class PremiumActivity extends AppCompatActivity {
     private void load() {
         SettingsRepository.cached("billing", "status", r -> { st = r; scheduleRender(); }, e -> {
             if (st.size() == 0) {
-                com.linkup.linkupmobile.ui.custom.Skeleton.dismiss(loading);
+                Skeleton.dismiss(loading);
                 content.removeAllViews();
                 content.addView(note(e));
             }
@@ -219,7 +234,7 @@ public class PremiumActivity extends AppCompatActivity {
         return "$" + amount(plan);
     }
 
-    // ═════════════════════════ Екран ═════════════════════════
+    // Екран
 
     private void render() {
         content.removeAllViews();
@@ -243,7 +258,7 @@ public class PremiumActivity extends AppCompatActivity {
             View c = content.getChildAt(i);
             c.setAlpha(0f);
             c.setTranslationY(dp(24));
-            c.animate().alpha(1f).translationY(0f).setStartDelay(i * 60L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+            c.animate().alpha(1f).translationY(0f).setStartDelay(i * 60L).setDuration(Motion.SLOW).setInterpolator(EASE).start();
         }
     }
 
@@ -262,7 +277,7 @@ public class PremiumActivity extends AppCompatActivity {
         back.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         bar.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         TextView t = text("LinkUp Premium", 19, R.color.lu_text_primary, false);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        t.setTypeface(LuFont.extrabold());
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.setMarginStart(dp(12));
         bar.addView(t, tl);
@@ -335,7 +350,7 @@ public class PremiumActivity extends AppCompatActivity {
         TextView head = text(premium ? (trial ? L.t("Пробний Premium") : lifetime() ? L.t("Засновник LinkUp") : L.t("Premium активний"))
                 : L.t("Безкоштовний план"), 24, R.color.lu_g_ff, false);
         head.setTextColor(Color.WHITE);
-        head.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        head.setTypeface(LuFont.extrabold());
         head.setGravity(Gravity.CENTER);
         head.setPadding(0, dp(14), 0, dp(4));
         in.addView(head);
@@ -502,7 +517,7 @@ public class PremiumActivity extends AppCompatActivity {
                 View c = planBox.getChildAt(i);
                 c.setAlpha(0f);
                 c.setTranslationX(dp(giftMode ? 30 : -30));
-                c.animate().alpha(1f).translationX(0f).setStartDelay(i * 40L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
+                c.animate().alpha(1f).translationX(0f).setStartDelay(i * 40L).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
             }
         }
     }
@@ -577,7 +592,7 @@ public class PremiumActivity extends AppCompatActivity {
             updateCta();
             radio.setScaleX(0.4f);
             radio.setScaleY(0.4f);
-            radio.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+            radio.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
         });
         return outer;
     }
@@ -687,9 +702,9 @@ public class PremiumActivity extends AppCompatActivity {
             if (show) {
                 ctaBar.setVisibility(View.VISIBLE);
                 ctaBar.setTranslationY(dp(120));
-                ctaBar.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
+                ctaBar.animate().translationY(0f).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
             } else {
-                ctaBar.animate().translationY(dp(140)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+                ctaBar.animate().translationY(dp(140)).setDuration(Motion.NORMAL).setInterpolator(EASE)
                         .withEndAction(() -> ctaBar.setVisibility(View.GONE)).start();
             }
         }
@@ -745,7 +760,7 @@ public class PremiumActivity extends AppCompatActivity {
         // Google Play Billing поки прибрано — просто сторінка підписок у Google Play
         String url = "https://play.google.com/store/account/subscriptions?package=" + getPackageName();
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
             toast(L.t("Не вдалося відкрити Google Play"));
         }
@@ -754,7 +769,7 @@ public class PremiumActivity extends AppCompatActivity {
     private void setBusy(boolean on) {
         busy = on;
         ctaProgress.setVisibility(on ? View.VISIBLE : View.GONE);
-        ((View) ctaText.getParent()).animate().alpha(on ? 0f : 1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+        ((View) ctaText.getParent()).animate().alpha(on ? 0f : 1f).setDuration(Motion.FAST).start();
     }
 
     private static int successCount(JsonArray ps) {
@@ -780,7 +795,7 @@ public class PremiumActivity extends AppCompatActivity {
     }
 
     private void confirmCancel() {
-        com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        Glass.dialog(new MaterialAlertDialogBuilder(this)
                 .setTitle(L.t("Скасувати продовження?"))
                 .setMessage(L.t("Premium діятиме до кінця оплаченого періоду, а потім ви повернетесь на Free. Нічого не зникне."))
                 .setNegativeButton(L.t("Залишити"), null)
@@ -835,7 +850,7 @@ public class PremiumActivity extends AppCompatActivity {
             leave.setTextColor(RED);
             leave.setGravity(Gravity.CENTER);
             leave.setPadding(0, dp(12), 0, dp(4));
-            leave.setOnClickListener(v -> com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            leave.setOnClickListener(v -> Glass.dialog(new MaterialAlertDialogBuilder(this)
                     .setTitle(L.t("Вийти із сімейного плану?"))
                     .setMessage(L.t("Premium від сімейного плану для вас вимкнеться."))
                     .setNegativeButton(L.t("Залишитись"), null)
@@ -853,7 +868,7 @@ public class PremiumActivity extends AppCompatActivity {
             JsonObject m = e.getAsJsonObject();
             String id = EdgeClient.str(m, "id");
             card.addView(personRow(EdgeClient.str(m, "name"), EdgeClient.str(m, "avatarUrl"), L.t("Premium через ваш план"),
-                    () -> com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    () -> Glass.dialog(new MaterialAlertDialogBuilder(this)
                             .setTitle(L.t("Прибрати із сімейного плану?"))
                             .setNegativeButton(L.t("Скасувати"), null)
                             .setPositiveButton(L.t("Прибрати"), (dlg, w) -> act("family-remove", L.t("Готово"), "userId", id))
@@ -1106,7 +1121,7 @@ public class PremiumActivity extends AppCompatActivity {
         }
     }
 
-    // ═════════════════════════ Вибір людини ═════════════════════════
+    // Вибір людини
 
     private static final class Person {
         final String id, name, avatar;
@@ -1158,7 +1173,7 @@ public class PremiumActivity extends AppCompatActivity {
             gl.topMargin = dp(10);
             s.addView(grab, gl);
             TextView t = text(title, 19, R.color.lu_text_primary, false);
-            t.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+            t.setTypeface(LuFont.extrabold());
             t.setPadding(dp(22), dp(14), dp(22), dp(10));
             s.addView(t);
 
@@ -1191,9 +1206,9 @@ public class PremiumActivity extends AppCompatActivity {
             ((ViewGroup) getWindow().getDecorView()).addView(layer, new FrameLayout.LayoutParams(-1, -1));
             back = new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { close(null); } };
             getOnBackPressedDispatcher().addCallback(back);
-            dim.animate().alpha(0.42f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+            dim.animate().alpha(0.42f).setDuration(Motion.NORMAL).start();
             s.setTranslationY(h);
-            s.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
+            s.animate().translationY(0f).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
 
             in.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence c, int a, int b, int d2) { }
@@ -1256,7 +1271,7 @@ public class PremiumActivity extends AppCompatActivity {
                 if (i < 10) {
                     row.setAlpha(0f);
                     row.setTranslationY(dp(12));
-                    row.animate().alpha(1f).translationY(0f).setStartDelay(i * 28L).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+                    row.animate().alpha(1f).translationY(0f).setStartDelay(i * 28L).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
                 }
             }
         }
@@ -1268,18 +1283,18 @@ public class PremiumActivity extends AppCompatActivity {
             if (back != null) back.remove();
             View f = getCurrentFocus();
             if (f != null) {
-                ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(f.getWindowToken(), 0);
+                ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(f.getWindowToken(), 0);
                 f.clearFocus();
             }
-            dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-            sheet.animate().translationY(sheet.getHeight()).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
+            dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
+            sheet.animate().translationY(sheet.getHeight()).setDuration(Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
                 ((ViewGroup) getWindow().getDecorView()).removeView(l);
                 if (after != null) after.run();
             }).start();
         }
     }
 
-    // ═════════════════════════ Ефекти ═════════════════════════
+    // Ефекти
 
     private View overlay(String msg) {
         FrameLayout ov = new FrameLayout(this);
@@ -1302,22 +1317,22 @@ public class PremiumActivity extends AppCompatActivity {
         ov.addView(box, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         root.addView(ov, new FrameLayout.LayoutParams(-1, -1));
         ov.setAlpha(0f);
-        ov.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        ov.animate().alpha(1f).setDuration(Motion.NORMAL).start();
         box.setScaleX(0.8f);
         box.setScaleY(0.8f);
-        box.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+        box.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
         return ov;
     }
 
     private void dismissOverlay(View ov) {
-        ov.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).withEndAction(() -> root.removeView(ov)).start();
+        ov.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(() -> root.removeView(ov)).start();
     }
 
     /** Святковий "вибух" коронок і зірочок + повідомлення. */
     private void celebrate(String msg) {
         int w = root.getWidth(), h = root.getHeight();
         String[] bits = {"👑", "✨", "⭐", "💛", "🎉"};
-        java.util.Random rnd = new java.util.Random();
+        Random rnd = new Random();
         int count = Perf.isLowEnd(this) ? 14 : 28;
         for (int i = 0; i < count; i++) {
             TextView b = text(bits[rnd.nextInt(bits.length)], 18 + rnd.nextInt(14), R.color.lu_text_primary, false);
@@ -1328,9 +1343,9 @@ public class PremiumActivity extends AppCompatActivity {
             b.setScaleY(0.2f);
             float tx = (rnd.nextFloat() - 0.5f) * w * 1.1f, ty = -dp(80) - rnd.nextFloat() * h * 0.3f;
             b.animate().translationXBy(tx).translationYBy(ty).scaleX(1f).scaleY(1f).rotation((rnd.nextFloat() - 0.5f) * 180)
-                    .setDuration(700 + rnd.nextInt(300)).setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .setDuration(700 + rnd.nextInt(300)).setInterpolator(new DecelerateInterpolator())
                     .withEndAction(() -> b.animate().translationYBy(h * 0.5f).alpha(0f).setDuration(900)
-                            .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                            .setInterpolator(new AccelerateInterpolator())
                             .withEndAction(() -> root.removeView(b)).start()).start();
         }
         TextView t = text(msg, 16, R.color.lu_g_ff, true);
@@ -1345,10 +1360,10 @@ public class PremiumActivity extends AppCompatActivity {
         t.setScaleY(0.4f);
         t.setAlpha(0f);
         t.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(500).setInterpolator(SPRING).start();
-        ui.postDelayed(() -> t.animate().alpha(0f).translationY(-dp(20)).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).withEndAction(() -> root.removeView(t)).start(), 2600);
+        ui.postDelayed(() -> t.animate().alpha(0f).translationY(-dp(20)).setDuration(Motion.SLOW).withEndAction(() -> root.removeView(t)).start(), 2600);
     }
 
-    // ═════════════════════════ Дрібниці ═════════════════════════
+    // Дрібниці
 
     private interface OnPick { void on(int i); }
 
@@ -1403,7 +1418,7 @@ public class PremiumActivity extends AppCompatActivity {
             }
             if (animate) {
                 thumb.setScaleY(0.86f);
-                thumb.animate().translationX(sel * w).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
+                thumb.animate().translationX(sel * w).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
             } else thumb.setTranslationX(sel * w);
         }
     }
@@ -1416,7 +1431,7 @@ public class PremiumActivity extends AppCompatActivity {
         card.setElevation(dp(2));
         if (title != null) {
             TextView t = text(title, 17, R.color.lu_text_primary, false);
-            t.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+            t.setTypeface(LuFont.extrabold());
             t.setPadding(dp(4), 0, dp(4), dp(10));
             card.addView(t);
         }
@@ -1445,7 +1460,7 @@ public class PremiumActivity extends AppCompatActivity {
         if (url != null && !url.isEmpty()) {
             ImageView iv = new ImageView(this);
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            Glide.with(iv).load(Img.avatar(url)).placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(iv);
+            Glide.with(iv).load(Img.avatar(url)).placeholder(LetterAvatar.of(name)).error(LetterAvatar.of(name)).transform(AvatarCrop.get()).into(iv);
         } else {
             String n = name != null ? name : "?";
             float[] hsv = new float[3];
@@ -1482,7 +1497,7 @@ public class PremiumActivity extends AppCompatActivity {
         t.setTextColor(col(color));
         t.setIncludeFontPadding(false);
         t.setLineSpacing(dp(2), 1f);
-        if (bold) t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        if (bold) t.setTypeface(LuFont.bold());
         return t;
     }
 
@@ -1523,7 +1538,7 @@ public class PremiumActivity extends AppCompatActivity {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start(); break;
                 case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL: view.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start(); break;
+                case MotionEvent.ACTION_CANCEL: view.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start(); break;
             }
             return false;
         });
@@ -1531,7 +1546,7 @@ public class PremiumActivity extends AppCompatActivity {
 
     private void shake(View v) {
         v.setTranslationX(0f);
-        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, -dp(9), dp(9), -dp(6), dp(6), -dp(3), 0).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, -dp(9), dp(9), -dp(6), dp(6), -dp(3), 0).setDuration(Motion.SLOW).start();
     }
 
     private void toast(String s) {

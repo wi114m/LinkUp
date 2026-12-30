@@ -5,6 +5,8 @@ import com.linkup.linkupmobile.data.model.Streak;
 import com.linkup.linkupmobile.ui.custom.TotemView;
 import com.linkup.linkupmobile.utils.L;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -76,7 +78,7 @@ public final class TotemMood {
     private static long time(Message m) {
         String iso = m.getCreatedAt() != null ? m.getCreatedAt() : m.getTimestamp();
         if (iso == null || iso.length() < 10) return 0;
-        try { return java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli(); } catch (Exception e) { }
-        try { return java.time.Instant.parse(iso).toEpochMilli(); } catch (Exception e) { return 0; }
+        try { return OffsetDateTime.parse(iso).toInstant().toEpochMilli(); } catch (Exception e) { }
+        try { return Instant.parse(iso).toEpochMilli(); } catch (Exception e) { return 0; }
     }
 }

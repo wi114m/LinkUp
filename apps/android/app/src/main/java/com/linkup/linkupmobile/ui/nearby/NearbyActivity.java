@@ -1,9 +1,18 @@
 package com.linkup.linkupmobile.ui.nearby;
 
+import android.provider.Settings;
+import android.os.SystemClock;
+import android.net.Uri;
 import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -23,29 +32,34 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.mesh.Envelope;
 import com.linkup.linkupmobile.mesh.MeshKeys;
 import com.linkup.linkupmobile.mesh.MeshNet;
 import com.linkup.linkupmobile.mesh.MeshSync;
+import com.linkup.linkupmobile.ui.LuActivity;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.RemoteConfig;
 import com.linkup.linkupmobile.utils.SessionManager;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -58,7 +72,7 @@ import java.util.Map;
  * коли в когось у ланцюжку з'явиться інтернет — доставиться й у звичайний чат).
  * Працює, лише поки екран відкритий (так домовились — без фонової служби), тому екран не гасне.
  */
-public class NearbyActivity extends AppCompatActivity implements MeshNet.Listener {
+public class NearbyActivity extends LuActivity implements MeshNet.Listener {
 
     private static final int REQ = 7301;
 
@@ -103,7 +117,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         show(null);
     }
 
-    // ───────── розмітка ─────────
+    // розмітка
 
     private GradientDrawable round(int color, float r) {
         GradientDrawable g = new GradientDrawable();
@@ -199,7 +213,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         inputBar.setGravity(Gravity.CENTER_VERTICAL);
         inputBar.setPadding(dp(12), dp(8), dp(12), dp(10));
         input = new EditText(this);
-        input.setHint(L.t("Повідомлення"));
+        input.setHint(L.message());
         input.setTextSize(16);
         input.setMaxLines(5);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -225,7 +239,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         root.addView(inputBar);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
-            androidx.core.graphics.Insets bars = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets bars = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             int ime = wi.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime));
             return WindowInsetsCompat.CONSUMED;
@@ -280,7 +294,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         return c;
     }
 
-    // ───────── дозволи ─────────
+    // дозволи
 
     private String[] permissions() {
         List<String> p = new ArrayList<>();
@@ -299,7 +313,10 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         return true;
     }
 
+    private long askedAt;
+
     private void askPermissions() {
+        askedAt = SystemClock.elapsedRealtime();
         ActivityCompat.requestPermissions(this, permissions(), REQ);
     }
 
@@ -310,11 +327,17 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         if (granted()) { permCard.setVisibility(View.GONE); net.start(); }
         else {
             permCard.setVisibility(View.VISIBLE);
+            // раніше відмовили назавжди: система вікна не показує, тож кнопка нічого б не робила
+            if (SystemClock.elapsedRealtime() - askedAt < 400) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+                } catch (Exception ignored) { }
+            }
             Toast.makeText(this, L.t("Без цих дозволів телефони поруч не знайдуться"), Toast.LENGTH_LONG).show();
         }
     }
 
-    // ───────── життєвий цикл ─────────
+    // життєвий цикл
 
     @Override
     protected void onStart() {
@@ -322,7 +345,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         net.addListener(this);
         MeshSync.setOnDelivered(() -> runOnUiThread(this::render));
         if (granted()) { permCard.setVisibility(View.GONE); net.start(); }
-        else { permCard.setVisibility(View.VISIBLE); askPermissions(); }
+        else permCard.setVisibility(View.VISIBLE); // запит — лише після кнопки: спершу людина читає, навіщо доступ
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         if (cm != null) {
             netCb = new ConnectivityManager.NetworkCallback() {
@@ -351,9 +374,9 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
     public void onPeers(int connected, boolean running) {
         boolean online = MeshSync.online(this);
         String s;
-        android.bluetooth.BluetoothAdapter bt = null;
+        BluetoothAdapter bt = null;
         try {
-            android.bluetooth.BluetoothManager bm = getSystemService(android.bluetooth.BluetoothManager.class);
+            BluetoothManager bm = getSystemService(BluetoothManager.class);
             bt = bm != null ? bm.getAdapter() : null;
         } catch (Exception ignored) { }
         if (isEmulator()) s = L.t("На емуляторі «Поруч» не працює — потрібні два справжні телефони");
@@ -369,15 +392,15 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
 
     /** Емулятор Android Studio: Nearby там стартує, але нікого не знаходить. */
     static boolean isEmulator() {
-        String f = android.os.Build.FINGERPRINT == null ? "" : android.os.Build.FINGERPRINT.toLowerCase();
-        String m = android.os.Build.MODEL == null ? "" : android.os.Build.MODEL.toLowerCase();
-        String pr = android.os.Build.PRODUCT == null ? "" : android.os.Build.PRODUCT.toLowerCase();
+        String f = Build.FINGERPRINT == null ? "" : Build.FINGERPRINT.toLowerCase(Locale.ROOT);
+        String m = Build.MODEL == null ? "" : Build.MODEL.toLowerCase(Locale.ROOT);
+        String pr = Build.PRODUCT == null ? "" : Build.PRODUCT.toLowerCase(Locale.ROOT);
         return f.startsWith("generic") || f.contains("emulator") || m.contains("sdk_gphone") || m.contains("emulator")
-                || m.contains("android sdk built for") || pr.contains("sdk_gphone") || pr.startsWith("sdk") || "goldfish".equals(android.os.Build.HARDWARE)
-                || "ranchu".equals(android.os.Build.HARDWARE);
+                || m.contains("android sdk built for") || pr.contains("sdk_gphone") || pr.startsWith("sdk") || "goldfish".equals(Build.HARDWARE)
+                || "ranchu".equals(Build.HARDWARE);
     }
 
-    private static boolean btOn(android.bluetooth.BluetoothAdapter bt) {
+    private static boolean btOn(BluetoothAdapter bt) {
         try { return bt.isEnabled(); } catch (Exception e) { return true; }
     }
 
@@ -396,16 +419,16 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         tv.setText(text);
         tv.setTextSize(12);
         tv.setTextIsSelectable(true);
-        tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+        tv.setTypeface(Typeface.MONOSPACE);
         tv.setPadding(dp(20), dp(8), dp(20), dp(8));
         ScrollView sv = new ScrollView(this);
         sv.addView(tv);
-        com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        Glass.dialog(new MaterialAlertDialogBuilder(this)
                 .setTitle(L.t("Журнал «Поруч»"))
                 .setView(sv)
                 .setPositiveButton(L.t("Копіювати"), (dl, w) -> {
-                    android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
-                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("LinkUp mesh log", text));
+                    ClipboardManager cm = getSystemService(ClipboardManager.class);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("LinkUp mesh log", text));
                     Toast.makeText(this, L.t("Скопійовано"), Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(L.t("Закрити"), null)
@@ -417,7 +440,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         render();
     }
 
-    // ───────── вигляд ─────────
+    // вигляд
 
     private void show(String m) {
         mode = m;
@@ -458,7 +481,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
             last.put(other, c);
         }
         List<String> order = new ArrayList<>(last.keySet());
-        java.util.Collections.reverse(order);
+        Collections.reverse(order);
 
         TextView add = new TextView(this);
         add.setText("＋  " + L.t("Написати контакту"));
@@ -578,7 +601,7 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(t));
     }
 
-    // ───────── надсилання ─────────
+    // надсилання
 
     private void pickContact() {
         Map<String, MeshKeys.Peer> peers = net.peers();
@@ -588,10 +611,10 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         }
         List<MeshKeys.Peer> ps = new ArrayList<>(peers.values());
         ps.removeIf(x -> me.equals(x.id));
-        java.util.Collections.sort(ps, (x, y) -> String.valueOf(x.name).compareToIgnoreCase(String.valueOf(y.name)));
+        Collections.sort(ps, (x, y) -> String.valueOf(x.name).compareToIgnoreCase(String.valueOf(y.name)));
         String[] names = new String[ps.size()];
         for (int i = 0; i < ps.size(); i++) names[i] = ps.get(i).name != null ? ps.get(i).name : L.t("Користувач");
-        com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        Glass.dialog(new MaterialAlertDialogBuilder(this)
                 .setTitle(L.t("Кому написати?"))
                 .setItems(names, (dlg, which) -> show(ps.get(which).id))
                 .create()).show();
@@ -615,7 +638,8 @@ public class NearbyActivity extends AppCompatActivity implements MeshNet.Listene
         }
     }
 
-    public static void open(android.content.Context c) {
+    public static void open(Context c) {
+        if (RemoteConfig.blocked(c, RemoteConfig.NEARBY)) return;
         c.startActivity(new Intent(c, NearbyActivity.class));
     }
 }

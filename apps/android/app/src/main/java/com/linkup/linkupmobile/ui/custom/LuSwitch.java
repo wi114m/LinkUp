@@ -6,8 +6,13 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.animation.PathInterpolator;
+
+import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.UiSounds;
 
 /** Перемикач-«пігулка» як на десктопі (.gs-switch): сірий → акцентний, білий повзунок з тінню. */
 public class LuSwitch extends View {
@@ -15,7 +20,7 @@ public class LuSwitch extends View {
     public interface OnChange { void onChange(boolean on); }
 
     private static final int OFF = 0x52808080;
-    private static final int ON = 0xFF6C5CE7;
+    private static final int ON = 0xFF7A5CFF;
 
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint thumb = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -37,7 +42,7 @@ public class LuSwitch extends View {
         setClickable(true);
         setOnClickListener(v -> {
             // як перемикач в iOS: легкий дотик і ледь чутне «тік»
-            com.linkup.linkupmobile.utils.UiSounds.feedback(v, android.view.HapticFeedbackConstants.CLOCK_TICK);
+            UiSounds.feedback(v, HapticFeedbackConstants.CLOCK_TICK);
             setChecked(!checked, true);
             if (listener != null) listener.onChange(checked);
         });
@@ -57,8 +62,8 @@ public class LuSwitch extends View {
             return;
         }
         anim = ValueAnimator.ofFloat(pos, target);
-        anim.setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL);
-        anim.setInterpolator(com.linkup.linkupmobile.utils.Motion.POP); // легкий "пружинний" дотяг
+        anim.setDuration(Motion.NORMAL);
+        anim.setInterpolator(Motion.POP); // легкий "пружинний" дотяг
         anim.addUpdateListener(a -> {
             pos = (float) a.getAnimatedValue();
             invalidate();
@@ -77,7 +82,7 @@ public class LuSwitch extends View {
         float th = 26 * d, tw = 44 * d;
         float left = (w - tw) / 2f, top = (h - th) / 2f;
         float p = Math.max(0f, Math.min(1f, pos));
-        track.setColor(blend(OFF, getContext().getColor(com.linkup.linkupmobile.R.color.lu_switch_on), p)); // зелений, як в iOS
+        track.setColor(blend(OFF, getContext().getColor(R.color.lu_switch_on), p)); // зелений, як в iOS
         r.set(left, top, left + tw, top + th);
         c.drawRoundRect(r, th / 2, th / 2, track);
         float rad = 10 * d;

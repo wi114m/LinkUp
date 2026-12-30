@@ -1,7 +1,5 @@
 package com.linkup.linkupmobile.ui.chat;
 
-import com.linkup.linkupmobile.utils.L;
-
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -17,8 +15,7 @@ import android.view.ViewTreeObserver;
 import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
 import android.widget.Toast;
-
-import androidx.activity.OnBackPressedCallback; // 🔥 ВАЖЛИВИЙ ІМПОРТ
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.CameraSelector;
@@ -29,9 +26,15 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 
 import com.google.common.util.concurrent.ListenableFuture;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.ui.LuActivity;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.SafeArea;
 import com.linkup.linkupmobile.utils.TransitionImageCache;
 
 import java.io.File;
@@ -39,7 +42,7 @@ import java.text.SimpleDateFormat;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 
-public class CameraActivity extends AppCompatActivity {
+public class CameraActivity extends LuActivity {
 
     private ImageCapture imageCapture;
     private PreviewView viewFinder;
@@ -51,10 +54,10 @@ public class CameraActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 1. Налаштування анімації
+        // Налаштування анімації
         setupSharedElementTransition();
 
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this);
+        EdgeToEdge.apply(this);
         setContentView(R.layout.activity_camera_simple);
 
         supportPostponeEnterTransition();
@@ -64,22 +67,22 @@ public class CameraActivity extends AppCompatActivity {
         captureButton = findViewById(R.id.camera_capture_button);
         btnClose = findViewById(R.id.btn_close);
         // видошукач — на весь екран, а хрестик і кнопка знімка — не під годинником / вирізом і не під навігацією
-        com.linkup.linkupmobile.utils.SafeArea.marginTop(btnClose);
-        com.linkup.linkupmobile.utils.SafeArea.marginBottom(captureButton);
+        SafeArea.marginTop(btnClose);
+        SafeArea.marginBottom(captureButton);
 
-        // 🔥 2. НОВА ОБРОБКА КНОПКИ "НАЗАД" (Замість onBackPressed)
+        // Кнопка «Назад»
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 // Анімація зникнення
                 captureButton.animate()
                         .scaleX(0f).scaleY(0f).alpha(0f)
-                        .setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
+                        .setDuration(Motion.NORMAL)
                         .start();
 
                 btnClose.animate()
                         .alpha(0f)
-                        .setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
+                        .setDuration(Motion.NORMAL)
                         .start();
 
                 // Повертаємо скріншот для плавності
@@ -87,7 +90,7 @@ public class CameraActivity extends AppCompatActivity {
                     transitionImage.setVisibility(View.VISIBLE);
                     transitionImage.animate()
                             .alpha(1f)
-                            .setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
+                            .setDuration(Motion.NORMAL)
                             .withEndAction(() -> {
                                 viewFinder.setVisibility(View.INVISIBLE);
                                 finishAfterTransition(); // Системний вихід
@@ -141,8 +144,8 @@ public class CameraActivity extends AppCompatActivity {
         transitionSet.addTransition(new ChangeBounds());
         transitionSet.addTransition(new ChangeTransform());
         transitionSet.addTransition(new ChangeImageTransform());
-        transitionSet.setInterpolator(new androidx.interpolator.view.animation.FastOutSlowInInterpolator());
-        transitionSet.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
+        transitionSet.setInterpolator(new FastOutSlowInInterpolator());
+        transitionSet.setDuration(Motion.SLOW);
         getWindow().setSharedElementEnterTransition(transitionSet);
         getWindow().setSharedElementReturnTransition(transitionSet);
     }
@@ -162,7 +165,7 @@ public class CameraActivity extends AppCompatActivity {
                         if (transitionImage != null) {
                             transitionImage.animate()
                                     .alpha(0f)
-                                    .setDuration(com.linkup.linkupmobile.utils.Motion.SLOW)
+                                    .setDuration(Motion.SLOW)
                                     .withEndAction(() -> transitionImage.setVisibility(View.GONE))
                                     .start();
                         }
@@ -170,11 +173,11 @@ public class CameraActivity extends AppCompatActivity {
                         // Пружинка появи кнопки
                         captureButton.animate()
                                 .scaleX(1f).scaleY(1f).alpha(1f)
-                                .setDuration(com.linkup.linkupmobile.utils.Motion.SLOW)
-                                .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP)
+                                .setDuration(Motion.SLOW)
+                                .setInterpolator(Motion.POP)
                                 .start();
 
-                        btnClose.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+                        btnClose.animate().alpha(1f).setDuration(Motion.SLOW).start();
 
                     }, 150);
                 });
@@ -206,7 +209,11 @@ public class CameraActivity extends AppCompatActivity {
                 innerBtn.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
         ).start();
 
-        File photoFile = new File(getExternalFilesDir(null),
+        // тимчасовий знімок — у внутрішньому кеші: на Android 10 і старших спільну папку читають інші застосунки
+        File camDir = new File(getCacheDir(), "camera");
+        //noinspection ResultOfMethodCallIgnored
+        camDir.mkdirs();
+        File photoFile = new File(camDir,
                 new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss-SSS", Locale.US).format(System.currentTimeMillis()) + ".jpg");
 
         ImageCapture.OutputFileOptions outputOptions = new ImageCapture.OutputFileOptions.Builder(photoFile).build();

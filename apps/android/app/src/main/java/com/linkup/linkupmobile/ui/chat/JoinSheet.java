@@ -1,6 +1,7 @@
 package com.linkup.linkupmobile.ui.chat;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -15,7 +16,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.ViewCompat;
@@ -25,11 +25,14 @@ import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
 import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 /**
  * Запрошення за посиланням: шторка «аватар · назва · N учасників · опис · [Приєднатися]».
@@ -89,7 +92,7 @@ public final class JoinSheet {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.45f);
+        Glass.backdrop(dim, 0.45f);
 
         sheet = new LinearLayout(a);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -97,7 +100,7 @@ public final class JoinSheet {
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(a.getColor(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         sheet.setPadding(dp(20), 0, dp(20), dp(16));
@@ -116,7 +119,7 @@ public final class JoinSheet {
         body.setMinimumHeight(dp(150));
         sheet.addView(body, new LinearLayout.LayoutParams(-1, -2));
         ProgressBar pb = new ProgressBar(a);
-        pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
+        pb.setIndeterminateTintList(ColorStateList.valueOf(accent));
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(36), dp(36));
         pl.topMargin = dp(56);
         body.addView(pb, pl);
@@ -136,7 +139,7 @@ public final class JoinSheet {
         sheet.addView(cta, cl);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
-            int nav = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+            int nav = SafeArea.of(wi).bottom;
             sheet.setPadding(dp(20), 0, dp(20), dp(16) + nav);
             return wi;
         });
@@ -189,7 +192,7 @@ public final class JoinSheet {
             ImageView iv = new ImageView(a);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             ava.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            Glide.with(a).load(avatar).circleCrop().into(iv);
+            Glide.with(a).load(avatar).transform(AvatarCrop.get()).into(iv);
         }
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(80), dp(80));
         al.topMargin = dp(22);

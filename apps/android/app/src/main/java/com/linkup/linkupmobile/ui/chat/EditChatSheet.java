@@ -1,17 +1,21 @@
 package com.linkup.linkupmobile.ui.chat;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -20,7 +24,6 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -34,16 +37,21 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.R;
-import com.linkup.linkupmobile.data.api.CloudinaryUploader;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.api.MediaUploader;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
 import com.linkup.linkupmobile.ui.custom.LuSwitch;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LocalCache;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
 
 import java.io.ByteArrayOutputStream;
+import java.util.function.Consumer;
 
 /**
  * Редагування групи / каналу: фото, назва, опис (власник і адміни). Власник ще й керує адмінами —
@@ -53,7 +61,7 @@ public final class EditChatSheet {
 
     public interface Host {
         /** Обрати фото з галереї; cb отримає Uri або null. */
-        void pickImage(@NonNull java.util.function.Consumer<Uri> cb);
+        void pickImage(@NonNull Consumer<Uri> cb);
         void saved(String name, String description, String avatarUrl);
     }
 
@@ -110,7 +118,7 @@ public final class EditChatSheet {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        if (bold) t.setTypeface(LuFont.bold());
         return t;
     }
 
@@ -156,7 +164,7 @@ public final class EditChatSheet {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
 
         sheet = new LinearLayout(a);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -164,7 +172,7 @@ public final class EditChatSheet {
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(a.getColor(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         root.addView(sheet, new FrameLayout.LayoutParams(-1, Math.round(H * 0.88f), Gravity.BOTTOM));
@@ -204,7 +212,7 @@ public final class EditChatSheet {
         save.setOnClickListener(v -> submit());
         sb.addView(save, new FrameLayout.LayoutParams(-2, dp(40)));
         progress = new ProgressBar(a);
-        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        progress.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
         progress.setVisibility(View.GONE);
         sb.addView(progress, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         head.addView(sb);
@@ -226,7 +234,7 @@ public final class EditChatSheet {
         avatar.setBackground(round(ColorUtils.setAlphaComponent(accent, 0x26), dp(52)));
         avatar.setClipToOutline(true);
         String url = EdgeClient.str(chat, "avatar_url");
-        if (url != null && !url.isEmpty()) Glide.with(avatar).load(url).circleCrop().into(avatar);
+        if (url != null && !url.isEmpty()) Glide.with(avatar).load(url).transform(AvatarCrop.get()).into(avatar);
         else { avatar.setImageResource(R.drawable.lu_ic_group); avatar.setColorFilter(accent); avatar.setPadding(dp(30), dp(30), dp(30), dp(30)); }
         av.addView(avatar, new FrameLayout.LayoutParams(dp(104), dp(104), Gravity.CENTER));
         ImageView cam = new ImageView(a);
@@ -247,7 +255,7 @@ public final class EditChatSheet {
             newAvatar = uri;
             avatar.clearColorFilter();
             avatar.setPadding(0, 0, 0, 0);
-            Glide.with(avatar).load(uri).circleCrop().into(avatar);
+            Glide.with(avatar).load(uri).transform(AvatarCrop.get()).into(avatar);
         }));
         LinearLayout.LayoutParams avl = new LinearLayout.LayoutParams(-1, dp(118));
         avl.topMargin = dp(8);
@@ -292,8 +300,8 @@ public final class EditChatSheet {
 
         decor.addView(root, new FrameLayout.LayoutParams(-1, -1));
         sheet.setTranslationY(H);
-        sheet.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
-        dim.animate().alpha(0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        sheet.animate().translationY(0f).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
+        dim.animate().alpha(0.45f).setDuration(Motion.SLOW).start();
         if (a instanceof ComponentActivity) {
             back = new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { close(); } };
             ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback(back);
@@ -307,14 +315,14 @@ public final class EditChatSheet {
         ImageView av = new ImageView(a);
         av.setScaleType(ImageView.ScaleType.CENTER_CROP);
         String url = EdgeClient.str(u, "avatar_url");
-        if (url != null && !url.isEmpty()) Glide.with(av).load(url).circleCrop().into(av);
+        if (url != null && !url.isEmpty()) Glide.with(av).load(url).transform(AvatarCrop.get()).into(av);
         else av.setImageResource(R.drawable.lu_avatar_placeholder);
         r.addView(av, new LinearLayout.LayoutParams(dp(38), dp(38)));
         String f = EdgeClient.str(u, "first_name"), l = EdgeClient.str(u, "last_name");
         String name = ((f != null ? f : "") + " " + (l != null ? l : "")).trim();
         TextView nv = text(name.isEmpty() ? L.t("Користувач") : name, 15, a.getColor(R.color.lu_text_primary), false);
         nv.setSingleLine(true);
-        nv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nv.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, -2, 1f);
         nl.setMarginStart(dp(12));
         nl.setMarginEnd(dp(10));
@@ -365,8 +373,8 @@ public final class EditChatSheet {
             final byte[] data = bytes;
             a.runOnUiThread(() -> {
                 if (data == null) { setBusy(false); Toast.makeText(a, L.t("Не вдалося відкрити фото"), Toast.LENGTH_SHORT).show(); return; }
-                CloudinaryUploader.upload(data, "chat_" + System.currentTimeMillis() + ".jpg", "image/jpeg",
-                        CloudinaryUploader.FOLDER_AVATARS, new CloudinaryUploader.UploadCallback() {
+                MediaUploader.upload(data, "chat_" + System.currentTimeMillis() + ".jpg", "image/jpeg",
+                        MediaUploader.FOLDER_AVATARS, new MediaUploader.UploadCallback() {
                             @Override public void onSuccess(@NonNull String url) { send(name, url); }
                             @Override public void onError(@NonNull String message) {
                                 setBusy(false);
@@ -400,14 +408,14 @@ public final class EditChatSheet {
         if (closing) return;
         closing = true;
         if (back != null) back.remove();
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+        InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(root.getWindowToken(), 0);
-        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(Motion.NORMAL).setInterpolator(EASE)
                 .withEndAction(() -> {
                     ViewGroup p = (ViewGroup) root.getParent();
                     if (p != null) p.removeView(root);
                     root = null;
                 }).start();
-        dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
     }
 }

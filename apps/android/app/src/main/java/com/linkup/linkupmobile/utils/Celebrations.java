@@ -1,18 +1,21 @@
 package com.linkup.linkupmobile.utils;
 
+import android.R;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.text.Layout;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
+import androidx.core.graphics.ColorUtils;
 
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.data.api.EdgeClient;
@@ -20,6 +23,7 @@ import com.linkup.linkupmobile.ui.custom.CelebrationView;
 
 import java.time.LocalDate;
 import java.time.MonthDay;
+import java.util.Locale;
 
 /**
  * Святкові ефекти: на свято (див. {@link Holidays}) — сніг або конфеті на кілька секунд і коротке
@@ -71,7 +75,7 @@ public final class Celebrations {
     public static void setMyBirthday(Context c, String raw) {
         MonthDay md = Holidays.parseBirthday(raw);
         state(c).edit()
-                .putString(MY_BIRTHDAY, md != null ? String.format(java.util.Locale.US, "%02d-%02d", md.getMonthValue(), md.getDayOfMonth()) : "")
+                .putString(MY_BIRTHDAY, md != null ? String.format(Locale.US, "%02d-%02d", md.getMonthValue(), md.getDayOfMonth()) : "")
                 .putString(MY_BIRTHDAY_CHECKED, LocalDate.now().toString())
                 .apply();
     }
@@ -93,12 +97,13 @@ public final class Celebrations {
         if (!enabled(a) || a.isFinishing() || a.isDestroyed()) return;
         SharedPreferences s = state(a);
         if (s.getBoolean(key, false)) return;
-        View content = a.findViewById(android.R.id.content);
+        View content = a.findViewById(R.id.content);
         if (!(content instanceof ViewGroup root)) return;
-        s.edit().putBoolean(key, true).apply();
         // Після першого кадру: розміри відомі, анімація входу екрана вже не конкурує
         root.post(() -> {
-            if (a.isFinishing() || a.isDestroyed()) return;
+            if (a.isFinishing() || a.isDestroyed() || !root.isAttachedToWindow() || s.getBoolean(key, false)) return;
+            // «показано» — лише коли справді показали (екран могли закрити чи перебудувати до першого кадру)
+            s.edit().putBoolean(key, true).apply();
             if (CelebrationView.motionAllowed()) CelebrationView.attach(root, e);
             showGreeting(root, greeting);
         });
@@ -109,16 +114,24 @@ public final class Celebrations {
         Context c = root.getContext();
         float dp = c.getResources().getDisplayMetrics().density;
         TextView pill = new TextView(c);
-        pill.setText(text);
+        // емодзі в кінці не переносимо самотньо на другий рядок: останній пробіл — нерозривний
+        int sp = text.lastIndexOf(' ');
+        String tail = sp > 0 ? text.substring(sp + 1) : "";
+        // кілька емодзі поспіль (💙💛) теж не розриваємо: між ними «з'єднувач слів» U+2060
+        tail = tail.replaceAll("(?<=[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}])(?=[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}])", "\u2060");
+        pill.setText(sp > 0 ? text.substring(0, sp) + '\u00A0' + tail : text);
         pill.setTextColor(Color.WHITE);
         pill.setTextSize(15);
         pill.setTypeface(LuFont.bold());
         pill.setGravity(Gravity.CENTER);
+        pill.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED); // довге — двома рівними рядками
         pill.setMaxWidth((int) (340 * dp));
         pill.setPadding((int) (18 * dp), (int) (11 * dp), (int) (18 * dp), (int) (11 * dp));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(22 * dp);
-        bg.setColor(0xE6202124);
+        boolean darkBg = ColorUtils.calculateLuminance(c.getColor(com.linkup.linkupmobile.R.color.lu_bg_solid)) < 0.25;
+        bg.setColor(darkBg ? 0xF23A3B40 : 0xE6202124); // на темному тлі — світліша, інакше пігулка зливається з фоном
+        if (darkBg) bg.setStroke(Math.max(1, Math.round(dp)), 0x33FFFFFF);
         pill.setBackground(bg);
         pill.setElevation(8 * dp);
         pill.setClickable(true);
@@ -136,7 +149,7 @@ public final class Celebrations {
         pill.setAlpha(0f);
         pill.setTranslationY(motion ? -24 * dp : 0);
         pill.animate().alpha(1f).translationY(0).setDuration(motion ? 360 : 0)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
+                .setInterpolator(new OvershootInterpolator(1.4f)).start();
         pill.postDelayed(() -> hide(pill), 3800);
     }
 

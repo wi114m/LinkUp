@@ -1,79 +1,178 @@
 package com.linkup.linkupmobile.ui.settings;
 
-import com.linkup.linkupmobile.utils.L;
-
+import android.Manifest;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.DatePickerDialog;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
+import android.text.Layout;
+import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewAnimationUtils;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.WindowManager;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.NestedScrollView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 import com.canhub.cropper.CropImageContract;
 import com.canhub.cropper.CropImageContractOptions;
 import com.canhub.cropper.CropImageOptions;
+import com.canhub.cropper.CropImageView;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.shape.RelativeCornerSize;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
-import com.linkup.linkupmobile.data.repository.AuthRepository;
-import com.linkup.linkupmobile.data.repository.SettingsRepository;
-import com.linkup.linkupmobile.ui.auth.LoginActivity;
-import com.linkup.linkupmobile.ui.custom.LuSwitch;
-import com.linkup.linkupmobile.utils.AppPrefs;
-import com.linkup.linkupmobile.utils.AppLock;
+import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.model.ProfileStyle;
+import com.linkup.linkupmobile.data.model.Streak;
+import com.linkup.linkupmobile.data.repository.AuthRepository;
+import com.linkup.linkupmobile.data.repository.ChatRepository;
+import com.linkup.linkupmobile.data.repository.SettingsRepository;
+import com.linkup.linkupmobile.service.ChatsWidget;
+import com.linkup.linkupmobile.ui.ConceptTabBar;
+import com.linkup.linkupmobile.ui.LuActivity;
+import com.linkup.linkupmobile.ui.auth.LoginActivity;
+import com.linkup.linkupmobile.ui.auth.PinLockActivity;
+import com.linkup.linkupmobile.ui.chat.ChatActivity;
+import com.linkup.linkupmobile.ui.chat.ChatLookPicker;
+import com.linkup.linkupmobile.ui.chat.EarMode;
+import com.linkup.linkupmobile.ui.chat.FloatingPlayer;
+import com.linkup.linkupmobile.ui.chat.LinkPreview;
+import com.linkup.linkupmobile.ui.chat.TotemSheet;
+import com.linkup.linkupmobile.ui.custom.BannerEffectView;
+import com.linkup.linkupmobile.ui.custom.LuSwitch;
+import com.linkup.linkupmobile.ui.custom.LuVector;
 import com.linkup.linkupmobile.ui.custom.ProfileDecor;
 import com.linkup.linkupmobile.ui.custom.ProfileFrameView;
-import com.linkup.linkupmobile.ui.custom.BannerEffectView;
+import com.linkup.linkupmobile.ui.custom.ReportSheet;
+import com.linkup.linkupmobile.ui.custom.Skeleton;
+import com.linkup.linkupmobile.ui.custom.TotemView;
+import com.linkup.linkupmobile.ui.main.AccountsSheet;
+import com.linkup.linkupmobile.ui.main.MainActivity;
+import com.linkup.linkupmobile.ui.main.ProfileActivity;
+import com.linkup.linkupmobile.ui.nearby.NearbyActivity;
+import com.linkup.linkupmobile.utils.Accounts;
+import com.linkup.linkupmobile.utils.AppLock;
+import com.linkup.linkupmobile.utils.AppPrefs;
+import com.linkup.linkupmobile.utils.AutoDownload;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Celebrations;
+import com.linkup.linkupmobile.utils.CropStyle;
+import com.linkup.linkupmobile.utils.DesignConcept;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LocalCache;
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.NameRules;
+import com.linkup.linkupmobile.utils.NextUnread;
+import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.PushHealth;
+import com.linkup.linkupmobile.utils.RemoteConfig;
+import com.linkup.linkupmobile.utils.SafeArea;
+import com.linkup.linkupmobile.utils.ScreenGuard;
 import com.linkup.linkupmobile.utils.SessionManager;
+import com.linkup.linkupmobile.utils.SoftEdges;
+import com.linkup.linkupmobile.utils.ThemeSwitch;
+import com.linkup.linkupmobile.utils.UiSounds;
+import com.linkup.linkupmobile.utils.theme.ThemePack;
+import com.linkup.linkupmobile.utils.theme.ThemeRuntime;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Налаштування — як на десктопі: Акаунт (профіль, сповіщення, Premium) і Застосунок
  * (оформлення, мова, конфіденційність і безпека) + вихід. Одне вікно: вкладені сторінки
  * "заїжджають" справа і повертаються жестом/кнопкою "назад".
  */
-public class SettingsActivity extends AppCompatActivity {
+public class SettingsActivity extends LuActivity implements FloatingPlayer.Host {
 
     private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private static final String[] AURA_COLORS = {
@@ -83,15 +182,24 @@ public class SettingsActivity extends AppCompatActivity {
     private static final DateTimeFormatter SESSION_UI = DateTimeFormatter.ofPattern("d MMM, HH:mm", L.locale());
 
     // Кольори значків (як кольорові іконки в меню десктопа)
-    private int C_ACCENT = 0xFF5966F2; // акцент теми — з LuTheme в onCreate
-    private static final int C_ORANGE = 0xFFF0932B, C_GOLD = 0xFFE58E26, C_PINK = 0xFFE84393,
+    int C_ACCENT = 0xFF5966F2; // акцент теми — з LuTheme в onCreate
+    static final int C_ORANGE = 0xFFF0932B, C_GOLD = 0xFFE58E26, C_PINK = 0xFFE84393,
             C_TEAL = 0xFF00B894, C_GREEN = 0xFF20BF6B, C_PURPLE = 0xFF8E44AD, C_BLUE = 0xFF0984E3, C_RED = 0xFFFF5F57,
             C_GRAY = 0xFF636E72;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    final Handler handler = new Handler(Looper.getMainLooper());
     private FrameLayout host;
-    private final ArrayDeque<Page> stack = new ArrayDeque<>();
+    final ArrayDeque<Page> stack = new ArrayDeque<>();
     private Insets bars = Insets.NONE;
+    /** Висота плаваючого плеєра внизу: щоб він не закривав останні рядки. */
+    private int playerSpace;
+
+    @Override
+    public void onPlayerSpace(int px) {
+        if (px == playerSpace) return;
+        playerSpace = px;
+        for (Page p : stack) applyInsets(p, bars.bottom);
+    }
 
     private JsonObject me = new JsonObject();
     private JsonObject security;
@@ -99,7 +207,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     // Посилання на рядки, що оновлюються після завантаження
     private Row rowPremium, rowTwoFactor, rowAppLock, rowBio, rowLastSeen, rowSessions, rowBlocked;
-    private Row rowPrivCalls, rowPrivEmail, rowPrivInvites, rowPrivMessages;
+    private Row rowPrivCalls, rowPrivEmail, rowPrivInvites, rowPrivMessages, rowPrivReads;
     private View heroView;
 
     // Редагування профілю
@@ -115,63 +223,80 @@ public class SettingsActivity extends AppCompatActivity {
             });
 
     /** Фото для аватара/банера: системний вибір фото → обрізка (без вікна «Камера / Галерея» бібліотеки). */
-    private final ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest> photoPick =
-            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(), uri -> {
+    private final ActivityResultLauncher<PickVisualMediaRequest> photoPick =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri != null && editForm != null) editForm.crop(uri);
             });
 
     private Uri camUri;
     private final ActivityResultLauncher<Uri> takePhoto =
-            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.TakePicture(), ok -> {
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), ok -> {
                 if (Boolean.TRUE.equals(ok) && camUri != null && editForm != null) editForm.crop(camUri);
             });
 
     private final ActivityResultLauncher<String> camPermission =
-            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), ok -> {
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), ok -> {
                 if (Boolean.TRUE.equals(ok)) launchCamera();
                 else toast(L.t("Без доступу до камери фото не зробити"));
             });
 
     private void openCamera() {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA)
-                == android.content.pm.PackageManager.PERMISSION_GRANTED) launchCamera();
-        else camPermission.launch(android.Manifest.permission.CAMERA);
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) launchCamera();
+        else camPermission.launch(Manifest.permission.CAMERA);
     }
 
     private void launchCamera() {
         try {
-            java.io.File dir = new java.io.File(getCacheDir(), "camera");
+            File dir = new File(getCacheDir(), "camera");
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
-            camUri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider",
-                    new java.io.File(dir, "profile_" + System.currentTimeMillis() + ".jpg"));
+            camUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider",
+                    new File(dir, "profile_" + System.currentTimeMillis() + ".jpg"));
             takePhoto.launch(camUri);
         } catch (Exception e) {
             toast(L.t("Помилка відкриття камери"));
         }
     }
 
+    /** Імпорт теми з файлу (.lutheme). */
+    private final ActivityResultLauncher<String> themeFileLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) importTheme(uri);
+            });
+
     private final ActivityResultLauncher<String> gifLauncher =
-            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null && editForm != null) editForm.onGifPicked(uri);
             });
 
-    // ═════════════ Життєвий цикл ═════════════
+    // Життєвий цикл
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this); // справжні відступи системних панелей
+        EdgeToEdge.apply(this); // справжні відступи системних панелей
         super.onCreate(savedInstanceState);
-        C_ACCENT = com.linkup.linkupmobile.utils.LuTheme.accent(this);
+        C_ACCENT = LuTheme.accent(this);
         setContentView(R.layout.activity_settings);
         // Відкриття/закриття — "виїзд справа" без очікувань (раніше чекали до 450 мс на спільну аватарку
         // і по черзі гасили екрани — звідси затримка й "мильний" перехід)
-        if (android.os.Build.VERSION.SDK_INT >= 34) {
+        if (Build.VERSION.SDK_INT >= 34) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
         }
         reveal = getIntent().getIntArrayExtra(EXTRA_REVEAL);
         morph = getIntent().getIntArrayExtra(EXTRA_MORPH);
+        concept = DesignConcept.enabled(this);
+        if (concept) { // редизайн: вкладка, а не розкриття з шестерні — без кругового «вибуху» й перетворення
+            reveal = null;
+            morph = null;
+            if (Build.VERSION.SDK_INT >= 34) {
+                boolean m = DesignConcept.motion();
+                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, m ? R.anim.lu_v2_fade_in : 0, m ? R.anim.lu_v2_hold : 0);
+                overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, m ? R.anim.lu_v2_hold : 0, m ? R.anim.lu_v2_fade_out : 0);
+            }
+            findViewById(R.id.settingsRoot).setBackgroundColor(DesignConcept.groupedBg(this));
+        }
         if (savedInstanceState != null) {
             // вікно перестворене (тема, мова): без повторного розкриття; меню під нами вже немає — закриття плавним згасанням
             restored = true;
@@ -180,11 +305,35 @@ public class SettingsActivity extends AppCompatActivity {
         } else if (morph != null && morph.length >= 5) { reveal = null; morphIn(); }
         else { morph = null; revealIn(); }
         host = findViewById(R.id.pageHost);
-        com.linkup.linkupmobile.utils.ThemeSwitch.play(this);
+        ThemeSwitch.play(this);
         AppPrefs.applyDoodles(findViewById(R.id.settingsRoot));
 
+        // відкрили вкладкою (а не сторінкою з картки профілю) — вміст заїжджає справа, пігулка їде до «Налаштувань»
+        boolean viaTab = concept && getIntent().getStringExtra("lu_open_page") == null
+                && ConceptTabBar.lastTab >= 0
+                && ConceptTabBar.lastTab != ConceptTabBar.SETTINGS;
+        if (viaTab) findViewById(R.id.settingsRoot).post(() -> ConceptTabBar.slideIn(this, 1));
+        if (concept) tabs = ConceptTabBar.attach(this, ConceptTabBar.SETTINGS,
+                new ConceptTabBar.Host() {
+                    @Override public void onTab(int tab) { // інша вкладка — на головному; тут лише закриваємось
+                        if (tab == ConceptTabBar.PROFILE) { // «Профіль» — своє вікно
+                            startActivity(new Intent(SettingsActivity.this, ProfileActivity.class));
+                            toProfile = true;
+                            finish();
+                            return;
+                        }
+                        ConceptTabBar.pendingTab = tab;
+                        finish();
+                    }
+                    @Override public void onReselect(int tab) { while (stack.size() > 1) pop(); }
+                    @Override public void onCompose() {
+                        ConceptTabBar.pendingCompose = true;
+                        finish();
+                    }
+                });
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settingsRoot), (v, insets) -> {
-            bars = com.linkup.linkupmobile.utils.SafeArea.of(insets);
+            bars = SafeArea.of(insets);
+            if (tabs != null) tabs.setBottomInset(bars.bottom);
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             for (Page p : stack) applyInsets(p, Math.max(bars.bottom, ime.bottom));
             return insets;
@@ -203,8 +352,12 @@ public class SettingsActivity extends AppCompatActivity {
         onlyPage = savedInstanceState != null ? savedInstanceState.getBoolean(STATE_ONLY)
                 : startPage != null && getIntent().getBooleanExtra("lu_only_page", false);
         if (!onlyPage) pushRoot();
-        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_PAGE)) openAppearance(false);
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_PAGE)) {
+            openAppearance(false);
+            if (savedInstanceState.getBoolean(STATE_THEMES)) openThemes(false);
+        }
         else if (startPage != null) openStart(startPage);
+        if (savedInstanceState != null) syncTabBar(false); // вікно перебудувала нова тема — лишаємось на вкладеній сторінці без панелі
         loadMe();
         loadSecurity();
     }
@@ -218,6 +371,7 @@ public class SettingsActivity extends AppCompatActivity {
         switch (page) {
             case "language": openLanguage(false); break;
             case "appearance": openAppearance(false); break;
+            case "themes": openAppearance(false); openThemes(false); break;
             case "notifications": openNotifications(); break;
             case "security": openSecurity(); break;
             case "devices": openSessions(); break;
@@ -244,15 +398,15 @@ public class SettingsActivity extends AppCompatActivity {
         if (restored) {
             View root = findViewById(R.id.settingsRoot);
             if (root != null) {
-                root.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                        .setInterpolator(com.linkup.linkupmobile.utils.Motion.ACCEL).withEndAction(this::finish).start();
+                root.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).setDuration(Motion.NORMAL)
+                        .setInterpolator(Motion.ACCEL).withEndAction(this::finish).start();
                 return;
             }
         }
         finish();
     }
 
-    // ═════════════ Перетворення з картки меню ═════════════
+    // Перетворення з картки меню
     // Вікно спершу має форму й колір картки меню (там, де вона стоїть), потім розростається на весь екран,
     // а вміст сторінки проступає крізь колір картки. Назад — те саме у зворотний бік, і під ним знову меню.
 
@@ -279,8 +433,8 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void morphPrepare(View root) {
-        root.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View v, android.graphics.Outline o) {
+        root.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) {
                 o.setRoundRect(Math.round(morphRect[0]), Math.round(morphRect[1]), Math.round(morphRect[2]), Math.round(morphRect[3]), morphRect[4]);
             }
         });
@@ -297,16 +451,16 @@ public class SettingsActivity extends AppCompatActivity {
         View root = findViewById(R.id.settingsRoot);
         if (root == null) { morph = null; return; }
         root.setVisibility(View.INVISIBLE);
-        androidx.core.view.OneShotPreDrawListener.add(root, () -> {
+        OneShotPreDrawListener.add(root, () -> {
             morphPrepare(root);
             applyMorph(root, 0f);
             root.setVisibility(View.VISIBLE);
-            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            va.setDuration(com.linkup.linkupmobile.utils.Perf.isLowEnd(this) ? 300 : 360);
-            va.setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL);
+            ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+            va.setDuration(Perf.isLowEnd(this) ? 300 : 360);
+            va.setInterpolator(Motion.DECEL);
             va.addUpdateListener(an -> applyMorph(root, (float) an.getAnimatedValue()));
-            va.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override public void onAnimationEnd(android.animation.Animator a) {
+            va.addListener(new AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(Animator a) {
                     root.setClipToOutline(false); // далі — звичайний повний екран без обрізання
                     if (morphVeil != null) morphVeil.setVisibility(View.GONE);
                 }
@@ -323,12 +477,12 @@ public class SettingsActivity extends AppCompatActivity {
         hideKeyboard();
         if (morphVeil != null) morphVeil.setVisibility(View.VISIBLE);
         morphPrepare(root);
-        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 0f);
-        va.setDuration(com.linkup.linkupmobile.utils.Perf.isLowEnd(this) ? 260 : 300);
-        va.setInterpolator(new android.view.animation.PathInterpolator(0.3f, 0f, 0.1f, 1f));
+        ValueAnimator va = ValueAnimator.ofFloat(1f, 0f);
+        va.setDuration(Perf.isLowEnd(this) ? 260 : 300);
+        va.setInterpolator(new PathInterpolator(0.3f, 0f, 0.1f, 1f));
         va.addUpdateListener(an -> applyMorph(root, (float) an.getAnimatedValue()));
-        va.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
+        va.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator a) {
                 root.setVisibility(View.INVISIBLE);
                 finish();
             }
@@ -336,19 +490,34 @@ public class SettingsActivity extends AppCompatActivity {
         va.start();
     }
 
+    /** Тестовий редизайн (лише debug): вкладка з панеллю, сгрупований список. */
+    private boolean concept;
+    /** Закриваємось не «назад», а у вкладку «Профіль»: її вікно вже відкривається поверх. */
+    private boolean toProfile;
+    private ConceptTabBar tabs;
+
+    @Override
+    public void onEnterAnimationComplete() {
+        super.onEnterAnimationComplete();
+        Runnable r = ConceptTabBar.afterEnter;
+        if (r != null) r.run();
+    }
+
     @Override
     public void finish() {
+        if (concept) ConceptTabBar.slideOut(this, 1); // «Налаштування» — крайні праворуч
         super.finish();
+        if (concept) { ConceptTabBar.crossfade(this, toProfile); return; }
         //noinspection deprecation
         overridePendingTransition(0, 0);
     }
 
-    // ═════════════ Розкриття з шестерні ═════════════
+    // Розкриття з шестерні
 
     public static final String EXTRA_REVEAL = "lu_reveal"; // {x, y, радіус кнопки} у вікні
     private int[] reveal;
     private boolean revealClosing;
-    private android.widget.ImageView revealGear;
+    private ImageView revealGear;
 
     private float revealMax(View root) {
         float w = root.getWidth(), h = root.getHeight();
@@ -361,11 +530,11 @@ public class SettingsActivity extends AppCompatActivity {
         ViewGroup content = findViewById(android.R.id.content);
         if (content == null || reveal == null || reveal.length < 4 || reveal[3] != 1) return;
         if (revealGear == null) {
-            revealGear = new android.widget.ImageView(this);
+            revealGear = new ImageView(this);
             revealGear.setImageResource(R.drawable.lu_ic_gear);
             revealGear.setPadding(dp(11), dp(11), dp(11), dp(11));
             int s = reveal[2] * 2;
-            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(s, s);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(s, s);
             lp.leftMargin = reveal[0] - reveal[2];
             lp.topMargin = reveal[1] - reveal[2];
             content.addView(revealGear, lp);
@@ -374,19 +543,19 @@ public class SettingsActivity extends AppCompatActivity {
         revealGear.setRotation(fromRot);
         revealGear.setAlpha(fromA);
         revealGear.animate().rotation(toRot).alpha(toA).setDuration(dur)
-                .setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+                .setInterpolator(Motion.DECEL).start();
     }
 
     private void revealIn() {
         View root = findViewById(R.id.settingsRoot);
         if (reveal == null || root == null) return;
         root.setVisibility(View.INVISIBLE);
-        androidx.core.view.OneShotPreDrawListener.add(root, () -> {
+        OneShotPreDrawListener.add(root, () -> {
             try {
-                android.animation.Animator an = android.view.ViewAnimationUtils.createCircularReveal(
+                Animator an = ViewAnimationUtils.createCircularReveal(
                         root, reveal[0], reveal[1], reveal[2], revealMax(root));
-                an.setDuration(com.linkup.linkupmobile.utils.Perf.isLowEnd(this) ? 340 : 420);
-                an.setInterpolator(new android.view.animation.PathInterpolator(0.25f, 0.6f, 0.1f, 1f));
+                an.setDuration(Perf.isLowEnd(this) ? 340 : 420);
+                an.setInterpolator(new PathInterpolator(0.25f, 0.6f, 0.1f, 1f));
                 root.setVisibility(View.VISIBLE);
                 an.start();
                 showRevealGear(0f, 120f, 1f, 0f, 320);
@@ -403,12 +572,12 @@ public class SettingsActivity extends AppCompatActivity {
         if (revealClosing) return true;
         revealClosing = true;
         try {
-            android.animation.Animator an = android.view.ViewAnimationUtils.createCircularReveal(
+            Animator an = ViewAnimationUtils.createCircularReveal(
                     root, reveal[0], reveal[1], revealMax(root), reveal[2]);
-            an.setDuration(com.linkup.linkupmobile.utils.Perf.isLowEnd(this) ? 280 : 320);
-            an.setInterpolator(new android.view.animation.PathInterpolator(0.4f, 0f, 0.6f, 1f));
-            an.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override public void onAnimationEnd(android.animation.Animator a) {
+            an.setDuration(Perf.isLowEnd(this) ? 280 : 320);
+            an.setInterpolator(new PathInterpolator(0.4f, 0f, 0.6f, 1f));
+            an.addListener(new AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(Animator a) {
                     root.setVisibility(View.INVISIBLE);
                     finish();
                 }
@@ -421,9 +590,9 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    // ═════════════ Сторінки ═════════════
+    // Сторінки
 
-    private static final class Page {
+    static final class Page {
         View root;
         LinearLayout content;
         TextView title;
@@ -433,7 +602,11 @@ public class SettingsActivity extends AppCompatActivity {
         Runnable onReturn;
     }
 
-    private Page newPage(String title) {
+    /** v3: будуємо корінь налаштувань — пункти в один рядок, без описів (як на макеті). */
+    private boolean rootRows;
+
+    Page newPage(String title) {
+        rootRows = false;
         Page p = new Page();
         p.root = LayoutInflater.from(this).inflate(R.layout.page_settings, host, false);
         p.content = p.root.findViewById(R.id.pageContent);
@@ -445,16 +618,22 @@ public class SettingsActivity extends AppCompatActivity {
             if (stack.size() > 1) pop();
             else close();
         });
+        if (concept) p.root.setBackgroundColor(DesignConcept.groupedBg(this));
         applyInsets(p, bars.bottom);
-        com.linkup.linkupmobile.utils.SoftEdges.apply(p.scroll);
+        SoftEdges.apply(p.scroll);
+        // вуаль під шапкою з'являється разом із прокруткою: без неї вона вибілювала верх першої картки й аватарки
+        View veil = p.root.findViewById(R.id.pageScrim);
+        veil.setAlpha(0f);
+        p.scroll.getViewTreeObserver().addOnScrollChangedListener(() ->
+                veil.setAlpha(Math.min(1f, Math.max(0, p.scroll.getScrollY()) / (float) dp(28))));
         // шапка сторінки — матове скло, що проявляється, коли вміст поїхав під неї (лише вміст своєї сторінки)
         View header = p.root.findViewById(R.id.pageHeader);
         View scrim = p.root.findViewById(R.id.pageScrim);
-        com.linkup.linkupmobile.utils.Glass.attach(header, findViewById(R.id.settingsRoot),
-                new com.linkup.linkupmobile.utils.Glass.Style(getColor(R.color.lu_glass_bar), getColor(R.color.lu_bg_solid))
+        Glass.attach(header, findViewById(R.id.settingsRoot),
+                new Glass.Style(getColor(R.color.lu_glass_bar), getColor(R.color.lu_bg_solid))
                         .blur(26).hairline(getColor(R.color.lu_card_edge)),
                 on -> {
-                    header.setBackground(on ? com.linkup.linkupmobile.utils.Glass.of(header).drawable() : null);
+                    header.setBackground(on ? Glass.of(header).drawable() : null);
                     scrim.setVisibility(on ? View.GONE : View.VISIBLE);
                 })
                 .solo(host)
@@ -463,14 +642,14 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     /** Скелет сторінки замість кружечка, поки дані йдуть із сервера. */
-    private void showPageSkeleton(Page p) {
+    void showPageSkeleton(Page p) {
         p.progress.setVisibility(View.GONE);
         if (p.skeleton != null) return;
-        p.skeleton = com.linkup.linkupmobile.ui.custom.Skeleton.settingsRows(this, 2, 3);
+        p.skeleton = Skeleton.settingsRows(this, 2, 3);
         p.content.addView(p.skeleton, 0);
     }
 
-    private void hidePageSkeleton(Page p) {
+    void hidePageSkeleton(Page p) {
         p.progress.setVisibility(View.GONE);
         if (p.skeleton != null) {
             if (p.skeleton.getParent() != null) ((ViewGroup) p.skeleton.getParent()).removeView(p.skeleton);
@@ -481,24 +660,26 @@ public class SettingsActivity extends AppCompatActivity {
     private void applyInsets(Page p, int bottom) {
         View header = p.root.findViewById(R.id.pageHeader);
         header.setPadding(header.getPaddingLeft(), bars.top + dp(8), header.getPaddingRight(), header.getPaddingBottom());
-        p.content.setPadding(p.content.getPaddingLeft(), p.content.getPaddingTop(), p.content.getPaddingRight(), dp(32) + bottom);
+        p.content.setPadding(p.content.getPaddingLeft(), p.content.getPaddingTop(), p.content.getPaddingRight(),
+                dp(32) + bottom + playerSpace + (concept && !onlyPage && (stack.isEmpty() || stack.peekLast() == p) ? dp(ConceptTabBar.HEIGHT_DP + 12) : 0));
         // вміст починається під шапкою, але при прокрутці підʼїжджає під неї й тане під вуаллю
         View scrim = p.root.findViewById(R.id.pageScrim);
-        if (scrim.getBackground() == null) scrim.setBackground(com.linkup.linkupmobile.utils.SoftEdges.scrim(getColor(R.color.lu_bg_solid)));
+        if (scrim.getBackground() == null) scrim.setBackground(SoftEdges.scrim(
+                concept ? DesignConcept.groupedBg(this) : getColor(R.color.lu_bg_solid)));
         header.post(() -> {
             int h = header.getHeight();
             if (h <= 0) return;
             p.scroll.setPadding(0, h, 0, 0);
-            android.view.ViewGroup.LayoutParams sl = scrim.getLayoutParams();
+            ViewGroup.LayoutParams sl = scrim.getLayoutParams();
             sl.height = h + dp(28);
             scrim.setLayoutParams(sl);
             // розмітка з остаточними відступами готова — тепер можна запускати перехід
-            androidx.core.view.OneShotPreDrawListener.add(p.scroll, this::startEnterOnce);
+            OneShotPreDrawListener.add(p.scroll, this::startEnterOnce);
         });
     }
 
     /** Нова сторінка "заїжджає" справа, попередня трохи відступає й гасне. */
-    private void push(Page p) {
+    void push(Page p) {
         Page prev = stack.peek();
         host.addView(p.root);
         stack.push(p);
@@ -510,16 +691,17 @@ public class SettingsActivity extends AppCompatActivity {
         } else {
             p.root.setTranslationX(w * 0.35f);
             p.root.setAlpha(0f);
-            p.root.animate().translationX(0f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+            p.root.animate().translationX(0f).alpha(1f).setDuration(Motion.SLOW).setInterpolator(EASE).start();
             cascade(p.content, 60);
         }
+        syncTabBar(true);
         if (prev != null) {
-            prev.root.animate().translationX(-w * 0.1f).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE)
+            prev.root.animate().translationX(-w * 0.1f).alpha(0f).setDuration(Motion.SLOW).setInterpolator(EASE)
                     .withEndAction(() -> { if (stack.peek() != prev) prev.root.setVisibility(View.INVISIBLE); }).start();
         }
     }
 
-    private void pop() {
+    void pop() {
         if (stack.size() <= 1) return;
         hideKeyboard();
         Page top = stack.pop();
@@ -527,29 +709,36 @@ public class SettingsActivity extends AppCompatActivity {
         Page prev = stack.peek();
         float w = host.getWidth();
         prev.root.setVisibility(View.VISIBLE);
-        prev.root.animate().translationX(0f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
-        top.root.animate().translationX(w * 0.35f).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE)
+        prev.root.animate().translationX(0f).alpha(1f).setDuration(Motion.SLOW).setInterpolator(EASE).start();
+        top.root.animate().translationX(w * 0.35f).alpha(0f).setDuration(Motion.SLOW).setInterpolator(EASE)
                 .withEndAction(() -> host.removeView(top.root)).start();
         if (top == editPageRef) editForm = null;
         if (prev.onReturn != null) prev.onReturn.run();
+        syncTabBar(true);
+    }
+
+    /** Панель вкладок — лише на головній сторінці Налаштувань; на вкладених (Мова, Оформлення…) її немає. */
+    private void syncTabBar(boolean animate) {
+        if (tabs == null) return;
+        tabs.setShown(!onlyPage && stack.size() <= 1, animate);
     }
 
     /** Картки сторінки з'являються каскадом знизу. */
-    private void cascade(LinearLayout content, long baseDelay) {
+    void cascade(LinearLayout content, long baseDelay) {
         for (int i = 0; i < content.getChildCount(); i++) {
             View c = content.getChildAt(i);
             c.setAlpha(0f);
             c.setTranslationY(dp(18));
             c.animate().alpha(1f).translationY(0f).setStartDelay(baseDelay + Math.min(i, 8) * 40L)
-                    .setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+                    .setDuration(Motion.SLOW).setInterpolator(EASE).start();
         }
     }
 
-    // ═════════════ Плитка сторінки ═════════════
+    // Плитка сторінки
     // Кожна сторінка відкривається пастельною плиткою свого кольору: великим — поточний стан
     // ("Увімкнено", "2 пристрої", "Українська"), під ним — одне речення, за що відповідає сторінка.
 
-    private static final int H_LILAC = 0, H_MINT = 1, H_SKY = 2, H_PEACH = 3, H_ROSE = 4;
+    static final int H_LILAC = 0, H_MINT = 1, H_SKY = 2, H_PEACH = 3, H_ROSE = 4;
 
     private int[] heroTone(int t) {
         switch (t) {
@@ -557,8 +746,8 @@ public class SettingsActivity extends AppCompatActivity {
             case H_SKY: return new int[]{getColor(R.color.lu_tile_sky), getColor(R.color.lu_tile_sky_ink), getColor(R.color.lu_tile_sky_sub)};
             case H_PEACH: return new int[]{getColor(R.color.lu_tile_peach), getColor(R.color.lu_tile_peach_ink), getColor(R.color.lu_tile_peach_sub)};
             case H_ROSE: {
-                boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES;
                 return night ? new int[]{0xFF4A2530, 0xFFFFD6DE, 0xFFF2A9B8} : new int[]{0xFFFCE4E8, 0xFF7A1F35, 0xFFA3384F};
             }
             default: return new int[]{getColor(R.color.lu_tile_lilac), getColor(R.color.lu_tile_lilac_ink), getColor(R.color.lu_tile_lilac_sub)};
@@ -566,7 +755,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     /** Плитка на початку сторінки; повертає поле стану, щоб оновити його, коли прийдуть дані. */
-    private TextView pageHero(LinearLayout c, int icon, int tone, String state, String desc) {
+    TextView pageHero(LinearLayout c, int icon, int tone, String state, String desc) {
         int[] t = heroTone(tone);
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.VERTICAL);
@@ -588,7 +777,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView st = new TextView(this);
         st.setText(state);
         st.setTextSize(23f);
-        st.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        st.setTypeface(LuFont.extrabold());
         st.setTextColor(t[1]);
         st.setPadding(0, dp(14), 0, 0);
         h.addView(st);
@@ -605,7 +794,7 @@ public class SettingsActivity extends AppCompatActivity {
         return st;
     }
 
-    private static String plural(int n, String one, String few, String many) {
+    static String plural(int n, String one, String few, String many) {
         int m10 = n % 10, m100 = n % 100;
         String w = m10 == 1 && m100 != 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
         return n + " " + w;
@@ -613,9 +802,10 @@ public class SettingsActivity extends AppCompatActivity {
 
     private TextView notifHero, secHero;
 
-    // ═════════════ Будівельні блоки ═════════════
+    // Будівельні блоки
 
-    private LinearLayout card(LinearLayout parent, String section) {
+    LinearLayout card(LinearLayout parent, String section) {
+        if (concept) return groupedCard(parent, section);
         if (section != null) {
             TextView t = new TextView(this, null, 0, R.style.LuText_Section);
             t.setText(section);
@@ -633,7 +823,46 @@ public class SettingsActivity extends AppCompatActivity {
         return c;
     }
 
-    private final class Row {
+    /** v3: підпис над групою там, де без нього незрозуміло (у старому стилі підпис ставить сама {@link #card}). */
+    private void groupLabel(LinearLayout parent, String text) {
+        if (!concept) return;
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(13f);
+        t.setTextColor(DesignConcept.pal(this).ink2);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(dp(16), dp(18), dp(16), -dp(4));
+        parent.addView(t, lp);
+    }
+
+    /** Редизайн: секція сгрупованого списку — звичайний заголовок над білою карткою з кутами 12. */
+    private LinearLayout groupedCard(LinearLayout parent, String section) {
+        DesignConcept.Pal pal = DesignConcept.pal(this);
+        if (section != null && false) { // v3: як на макеті — без підписів секцій, лише відступ між блоками
+            TextView t = new TextView(this);
+            t.setText(section);
+            t.setTextSize(13f);
+            t.setTextColor(pal.ink2);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(16), dp(24), 0, dp(6));
+            parent.addView(t, lp);
+        }
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(DesignConcept.groupedCell(this));
+        g.setCornerRadius(dp(12));
+        c.setBackground(g);
+        // тема з об'ємом малює тінь поза карткою — обрізка по контуру її з'їла б
+        ThemePack theme = ThemeRuntime.picked();
+        c.setClipToOutline(theme == null || theme.depth == null);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(14);
+        parent.addView(c, lp);
+        return c;
+    }
+
+    final class Row {
         final View v;
         final TextView title, sub, value;
         final LuSwitch sw;
@@ -646,7 +875,7 @@ public class SettingsActivity extends AppCompatActivity {
                 View div = new View(SettingsActivity.this);
                 div.setBackgroundColor(getColor(R.color.lu_divider));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2 + 1));
-                lp.setMarginStart(dp(62));
+                lp.setMarginStart(dp(concept ? 52 : 62));
                 lp.setMarginEnd(dp(14));
                 card.addView(div, lp);
             }
@@ -659,9 +888,35 @@ public class SettingsActivity extends AppCompatActivity {
             chevron = v.findViewById(R.id.rowChevron);
             icon = v.findViewById(R.id.rowIconImg);
             iconBg = v.findViewById(R.id.rowIcon);
+            if (concept) { // v3: компактні рядки, як на макеті (~46dp, дрібніший текст)
+                v.setMinimumHeight(dp(46));
+                v.setPaddingRelative(dp(14), dp(7), dp(12), dp(7));
+                ViewGroup.LayoutParams ip = iconBg.getLayoutParams();
+                ip.width = dp(26);
+                ip.height = dp(26);
+                iconBg.setLayoutParams(ip);
+                ViewGroup.LayoutParams gp = icon.getLayoutParams();
+                gp.width = dp(20);
+                gp.height = dp(20);
+                icon.setLayoutParams(gp);
+                if (title.getParent() instanceof View && ((View) title.getParent()).getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                    View col = (View) title.getParent();
+                    ViewGroup.MarginLayoutParams cp = (ViewGroup.MarginLayoutParams) col.getLayoutParams();
+                    cp.setMarginStart(dp(12));
+                    col.setLayoutParams(cp);
+                }
+                title.setTextSize(14.5f);
+                sub.setTextSize(12f);
+                value.setTextSize(13.5f);
+            }
             title.setText(titleText);
             setSub(subText);
-            if (iconRes != 0) {
+            if (iconRes != 0 && concept) { // редизайн: монохромна синя іконка без кольорового квадрата
+                icon.setImageResource(iconRes);
+                iconBg.setBackground(null);
+                icon.setColorFilter(color == C_RED ? DesignConcept.pal(SettingsActivity.this).red
+                        : DesignConcept.pal(SettingsActivity.this).ink); // v3: білі монохромні іконки
+            } else if (iconRes != 0) {
                 icon.setImageResource(iconRes);
                 iconBg.setBackground(chip(color));
                 icon.setColorFilter(color);
@@ -670,16 +925,55 @@ public class SettingsActivity extends AppCompatActivity {
             }
         }
 
+        private String baseSub, valueText;
+
         Row setSub(String s) {
-            sub.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE);
-            sub.setText(s);
+            baseSub = s;
+            showSub(s);
+            if (valueText != null) fitValue();
             return this;
         }
 
+        private final boolean plain = rootRows;
+
+        private void showSub(String s) {
+            if (plain) { sub.setVisibility(View.GONE); return; }
+            sub.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE);
+            sub.setText(s);
+        }
+
         Row value(String s) {
+            valueText = s;
             value.setVisibility(s == null ? View.GONE : View.VISIBLE);
             value.setText(s);
+            showSub(baseSub);
+            if (s != null) fitValue();
             return this;
+        }
+
+        /** Значення-дія («Завершити»): лишається праворуч, навіть коли назва займає два рядки. */
+        Row stickyValue(String s) {
+            valueText = s;
+            value.setVisibility(View.VISIBLE);
+            value.setText(s);
+            return this;
+        }
+
+        /**
+         * Великий шрифт / довгий переклад: якщо назва поруч зі значенням не вміщається в один рядок
+         * (і рветься посеред слова), значення переїжджає в підпис під назвою — назва отримує всю ширину.
+         */
+        private void fitValue() {
+            final String want = valueText;
+            OneShotPreDrawListener.add(v, () -> { // розкладка вже є, кадр ще не намальований
+                if (want == null || !want.equals(valueText) || value.getVisibility() != View.VISIBLE) return;
+                Layout l = title.getLayout();
+                if (l == null || l.getLineCount() <= 1) return;
+                // "✓" та інші значки лишаються праворуч — їм місця не треба
+                if (want.length() <= 2) return;
+                value.setVisibility(View.GONE);
+                showSub(baseSub == null || baseSub.isEmpty() ? want : baseSub + " · " + want);
+            });
         }
 
         Row click(Runnable r) {
@@ -709,8 +1003,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     private GradientDrawable chip(int color) {
         // пастельна плашка (як плитки головного екрана), іконка — насиченим кольором пункту
-        boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
         GradientDrawable g = new GradientDrawable();
         g.setColor((color & 0x00FFFFFF) | (night ? 0x3D000000 : 0x24000000));
         g.setCornerRadius(dp(12));
@@ -725,7 +1019,7 @@ public class SettingsActivity extends AppCompatActivity {
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
-    private TextView note(LinearLayout parent, String text) {
+    TextView note(LinearLayout parent, String text) {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextSize(12.5f);
@@ -737,11 +1031,20 @@ public class SettingsActivity extends AppCompatActivity {
         return t;
     }
 
-    // ═════════════ Головна сторінка ═════════════
+    // Головна сторінка
 
     private void pushRoot() {
         Page p = newPage(L.t("Налаштування"));
         LinearLayout c = p.content;
+        if (concept) { // корінь вкладки — без «назад», заголовок по центру (v3)
+            p.root.findViewById(R.id.btnPageBack).setVisibility(View.INVISIBLE);
+            rootRows = true;
+            TextView pt = p.root.findViewById(R.id.pageTitle);
+            if (pt != null) {
+                pt.setGravity(Gravity.CENTER);
+                pt.setPaddingRelative(0, pt.getPaddingTop(), dp(42), pt.getPaddingBottom()); // врівноважити місце «назад» зліва
+            }
+        }
 
         heroView = LayoutInflater.from(this).inflate(R.layout.view_settings_profile_row, c, false);
         c.addView(heroView);
@@ -754,8 +1057,12 @@ public class SettingsActivity extends AppCompatActivity {
         new Row(acc, R.drawable.lu_ic_bell_w, C_ORANGE, L.t("Сповіщення"), AppPrefs.notifyEnabled(this) ? L.t("Звук, вібрація, текст") : L.t("Вимкнено")).click(this::openNotifications);
         new Row(acc, R.drawable.lu_ic_devices, C_BLUE, L.t("Пристрої"), L.t("Де відкритий ваш акаунт")).click(this::openSessions);
         new Row(acc, R.drawable.lu_ic_laptop, C_PURPLE, L.t("Підключити комп'ютер"), L.t("Вхід на десктопі за QR-кодом")).click(this::openConnectDesktop);
-        new Row(acc, R.drawable.lu_ic_nearby, C_GREEN, L.t("Поруч · тест"), L.t("Тестова функція: чат без інтернету через Bluetooth і Wi-Fi"))
-                .click(() -> com.linkup.linkupmobile.ui.nearby.NearbyActivity.open(this));
+        int accounts = Accounts.list(this).size();
+        new Row(acc, R.drawable.lu_ic_group, C_BLUE, L.t("Акаунти"), L.t("Перемкнути або додати ще один"))
+                .value(accounts > 1 ? String.valueOf(accounts) : null)
+                .click(() -> AccountsSheet.show(this));
+        if (RemoteConfig.on(RemoteConfig.NEARBY)) new Row(acc, R.drawable.lu_ic_nearby, C_GREEN, L.t("Поруч · тест"), L.t("Тестова функція: чат без інтернету через Bluetooth і Wi-Fi"))
+                .click(() -> NearbyActivity.open(this));
         // LinkUp Premium поки не продаємо: усі його можливості доступні всім (вхід у тарифи прибрано)
 
         LinearLayout app = card(c, L.t("Застосунок"));
@@ -765,6 +1072,8 @@ public class SettingsActivity extends AppCompatActivity {
         new Row(app, R.drawable.lu_ic_download, C_TEAL, L.t("Пам'ять і дані"), L.t("Кеш фото, голосових і файлів")).click(this::openStorage);
         new Row(app, R.drawable.lu_ic_trophy, C_GOLD, L.t("Мої тотеми"), L.t("Колекція і рекорди ланцюжків")).click(this::openTotems);
         new Row(app, R.drawable.lu_ic_robot, C_BLUE, L.t("Мої боти"), L.t("Створення й налаштування ботів")).click(this::openBots);
+        new Row(app, R.drawable.lu_ic_report, C_ORANGE, L.t("Повідомити про проблему"), L.t("Помилка, незручність або ідея")).click(() -> ReportSheet.app(this));
+        new Row(app, R.drawable.lu_ic_group, C_PURPLE, L.t("Розробники"), L.t("Хто створює і тестує LinkUp")).click(this::openCredits);
 
         // Вихід — окремою карткою внизу, як у класичних налаштуваннях
         LinearLayout out = card(c, null);
@@ -781,6 +1090,20 @@ public class SettingsActivity extends AppCompatActivity {
 
         TextView footer = note(c, L.t("LinkUp Mobile · версія ") + versionName());
         footer.setGravity(Gravity.CENTER);
+        if (DesignConcept.available(this)) { // прихований перемикач тестового концепту дизайну
+            final int[] taps = {0};
+            final long[] lastTap = {0};
+            footer.setOnClickListener(v -> {
+                long now = SystemClock.elapsedRealtime();
+                taps[0] = now - lastTap[0] < 600 ? taps[0] + 1 : 1;
+                lastTap[0] = now;
+                if (taps[0] < 7) return;
+                taps[0] = 0;
+                boolean on = DesignConcept.toggle(this);
+                toast(on ? L.t("Концепт дизайну: увімкнено") : L.t("Концепт дизайну: вимкнено"));
+                recreate();
+            });
+        }
 
         stack.push(p);
         host.addView(p.root);
@@ -793,6 +1116,59 @@ public class SettingsActivity extends AppCompatActivity {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception e) {
             return "—";
+        }
+    }
+
+    /** Редизайн: проста шапка профілю — аватар, імʼя, тег; без банера, кільця, рамки й градієнта. */
+    private void plainHero(View h) {
+        for (int id : new int[]{R.id.heroBannerCard, R.id.heroAura, R.id.heroFrame}) {
+            View v = h.findViewById(id);
+            if (v != null) v.setVisibility(View.GONE);
+        }
+        View card = h.findViewById(R.id.heroCard);
+        if (card == null) card = h;
+        card.setBackground(null); // v3: шапка прямо на тлі сторінки — великий аватар по центру, під ним імʼя й тег
+        card.setElevation(0f);
+        if (!(card instanceof LinearLayout) || Boolean.TRUE.equals(card.getTag(R.id.heroEdit))) return;
+        card.setTag(R.id.heroEdit, Boolean.TRUE);
+        LinearLayout c = (LinearLayout) card;
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(0, dp(8), 0, dp(4));
+        for (int i = 0; i < c.getChildCount(); i++) {
+            View ch = c.getChildAt(i);
+            if (ch.getVisibility() == View.GONE) continue;
+            if (ch instanceof FrameLayout && ch.findViewById(R.id.heroAvatar) != null) {
+                ch.setLayoutParams(new LinearLayout.LayoutParams(dp(84), dp(84)));
+                for (int id : new int[]{R.id.heroAvatar, R.id.heroLetter}) {
+                    View v = ch.findViewById(id);
+                    if (v == null) continue;
+                    v.setLayoutParams(new FrameLayout.LayoutParams(dp(80), dp(80), Gravity.CENTER));
+                }
+                View av = ch.findViewById(R.id.heroAvatar);
+                if (av instanceof ShapeableImageView) {
+                    ShapeableImageView s = (ShapeableImageView) av;
+                    s.setShapeAppearanceModel(s.getShapeAppearanceModel().toBuilder()
+                            .setAllCornerSizes(new RelativeCornerSize(0.3f)).build());
+                }
+                TextView letter = ch.findViewById(R.id.heroLetter);
+                if (letter != null) letter.setTextSize(36f);
+            } else if (ch instanceof LinearLayout) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = dp(10);
+                ch.setLayoutParams(lp);
+                ((LinearLayout) ch).setGravity(Gravity.CENTER_HORIZONTAL);
+                for (int id : new int[]{R.id.heroName, R.id.heroSub, R.id.heroAbout}) {
+                    View t = ch.findViewById(id);
+                    if (t instanceof TextView) ((TextView) t).setGravity(Gravity.CENTER_HORIZONTAL);
+                }
+                TextView name = ch.findViewById(R.id.heroName);
+                if (name != null) name.setTextSize(17f);
+                TextView subT = ch.findViewById(R.id.heroSub);
+                if (subT != null) subT.setTextSize(12.5f);
+            } else if (ch instanceof ImageView) {
+                ch.setVisibility(View.GONE); // стрілка «›» — уся шапка й так натискається
+            }
         }
     }
 
@@ -815,6 +1191,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         heroView.findViewById(R.id.heroPremium).setVisibility(View.GONE); // значок — біля імені
         bindDecor(heroView, myStyle);
+        if (concept) plainHero(heroView);
 
         if (rowPremium != null) rowPremium.value(EdgeClient.bool(me, "premium") ? L.t("Активний") : L.t("Немає"));
     }
@@ -831,7 +1208,8 @@ public class SettingsActivity extends AppCompatActivity {
     /** Аура навколо аватара: м'яке сяйво + кольорове кільце. */
     private GradientDrawable auraRing(int color) {
         GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
+        if (concept) g.setCornerRadius(dp(31)); // v3: аватари — заокруглені квадрати (30%), кільце — тієї ж форми
+        else g.setShape(GradientDrawable.OVAL);
         g.setColor((color & 0x00FFFFFF) | 0x26000000);
         g.setStroke(dp(3), color);
         return g;
@@ -840,10 +1218,29 @@ public class SettingsActivity extends AppCompatActivity {
     private void bindAvatar(ImageView iv, TextView letter, String url, String name) {
         if (isDestroyed()) return;
         letter.setVisibility(View.GONE);
-        if (url != null && !url.isEmpty()) {
-            Glide.with(this).load(url).placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(iv);
+        if (url != null && !url.isEmpty() && concept) { // v3: якщо фото не завантажилось — приглушена заглушка з літерою
+            Drawable fill = DesignConcept.avatarFill(name);
+            String n = name != null ? name.trim() : "";
+            if (!n.isEmpty()) {
+                letter.setText(n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
+                letter.setVisibility(View.VISIBLE);
+            }
+            Glide.with(this).load(url).placeholder(fill).error(fill).centerCrop()
+                    .listener(new RequestListener<Drawable>() {
+                        @Override public boolean onLoadFailed(GlideException e, Object m,
+                                @NonNull Target<Drawable> t, boolean f) { return false; }
+                        @Override public boolean onResourceReady(@NonNull Drawable r, @NonNull Object m,
+                                Target<Drawable> t,
+                                @NonNull DataSource s, boolean f) {
+                            letter.setVisibility(View.GONE);
+                            return false;
+                        }
+                    }).into(iv);
+        } else if (url != null && !url.isEmpty()) {
+            Glide.with(this).load(url).placeholder(R.drawable.lu_avatar_placeholder).transform(AvatarCrop.get()).into(iv);
         } else {
-            iv.setImageResource(R.drawable.lu_avatar_placeholder);
+            if (concept) iv.setImageDrawable(DesignConcept.avatarFill(name));
+            else iv.setImageResource(R.drawable.lu_avatar_placeholder);
             String n = name != null ? name.trim() : "";
             if (!n.isEmpty()) {
                 letter.setText(n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
@@ -871,10 +1268,33 @@ public class SettingsActivity extends AppCompatActivity {
                 myStyle = ProfileStyle.from(u.get("profile_style"));
                 AppLock.setEnabled(this, EdgeClient.bool(u, "is_app_lock_enabled"));
                 bindHero();
+                if (tabs != null) { // аватар у панелі: сюди можна потрапити й повз список чатів (зміна мови)
+                    String f = str(me, "firstName"), l = str(me, "lastName");
+                    tabs.setMe(((f != null ? f : "") + " " + (l != null ? l : "")).trim(), str(me, "avatar_url"));
+                }
                 if (editForm != null && !editForm.filled) editForm.fill();
                 openPendingPage();
             }
         }, err -> { });
+    }
+
+    // Розробники
+
+    /** Список веде адмін у LUAS; тут його лише показуємо. */
+    private void openCredits() {
+        Page p = newPage(L.t("Розробники"));
+        LinearLayout c = p.content;
+        List<String> dev = RemoteConfig.developers(), test = RemoteConfig.testers();
+        credits(c, L.t("Розробка"), dev, C_ACCENT);
+        credits(c, L.t("Бета-тестування"), test, C_GREEN);
+        if (dev.isEmpty() && test.isEmpty()) note(c, L.t("Список ще збираємо. Імена з'являться тут."));
+        push(p);
+    }
+
+    private void credits(LinearLayout c, String role, List<String> names, int color) {
+        if (names.isEmpty()) return;
+        LinearLayout box = card(c, null);
+        for (String n : names) new Row(box, R.drawable.lu_ic_person_w, color, n, role).noChevron();
     }
 
     /** Видалити свій акаунт: треба написати «ВИДАЛИТИ»; з хмарним паролем — ще й пароль. */
@@ -890,8 +1310,8 @@ public class SettingsActivity extends AppCompatActivity {
                     hints, types, L.t("Видалити акаунт"), true, (v, s) -> {
                         if (!word.equalsIgnoreCase(v[0].trim())) { s.error(L.t("Напишіть ") + word + L.t(", щоб підтвердити")); return; }
                         s.busy(true);
-                        new com.linkup.linkupmobile.data.repository.ChatRepository().deleteAccount(null, pass ? v[1] : null,
-                                new com.linkup.linkupmobile.data.repository.ChatRepository.ActionCallback() {
+                        new ChatRepository().deleteAccount(null, pass ? v[1] : null,
+                                new ChatRepository.ActionCallback() {
                                     @Override public void onSuccess() {
                                         s.dismiss();
                                         toast(L.t("Акаунт видалено"));
@@ -909,14 +1329,14 @@ public class SettingsActivity extends AppCompatActivity {
         new AuthRepository().logout();
         SessionManager sm = new SessionManager(this);
         sm.logoutUser();
-        if (sm.switchedToOther) { com.linkup.linkupmobile.utils.Accounts.relaunch(this, null, 600); return; }
+        if (sm.switchedToOther) { Accounts.relaunch(this, null, 600); return; }
         Intent i = new Intent(this, LoginActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(i);
         finish();
     }
 
-    // ═════════════ LinkUp Premium (billing) ═════════════
+    // LinkUp Premium (billing)
 
     private static final String[][] PREMIUM_FEATURES = {
             {"palette", L.t("Оформлення профілю"), L.t("Градієнт імені, рамки, ефекти банера, емодзі-статус")},
@@ -929,7 +1349,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     /** Окремий екран Premium (тарифи, оплата, подарунки, сім'я). Повернулись — оновлюємо профіль. */
     private final ActivityResultLauncher<Intent> premiumLauncher = registerForActivityResult(
-            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), r -> {
+            new ActivityResultContracts.StartActivityForResult(), r -> {
                 loadMe();
                 if (r.getResultCode() == RESULT_FIRST_USER) openStyleEditor();
             });
@@ -971,11 +1391,18 @@ public class SettingsActivity extends AppCompatActivity {
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                premium ? new int[]{0xFFF6D365, 0xFFE58E26} : new int[]{com.linkup.linkupmobile.utils.LuTheme.accentEnd(this), C_ACCENT});
+                premium ? new int[]{0xFFF6D365, 0xFFE58E26} : new int[]{LuTheme.accentEnd(this), C_ACCENT});
         bg.setCornerRadius(dp(24));
         hero.setBackground(bg);
         hero.setPadding(dp(18), dp(22), dp(18), dp(18));
         hero.setElevation(dp(6));
+        if (DesignConcept.enabled(this) && !premium) { // тестовий редизайн: суцільна синя картка
+            GradientDrawable flat = new GradientDrawable();
+            flat.setColor(DesignConcept.pal(this).accent);
+            flat.setCornerRadius(dp((int) DesignConcept.R_CARD));
+            hero.setBackground(flat);
+            hero.setElevation(0f);
+        }
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
         hl.topMargin = dp(6);
         c.addView(hero, hl);
@@ -989,12 +1416,12 @@ public class SettingsActivity extends AppCompatActivity {
         crown.addView(ci, new FrameLayout.LayoutParams(-1, -1));
         hero.addView(crown, new LinearLayout.LayoutParams(dp(64), dp(64)));
         crown.animate().rotationBy(0).start();
-        android.animation.ObjectAnimator bob = android.animation.ObjectAnimator.ofFloat(crown, View.TRANSLATION_Y, 0, -dp(4));
+        ObjectAnimator bob = ObjectAnimator.ofFloat(crown, View.TRANSLATION_Y, 0, -dp(4));
         bob.setDuration(1600);
-        bob.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        bob.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        if (!com.linkup.linkupmobile.utils.Perf.isLowEnd(this)) {
+        bob.setRepeatMode(ValueAnimator.REVERSE);
+        bob.setRepeatCount(ValueAnimator.INFINITE);
+        bob.setInterpolator(new AccelerateDecelerateInterpolator());
+        if (!Perf.isLowEnd(this)) {
             crown.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(@NonNull View v) { }
                 @Override public void onViewDetachedFromWindow(@NonNull View v) { bob.cancel(); }
@@ -1006,7 +1433,7 @@ public class SettingsActivity extends AppCompatActivity {
         head.setText(premium ? (trial ? L.t("Пробний Premium") : L.t("Premium активний")) : L.t("Безкоштовний план"));
         head.setTextColor(Color.WHITE);
         head.setTextSize(22);
-        head.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        head.setTypeface(LuFont.extrabold());
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
         tl.topMargin = dp(10);
         hero.addView(head, tl);
@@ -1068,8 +1495,8 @@ public class SettingsActivity extends AppCompatActivity {
                     ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
                     bar.setMax(limit);
                     bar.setProgress(Math.min(limit, used));
-                    bar.setProgressTintList(android.content.res.ColorStateList.valueOf(used >= limit ? C_RED : C_ACCENT));
-                    bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x33808080));
+                    bar.setProgressTintList(ColorStateList.valueOf(used >= limit ? C_RED : C_ACCENT));
+                    bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xB3808080));
                     LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(6));
                     bl.setMargins(dp(14), 0, dp(14), dp(10));
                     usage.addView(bar, bl);
@@ -1094,7 +1521,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         // ── Free проти Premium ──
-        com.google.gson.JsonArray lims = EdgeClient.arr(plans, "limits");
+        JsonArray lims = EdgeClient.arr(plans, "limits");
         if (lims.size() > 0) {
             LinearLayout cmp = card(c, L.t("Free проти Premium"));
             for (JsonElement e : lims) {
@@ -1107,7 +1534,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         // ── Плани ──
-        com.google.gson.JsonArray ps = EdgeClient.arr(plans, "plans");
+        JsonArray ps = EdgeClient.arr(plans, "plans");
         if (!premium || canceled) {
             if (ps.size() > 0) {
                 LinearLayout box = card(c, L.t("Плани"));
@@ -1138,7 +1565,7 @@ public class SettingsActivity extends AppCompatActivity {
                         for (Row x : rows) {
                             boolean on = id.equals(x.v.getTag());
                             x.v.setBackgroundColor(on ? (C_ACCENT & 0x00FFFFFF) | 0x1F000000 : Color.TRANSPARENT);
-                            x.title.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                            x.title.setTypeface(on ? LuFont.bold() : LuFont.regular());
                         }
                         pay.setText(L.t("Оформити за ") + money(amount) + " ₴");
                     });
@@ -1152,7 +1579,7 @@ public class SettingsActivity extends AppCompatActivity {
                 pay.setGravity(Gravity.CENTER);
                 pay.setTextColor(Color.WHITE);
                 pay.setTextSize(15.5f);
-                pay.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+                pay.setTypeface(LuFont.bold());
                 pay.setBackgroundResource(R.drawable.lu_btn_cta);
                 pay.setElevation(dp(6));
                 LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, dp(54));
@@ -1204,7 +1631,7 @@ public class SettingsActivity extends AppCompatActivity {
         b.setText(text);
         b.setGravity(Gravity.CENTER);
         b.setTextSize(13.5f);
-        b.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        b.setTypeface(LuFont.bold());
         b.setTextColor(primary ? C_ACCENT : Color.WHITE);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(100));
@@ -1269,7 +1696,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    // ═════════════ Оформлення профілю (Premium) ═════════════
+    // Оформлення профілю (Premium)
 
     private static final String[][] GRADIENTS = {
             {"#a29bfe", "#00cec9"}, {"#fd79a8", "#fdcb6e"}, {"#ff7675", "#fab1a0"}, {"#74b9ff", "#0984e3"},
@@ -1340,17 +1767,17 @@ public class SettingsActivity extends AppCompatActivity {
 
         // ── Емодзі-статус ──
         LinearLayout emojiCard = card(c, L.t("Емодзі-статус"));
-        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        GridLayout grid = new GridLayout(this);
         grid.setColumnCount(7);
         grid.setPadding(dp(6), dp(6), dp(6), dp(6));
         emojiCard.addView(grid);
         List<TextView> emojiViews = new ArrayList<>();
         List<String> emojis = new ArrayList<>();
         emojis.add(null);
-        emojis.addAll(com.linkup.linkupmobile.ui.custom.LuVector.statusChoices(this));
+        emojis.addAll(LuVector.statusChoices(this));
         for (String e : emojis) {
             TextView t = new TextView(this);
-            android.graphics.drawable.Drawable vd = e == null ? null : com.linkup.linkupmobile.ui.custom.LuVector.status(this, e, C_ACCENT);
+            Drawable vd = e == null ? null : LuVector.status(this, e, C_ACCENT);
             if (vd != null) {
                 vd.setBounds(0, 0, dp(24), dp(24));
                 t.setCompoundDrawables(vd, null, null, null);
@@ -1361,7 +1788,7 @@ public class SettingsActivity extends AppCompatActivity {
             }
             t.setGravity(Gravity.CENTER);
             t.setTextColor(getColor(R.color.lu_text_hint));
-            android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams();
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = dp(42);
             lp.height = dp(42);
             lp.setMargins(dp(2), dp(2), dp(2), dp(2));
@@ -1369,14 +1796,14 @@ public class SettingsActivity extends AppCompatActivity {
             t.setTag(e);
             t.setOnClickListener(v -> {
                 st.emojiStatus = e;
-                for (TextView x : emojiViews) markEmoji(x, java.util.Objects.equals(x.getTag(), st.emojiStatus));
+                for (TextView x : emojiViews) markEmoji(x, Objects.equals(x.getTag(), st.emojiStatus));
                 apply.run();
                 pop(v);
             });
             emojiViews.add(t);
             grid.addView(t);
         }
-        for (TextView x : emojiViews) markEmoji(x, java.util.Objects.equals(x.getTag(), st.emojiStatus));
+        for (TextView x : emojiViews) markEmoji(x, Objects.equals(x.getTag(), st.emojiStatus));
 
         // ── Акцент ──
         LinearLayout accRow = chipRow(card(c, L.t("Колір акценту")));
@@ -1418,7 +1845,7 @@ public class SettingsActivity extends AppCompatActivity {
             EditText title = new EditText(this, null, 0, R.style.LuEditField_Code);
             title.setHint(L.t("Назва (напр. GitHub)"));
             title.setSingleLine(true);
-            title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
+            title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
             EditText url = new EditText(this, null, 0, R.style.LuEditField_Code);
             url.setHint("https://…");
             url.setSingleLine(true);
@@ -1436,7 +1863,7 @@ public class SettingsActivity extends AppCompatActivity {
         addLink.setText(L.t("+ Додати посилання"));
         addLink.setTextColor(C_ACCENT);
         addLink.setTextSize(14.5f);
-        addLink.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        addLink.setTypeface(LuFont.bold());
         addLink.setPadding(dp(8), dp(12), dp(8), dp(4));
         addLink.setOnClickListener(v -> addRow[0].run());
         linksCard.addView(addLink);
@@ -1454,12 +1881,12 @@ public class SettingsActivity extends AppCompatActivity {
         save.setGravity(Gravity.CENTER);
         save.setTextColor(Color.WHITE);
         save.setTextSize(15.5f);
-        save.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        save.setTypeface(LuFont.bold());
         save.setBackgroundResource(R.drawable.lu_btn_cta);
         save.setElevation(dp(6));
         saveBox.addView(save, new FrameLayout.LayoutParams(-1, -1));
         ProgressBar sp = new ProgressBar(this);
-        sp.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        sp.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
         sp.setVisibility(View.GONE);
         sp.setElevation(dp(8));
         saveBox.addView(sp, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
@@ -1491,7 +1918,7 @@ public class SettingsActivity extends AppCompatActivity {
             save.setText("");
             sp.setVisibility(View.VISIBLE);
             hideKeyboard();
-            Object payload = st.isEmpty() ? com.google.gson.JsonNull.INSTANCE : st.toJson();
+            Object payload = st.isEmpty() ? JsonNull.INSTANCE : st.toJson();
             SettingsRepository.profile("update-style", r -> {
                 myStyle = st.isEmpty() ? null : st;
                 toast(L.t("Оформлення збережено ✨"));
@@ -1513,7 +1940,7 @@ public class SettingsActivity extends AppCompatActivity {
                 toast(L.t("Оформлення скинуто"));
                 loadMe();
                 pop();
-            }, this::toast, "style", com.google.gson.JsonNull.INSTANCE);
+            }, this::toast, "style", JsonNull.INSTANCE);
         }));
         push(p);
     }
@@ -1527,7 +1954,7 @@ public class SettingsActivity extends AppCompatActivity {
         int[] pal = ProfileDecor.palette(st, str(me, "aura_color"));
         TextView nameView = card.findViewById(R.id.heroName);
         ProfileDecor.decorateName(nameView, name.isEmpty() ? L.t("Завантаження…") : name, st, premium,
-                com.linkup.linkupmobile.utils.LuFont.extrabold(), getColor(R.color.lu_text_primary));
+                LuFont.extrabold(), getColor(R.color.lu_text_primary));
 
         ImageView banner = card.findViewById(R.id.heroBanner);
         String b = str(me, "banner_url");
@@ -1548,7 +1975,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private LinearLayout chipRow(LinearLayout card) {
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout row = new LinearLayout(this);
@@ -1569,7 +1996,7 @@ public class SettingsActivity extends AppCompatActivity {
             TextView t = new TextView(this, null, 0, R.style.LuChip);
             t.setText(label.of(id));
             if (previewFont) {
-                android.graphics.Typeface tf = ProfileDecor.font(this, id);
+                Typeface tf = ProfileDecor.font(this, id);
                 if (tf != null) t.setTypeface(tf);
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(36));
@@ -1630,10 +2057,10 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void pop(View v) {
         v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80).withEndAction(() ->
-                v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start()).start();
+                v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start()).start();
     }
 
-    // ═════════════ Редагування профілю ═════════════
+    // Редагування профілю
 
     private Page editPageRef;
 
@@ -1664,6 +2091,11 @@ public class SettingsActivity extends AppCompatActivity {
         String tagState = "same"; // same | ok | taken | invalid | checking | empty
         Runnable tagCheck;
 
+        private void hideLetter() {
+            View l = v.findViewById(R.id.editLetter);
+            if (l != null) l.setVisibility(View.GONE);
+        }
+
         EditProfileForm(View root) {
             v = root;
             avatar = v.findViewById(R.id.editAvatar);
@@ -1689,14 +2121,16 @@ public class SettingsActivity extends AppCompatActivity {
             birth.setOnClickListener(x -> pickBirth());
             save.setOnClickListener(x -> save());
             View tagField = v.findViewById(R.id.editTagField);
+            Drawable box = v.findViewById(R.id.editFirstName).getBackground(); // рамка, як у решти полів
+            if (box != null && box.getConstantState() != null) tagField.setBackground(box.getConstantState().newDrawable(getResources()).mutate());
             tag.setOnFocusChangeListener((x, f) -> tagField.setActivated(f));
 
             about.addTextChangedListener(simpleWatcher(s -> counter.setText(s.length() + " / 160")));
             tag.addTextChangedListener(simpleWatcher(s -> scheduleTagCheck()));
             // ім'я — літери (латиниця, кирилиця), цифри, кілька знаків; тег — латиниця, цифри, _ . -
-            first.setFilters(com.linkup.linkupmobile.utils.NameRules.nameFilters());
-            last.setFilters(com.linkup.linkupmobile.utils.NameRules.nameFilters());
-            tag.setFilters(com.linkup.linkupmobile.utils.NameRules.tagFilters());
+            first.setFilters(NameRules.nameFilters());
+            last.setFilters(NameRules.nameFilters());
+            tag.setFilters(NameRules.tagFilters());
         }
 
         void fill() {
@@ -1716,8 +2150,15 @@ public class SettingsActivity extends AppCompatActivity {
             bannerUrl = str(me, "banner_url");
             String a = str(me, "aura_color");
             aura = a != null && a.matches("#[0-9a-fA-F]{6}") ? a.toUpperCase() : AURA_COLORS[0];
-            bindAvatar(avatar, new TextView(SettingsActivity.this), avatarUrl, f);
-            if (bannerUrl != null && !bannerUrl.isEmpty()) Glide.with(SettingsActivity.this).load(bannerUrl).centerCrop().into(banner);
+            TextView letterView = v.findViewById(R.id.editLetter);
+            bindAvatar(avatar, letterView != null ? letterView : new TextView(SettingsActivity.this), avatarUrl, f);
+            { // без свого банера (або він недоступний) — кольори оформлення, а не порожнє місце
+                ProfileStyle st = ProfileStyle.from(me.get("profile_style"));
+                int[] c = ProfileDecor.palette(st, str(me, "aura_color"));
+                GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{c[0], c[1]});
+                if (bannerUrl != null && !bannerUrl.isEmpty()) Glide.with(SettingsActivity.this).load(bannerUrl).error(fill).centerCrop().into(banner);
+                else banner.setImageDrawable(fill);
+            }
             buildSwatches();
             applyAura();
         }
@@ -1743,7 +2184,7 @@ public class SettingsActivity extends AppCompatActivity {
                     aura = c;
                     applyAura();
                     dot.animate().scaleX(0.8f).scaleY(0.8f).setDuration(90).withEndAction(() ->
-                            dot.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start()).start();
+                            dot.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start()).start();
                 });
                 swatches.addView(ring, lp);
             }
@@ -1771,8 +2212,8 @@ public class SettingsActivity extends AppCompatActivity {
                     : new String[]{L.t("Фото з галереї"), L.t("Зробити фото")};
             choice("banner".equals(target) ? L.t("Банер") : L.t("Аватар"),
                     gif ? L.t("Можна поставити й рухомий GIF") : L.t("Звідки взяти зображення"), opts, -1, -1, i -> {
-                        if (i == 0) photoPick.launch(new androidx.activity.result.PickVisualMediaRequest.Builder()
-                                .setMediaType(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
+                        if (i == 0) photoPick.launch(new PickVisualMediaRequest.Builder()
+                                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
                         else if (i == 1) openCamera();
                         else gifLauncher.launch("image/gif");
                     });
@@ -1781,9 +2222,9 @@ public class SettingsActivity extends AppCompatActivity {
         /** Обрізка вибраного фото (екран у стилі LinkUp). */
         void crop(Uri uri) {
             boolean b = "banner".equals(cropTarget);
-            com.canhub.cropper.CropImageOptions o = b
-                    ? com.linkup.linkupmobile.utils.CropStyle.banner(SettingsActivity.this)
-                    : com.linkup.linkupmobile.utils.CropStyle.avatar(SettingsActivity.this);
+            CropImageOptions o = b
+                    ? CropStyle.banner(SettingsActivity.this)
+                    : CropStyle.avatar(SettingsActivity.this);
             cropLauncher.launch(new CropImageContractOptions(uri, o));
         }
 
@@ -1791,11 +2232,12 @@ public class SettingsActivity extends AppCompatActivity {
             boolean isBanner = "banner".equals(cropTarget);
             ImageView target = isBanner ? banner : avatar;
             if (isBanner) Glide.with(SettingsActivity.this).asGif().load(uri).centerCrop().into(target);
-            else Glide.with(SettingsActivity.this).asGif().load(uri).circleCrop().into(target);
+            else Glide.with(SettingsActivity.this).asGif().load(uri).transform(AvatarCrop.get()).into(target);
+            if (!isBanner) hideLetter();
             if (!isBanner) avatarProgress.setVisibility(View.VISIBLE);
             else banner.setAlpha(0.6f);
             SettingsRepository.uploadRaw(SettingsActivity.this, uri, "image/gif", isBanner ? "banner.gif" : "avatar.gif", url -> {
-                if (isBanner) { bannerUrl = url; banner.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start(); }
+                if (isBanner) { bannerUrl = url; banner.animate().alpha(1f).setDuration(Motion.NORMAL).start(); }
                 else { avatarUrl = url; avatarProgress.setVisibility(View.GONE); }
             }, err -> {
                 avatarProgress.setVisibility(View.GONE);
@@ -1806,22 +2248,23 @@ public class SettingsActivity extends AppCompatActivity {
 
         void pickStill(String target) {
             cropTarget = target;
-            CropImageOptions o = com.linkup.linkupmobile.utils.CropStyle.avatar(SettingsActivity.this);
+            CropImageOptions o = CropStyle.avatar(SettingsActivity.this);
             if ("banner".equals(target)) {
                 o.aspectRatioX = 3;
                 o.aspectRatioY = 1;
-                o.cropShape = com.canhub.cropper.CropImageView.CropShape.RECTANGLE;
+                o.cropShape = CropImageView.CropShape.RECTANGLE;
             } else {
                 o.aspectRatioX = 1;
                 o.aspectRatioY = 1;
-                o.cropShape = com.canhub.cropper.CropImageView.CropShape.OVAL;
+                o.cropShape = CropImageView.CropShape.OVAL;
             }
             o.fixAspectRatio = true;
             cropLauncher.launch(new CropImageContractOptions(null, o));
         }
 
         void onAvatarPicked(Uri uri) {
-            Glide.with(SettingsActivity.this).load(uri).circleCrop().into(avatar);
+            Glide.with(SettingsActivity.this).load(uri).transform(AvatarCrop.get()).into(avatar);
+            hideLetter();
             avatarProgress.setVisibility(View.VISIBLE);
             SettingsRepository.uploadImage(SettingsActivity.this, uri, 800, url -> {
                 avatarUrl = url;
@@ -1837,7 +2280,7 @@ public class SettingsActivity extends AppCompatActivity {
             banner.setAlpha(0.6f);
             SettingsRepository.uploadImage(SettingsActivity.this, uri, 1500, url -> {
                 bannerUrl = url;
-                banner.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                banner.animate().alpha(1f).setDuration(Motion.NORMAL).start();
             }, err -> {
                 banner.setAlpha(1f);
                 toast(L.t("Не вдалося завантажити банер: ") + err);
@@ -1874,15 +2317,15 @@ public class SettingsActivity extends AppCompatActivity {
 
         void scheduleTagCheck() {
             if (tagCheck != null) handler.removeCallbacks(tagCheck);
-            String t = tag.getText().toString().trim().toLowerCase();
-            String cur = nz(str(me, "link_tag")).toLowerCase();
+            String t = tag.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String cur = nz(str(me, "link_tag")).toLowerCase(Locale.ROOT);
             if (t.isEmpty()) { tagState = "empty"; showTagStatus(); return; }
             if (t.equals(cur)) { tagState = "same"; showTagStatus(); return; }
-            if (t.length() < 2 || !com.linkup.linkupmobile.utils.NameRules.validTag(t)) { tagState = "invalid"; showTagStatus(); return; }
+            if (t.length() < 2 || !NameRules.validTag(t)) { tagState = "invalid"; showTagStatus(); return; }
             tagState = "checking";
             showTagStatus();
             tagCheck = () -> SettingsRepository.profile("check-tag", r -> {
-                if (!t.equals(tag.getText().toString().trim().toLowerCase())) return;
+                if (!t.equals(tag.getText().toString().trim().toLowerCase(Locale.ROOT))) return;
                 tagState = EdgeClient.bool(r, "available") ? "ok"
                         : "profanity".equals(EdgeClient.str(r, "reason")) ? "profanity"
                         : "invalid".equals(EdgeClient.str(r, "reason")) ? "invalid" : "taken";
@@ -1909,14 +2352,14 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         void save() {
-            String f = com.linkup.linkupmobile.utils.NameRules.clean(first.getText().toString());
+            String f = NameRules.clean(first.getText().toString());
             if (f.isEmpty()) {
                 showError(L.t("Вкажіть ім'я"));
                 shake(first);
                 return;
             }
-            if (!com.linkup.linkupmobile.utils.NameRules.validName(f, false)
-                    || !com.linkup.linkupmobile.utils.NameRules.validName(last.getText().toString(), true)) {
+            if (!NameRules.validName(f, false)
+                    || !NameRules.validName(last.getText().toString(), true)) {
                 showError(L.t("Ім'я: літери, цифри й знаки _ . ' ! ? ( ) -"));
                 shake(first);
                 return;
@@ -1934,11 +2377,11 @@ public class SettingsActivity extends AppCompatActivity {
             error.setVisibility(View.GONE);
             busy(true);
             hideKeyboard();
-            String t = tag.getText().toString().trim().toLowerCase();
+            String t = tag.getText().toString().trim().toLowerCase(Locale.ROOT);
             SettingsRepository.profile("update", r -> SettingsRepository.profile("update-identity", r2 -> {
                 busy(false);
                 toast(L.t("Профіль збережено"));
-                com.linkup.linkupmobile.utils.Celebrations.setMyBirthday(SettingsActivity.this, birthIso);
+                Celebrations.setMyBirthday(SettingsActivity.this, birthIso);
                 loadMe();
                 pop();
             }, err -> {
@@ -1948,7 +2391,7 @@ public class SettingsActivity extends AppCompatActivity {
                 busy(false);
                 showError(err);
             }, "firstName", f,
-                    "lastName", com.linkup.linkupmobile.utils.NameRules.clean(last.getText().toString()),
+                    "lastName", NameRules.clean(last.getText().toString()),
                     "aboutMe", about.getText().toString().trim(),
                     "birthDate", birthIso != null ? birthIso : "",
                     "avatarUrl", avatarUrl != null ? avatarUrl : "",
@@ -1967,7 +2410,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    // ═════════════ Сповіщення ═════════════
+    // Сповіщення
 
     private void openNotifications() {
         Page p = newPage(L.t("Сповіщення"));
@@ -2008,12 +2451,19 @@ public class SettingsActivity extends AppCompatActivity {
         new Row(inApp, R.drawable.lu_ic_chat_bubble, C_BLUE, L.t("Звуки в чаті"), L.t("Тихо: надіслано, нове повідомлення, реакція"))
                 .toggle(AppPrefs.uiSounds(this), on -> {
                     AppPrefs.put(this, AppPrefs.UI_SOUNDS, on);
-                    if (on) com.linkup.linkupmobile.utils.UiSounds.play(this, com.linkup.linkupmobile.utils.UiSounds.RECEIVE);
+                    if (on) UiSounds.play(this, UiSounds.RECEIVE);
                 });
+        new Row(inApp, R.drawable.lu_ic_send, C_TEAL, L.t("Скасування надсилання"), L.t("5 секунд, щоб передумати: повідомлення зникне і в співрозмовника"))
+                .toggle(AppPrefs.bool(this, ChatActivity.PREF_UNDO_SEND, true),
+                        on -> AppPrefs.put(this, ChatActivity.PREF_UNDO_SEND, on));
+
+        new Row(inApp, R.drawable.lu_ic_phone, C_PURPLE, L.t("Голосове біля вуха"), L.t("Піднесіть телефон — звук піде в розмовний динамік"))
+                .toggle(AppPrefs.bool(this, EarMode.PREF, true),
+                        on -> AppPrefs.put(this, EarMode.PREF, on));
 
         LinearLayout sys = card(c, L.t("Система"));
         new Row(sys, R.drawable.lu_ic_info, C_ORANGE, L.t("Не приходять сповіщення?"), L.t("Перевірити дозволи, автозапуск і надіслати тестове"))
-                .click(() -> com.linkup.linkupmobile.utils.PushHealth.check(this, true));
+                .click(() -> PushHealth.check(this, true));
         new Row(sys, R.drawable.lu_ic_info, C_GRAY, L.t("Системні налаштування"), L.t("Канали, екран блокування, «Не турбувати»"))
                 .click(() -> {
                     Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
@@ -2024,38 +2474,126 @@ public class SettingsActivity extends AppCompatActivity {
         push(p);
     }
 
-    private android.media.MediaPlayer melodyPlayer;
+    private MediaPlayer melodyPlayer;
 
     private void playMelody(int n) {
         try {
             if (melodyPlayer != null) melodyPlayer.release();
-            melodyPlayer = android.media.MediaPlayer.create(this, AppPrefs.melodyRes(this, n));
+            melodyPlayer = MediaPlayer.create(this, AppPrefs.melodyRes(this, n));
             if (melodyPlayer != null) {
-                melodyPlayer.setOnCompletionListener(android.media.MediaPlayer::release);
+                melodyPlayer.setOnCompletionListener(MediaPlayer::release);
                 melodyPlayer.start();
             }
         } catch (Exception ignored) { }
     }
 
     private void setEnabledRow(Row r, boolean enabled) {
-        r.v.animate().alpha(enabled ? 1f : 0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        r.v.animate().alpha(enabled ? 1f : 0.45f).setDuration(Motion.NORMAL).start();
         r.v.setEnabled(enabled);
         r.sw.setEnabled(enabled);
     }
 
-    // ═════════════ Оформлення ═════════════
+    // Оформлення
 
     private static final String STATE_PAGE = "lu_settings_page";
     private static final String STATE_ONLY = "lu_settings_only";
+    private static final String STATE_THEMES = "lu_settings_themes";
+    /** Тему щойно змінили зі сторінки тем — після перебудови вікна відкрити її знову. */
+    private boolean themesReopen;
     private boolean appearanceOpen = false;
 
     private final ActivityResultLauncher<String> wallpaperLauncher =
-            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null) importWallpaper(uri);
             });
     private Runnable appearanceRefresh;
 
     private void openAppearance() { openAppearance(true); }
+
+    // Теми з файлу
+
+    /** Файл обрано: перевіряємо й питаємо, чи застосувати. */
+    private void importTheme(Uri uri) {
+        ThemePack t;
+        try {
+            t = ThemePack.read(this, uri);
+        } catch (Exception e) {
+            toast(L.t("Це не файл теми LinkUp"));
+            return;
+        }
+        String sub = (t.author != null && !t.author.isEmpty() ? L.t("Автор") + ": " + t.author + "\n" : "")
+                + (t.dark ? L.t("Темна основа") : L.t("Світла основа"))
+                + (t.depth != null ? " · " + L.t("м'який 3D-ефект") : "")
+                + "\n\n" + L.t("Щоб застосувати тему, LinkUp перезапуститься.");
+        confirm(L.t("Тема «") + L.t(t.name) + L.t("»"), sub, L.t("Застосувати"), false, () -> applyThemePack(t));
+    }
+
+    /** Застосувати тему (null — стандартна) і перезапустити застосунок, щоб її підхопили всі вікна. */
+    private void applyThemePack(@Nullable ThemePack t) {
+        applyThemePack(t, null);
+    }
+
+    /**
+     * Застосувати тему без перезапуску: знімок екрана → нова тема → вікно перебудовується, і нова тема
+     * проступає колом із натиснутого рядка (як зміна світлої / темної). Інші екрани перебудуються,
+     * коли до них повернешся.
+     */
+    private void applyThemePack(@Nullable ThemePack t,
+                                @Nullable View from) {
+        ThemeSwitch.capture(this, from);
+        try {
+            ThemeRuntime.setActive(this, t);
+            if (t != null) { // імпортовані — у «Мої теми», щоб повернутись до них пізніше
+                boolean builtin = false;
+                for (ThemePack b : ThemePack.builtIn(this))
+                    if (b.id.equals(t.id)) builtin = true;
+                if (!builtin) t.saveToLibrary(this);
+            }
+        } catch (Exception e) {
+            toast(L.t("Не вдалося застосувати тему"));
+            return;
+        }
+        themesReopen = true;
+        // світла / темна основа теми: AppCompat сам перебудує вікна, якщо режим зміниться
+        LuTheme.applyNightMode(this);
+        recreateForTheme();
+    }
+
+    /** Поділитися файлом поточної теми. */
+    private void shareTheme(ThemePack t) {
+        try {
+            File f = t.writeShareFile(this);
+            Uri u = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+            Intent s = new Intent(Intent.ACTION_SEND).setType("application/json")
+                    .putExtra(Intent.EXTRA_STREAM, u)
+                    .putExtra(Intent.EXTRA_TEXT, L.t("Тема LinkUp «") + L.t(t.name) + L.t("»"))
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(s, L.t("Поділитися темою")));
+        } catch (Exception e) {
+            toast(L.t("Не вдалося підготувати файл теми"));
+        }
+    }
+
+    /** Аватарка співрозмовниці в прев'ю чату: така сама, як у справжньому списку — колір за іменем і літера. */
+    /** Тонка рамка картки-прикладу: без неї вона зливається з фоном сторінки. */
+    private GradientDrawable previewEdge() {
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(24));
+        g.setStroke(dp(1), getColor(R.color.lu_card_edge));
+        return g;
+    }
+
+    private View previewAvatar() {
+        String name = L.t("Олена");
+        TextView av = new TextView(this);
+        av.setBackground(DesignConcept.avatarFill(name));
+        av.setText(name.substring(0, 1));
+        av.setTextColor(Color.WHITE);
+        av.setTextSize(14);
+        av.setIncludeFontPadding(false);
+        av.setGravity(Gravity.CENTER);
+        return av;
+    }
 
     private void openAppearance(boolean animate) {
         appearanceOpen = true;
@@ -2063,9 +2601,10 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout c = p.content;
 
         // ── Живий перегляд ──
-        androidx.cardview.widget.CardView preview = new androidx.cardview.widget.CardView(this);
+        CardView preview = new CardView(this);
         preview.setRadius(dp(24));
-        preview.setCardElevation(dp(4));
+        preview.setCardElevation(0); // тінь обрізалась по краях сторінки
+        preview.setForeground(previewEdge());
         preview.setCardBackgroundColor(Color.TRANSPARENT);
         FrameLayout pv = new FrameLayout(this);
         View bgLayer = LayoutInflater.from(this).inflate(R.layout.view_lu_background, pv, false);
@@ -2078,15 +2617,14 @@ public class SettingsActivity extends AppCompatActivity {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setBackgroundResource(R.drawable.lu_chat_header_bg);
         head.setPadding(dp(14), dp(10), dp(14), dp(10));
-        View av = new View(this);
-        av.setBackgroundResource(R.drawable.lu_avatar_placeholder);
+        View av = previewAvatar();
         head.addView(av, new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         TextView pn = new TextView(this);
         pn.setText(L.t("Олена"));
         pn.setTextColor(getColor(R.color.lu_text_primary));
-        pn.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        pn.setTypeface(LuFont.extrabold());
         TextView ps = new TextView(this);
         ps.setText(L.t("у мережі"));
         ps.setTextSize(11.5f);
@@ -2111,7 +2649,7 @@ public class SettingsActivity extends AppCompatActivity {
         input.setGravity(Gravity.CENTER_VERTICAL);
         input.setPadding(dp(10), dp(4), dp(10), dp(12));
         TextView cap = new TextView(this);
-        cap.setText(L.t("Повідомлення"));
+        cap.setText(L.message());
         cap.setTextColor(getColor(R.color.lu_text_hint));
         cap.setBackgroundResource(R.drawable.lu_input_capsule);
         cap.setGravity(Gravity.CENTER_VERTICAL);
@@ -2126,11 +2664,11 @@ public class SettingsActivity extends AppCompatActivity {
         input.addView(send, sl);
         chat.addView(input);
         preview.addView(pv);
-        com.linkup.linkupmobile.utils.Glass.attach(head, pv,
-                new com.linkup.linkupmobile.utils.Glass.Style(getColor(R.color.lu_glass_bar), getColor(R.color.lu_header_glass))
+        Glass.attach(head, pv,
+                new Glass.Style(getColor(R.color.lu_glass_bar), getColor(R.color.lu_header_glass))
                         .blur(18).corners(0, 0, dp(28), dp(28)).edge(getColor(R.color.lu_card_edge), 0), null);
-        com.linkup.linkupmobile.utils.Glass.attach(cap, pv,
-                new com.linkup.linkupmobile.utils.Glass.Style(getColor(R.color.lu_glass_field), getColor(R.color.lu_card))
+        Glass.attach(cap, pv,
+                new Glass.Style(getColor(R.color.lu_glass_field), getColor(R.color.lu_card))
                         .blur(14).corners(dp(26)).edge(getColor(R.color.lu_card_edge), 0), null);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
         plp.topMargin = dp(6);
@@ -2139,67 +2677,78 @@ public class SettingsActivity extends AppCompatActivity {
             int sp = AppPrefs.textSize(this);
             in.setTextSize(sp);
             out.setTextSize(sp);
-            com.linkup.linkupmobile.utils.LuTheme.applyChatBackground(pv);
+            LuTheme.applyChatBackground(pv);
         };
         appearanceRefresh.run();
+
+        // ── Теми з файлу (.lutheme, як у Telegram) — окрема сторінка: тем може бути багато ──
+        ThemePack curPack = ThemeRuntime.picked();
+        LinearLayout packsEntry = card(c, null);
+        Row themesRow = new Row(packsEntry, R.drawable.lu_ic_palette, C_PURPLE, L.t("Теми"),
+                L.t("Готові теми, свої з файлу .lutheme"));
+        themesRow.value(curPack == null ? L.t("Стандартна") : L.t(curPack.name));
+        themesRow.click(() -> openThemes(true));
 
         // ── Тема ──
         LinearLayout themeCard = card(c, L.t("Тема"));
         LinearLayout modes = new LinearLayout(this);
         modes.setPadding(dp(8), dp(10), dp(8), dp(10));
-        themeCard.addView(modes);
-        String[][] modeDefs = {{com.linkup.linkupmobile.utils.LuTheme.MODE_LIGHT, L.t("Світла")},
-                {com.linkup.linkupmobile.utils.LuTheme.MODE_DARK, L.t("Темна")},
-                {com.linkup.linkupmobile.utils.LuTheme.MODE_SYSTEM, L.t("Як у системі")}};
-        String curMode = com.linkup.linkupmobile.utils.LuTheme.mode(this);
+        // тема з файлу сама задає світлу / темну основу — перемикач режиму тоді нічого б не змінив
+        boolean modeByPack = ThemeRuntime.forcedDark() != null;
+        if (!modeByPack) themeCard.addView(modes);
+        String[][] modeDefs = {{LuTheme.MODE_LIGHT, L.t("Світла")},
+                {LuTheme.MODE_DARK, L.t("Темна")},
+                {LuTheme.MODE_SYSTEM, L.t("Як у системі")}};
+        String curMode = LuTheme.mode(this);
         List<View> modeCards = new ArrayList<>();
         for (String[] m : modeDefs) {
             View card = modeCard(m[0], m[1], m[0].equals(curMode));
             modeCards.add(card);
             card.setOnClickListener(v -> {
-                if (m[0].equals(com.linkup.linkupmobile.utils.LuTheme.mode(this))) return;
+                if (m[0].equals(LuTheme.mode(this))) return;
                 pop(v);
                 // Якщо вигляд не зміниться («Темна» → «Як у системі» при темній системі тощо), AppCompat
                 // вікна не перестворює — тоді просто зберігаємо вибір і перемальовуємо позначку тут.
-                boolean sysDark = (android.content.res.Resources.getSystem().getConfiguration().uiMode
-                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-                boolean willDark = com.linkup.linkupmobile.utils.LuTheme.MODE_DARK.equals(m[0])
-                        || (com.linkup.linkupmobile.utils.LuTheme.MODE_SYSTEM.equals(m[0]) && sysDark);
-                if (willDark == com.linkup.linkupmobile.utils.LuTheme.isDark(this)) {
-                    com.linkup.linkupmobile.utils.LuTheme.setMode(this, m[0]);
+                boolean sysDark = (Resources.getSystem().getConfiguration().uiMode
+                        & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+                boolean willDark = LuTheme.MODE_DARK.equals(m[0])
+                        || (LuTheme.MODE_SYSTEM.equals(m[0]) && sysDark);
+                if (willDark == LuTheme.isDark(this)) {
+                    LuTheme.setMode(this, m[0]);
                     for (int k = 0; k < modeCards.size(); k++) markModeCard(modeCards.get(k), modeDefs[k][0].equals(m[0]));
                     return;
                 }
                 // AppCompat сам перестворить усі вікна з новою темою; ця сторінка відкриється знову
                 // без очікувань: знімок і перемикання — у той самий кадр, що й натискання
-                com.linkup.linkupmobile.utils.ThemeSwitch.capture(this, v); // нова тема проступить колом із цієї кнопки
-                com.linkup.linkupmobile.utils.LuTheme.setMode(this, m[0]);
+                ThemeSwitch.capture(this, v); // нова тема проступить колом із цієї кнопки
+                LuTheme.setMode(this, m[0]);
             });
             modes.addView(card, new LinearLayout.LayoutParams(0, -2, 1f));
         }
-        boolean glassOk = com.linkup.linkupmobile.utils.Glass.supported();
+        boolean glassOk = Glass.supported();
         Row glassRow = new Row(themeCard, R.drawable.lu_ic_glass, C_BLUE, L.t("Матове скло"),
                 glassOk ? L.t("Розмиття під шапками, полем вводу й меню") : L.t("Потрібен Android 12 або новіший"))
-                .toggle(glassOk && com.linkup.linkupmobile.utils.Glass.wanted(this),
-                        on -> com.linkup.linkupmobile.utils.Glass.setEnabled(this, on));
+                .toggle(glassOk && Glass.wanted(this),
+                        on -> Glass.setEnabled(this, on));
         if (!glassOk) {
             glassRow.v.setEnabled(false);
             glassRow.sw.setEnabled(false);
             glassRow.v.setAlpha(0.55f);
         }
 
-        // ── Акцентний колір ──
-        LinearLayout accCard = card(c, L.t("Акцентний колір"));
-        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        // ── Акцентний колір ── (тема з файлу зі своїм акцентом — без палітри: вибір нічого б не змінив)
+        boolean accentByPack = ThemeRuntime.accent() != null;
+        LinearLayout accCard = accentByPack ? new LinearLayout(this) : card(c, L.t("Акцентний колір"));
+        GridLayout grid = new GridLayout(this);
         grid.setColumnCount(7);
         grid.setPadding(dp(8), dp(10), dp(8), dp(10));
         accCard.addView(grid);
-        int curAcc = com.linkup.linkupmobile.utils.LuTheme.accentIndex(this);
-        for (int i = 0; i < com.linkup.linkupmobile.utils.LuTheme.ACCENT_COLORS.length; i++) {
+        int curAcc = LuTheme.accentIndex(this);
+        for (int i = 0; i < LuTheme.ACCENT_COLORS.length; i++) {
             final int idx = i;
-            int col = com.linkup.linkupmobile.utils.LuTheme.ACCENT_COLORS[i];
+            int col = LuTheme.ACCENT_COLORS[i];
             FrameLayout ring = new FrameLayout(this);
-            android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams();
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = dp(42);
             lp.height = dp(42);
             lp.setMargins(dp(2), dp(3), dp(2), dp(3));
@@ -2220,9 +2769,9 @@ public class SettingsActivity extends AppCompatActivity {
                 setSwatchSelected(ring, true);
             }
             ring.setOnClickListener(v -> {
-                if (idx == com.linkup.linkupmobile.utils.LuTheme.accentIndex(this)) return;
+                if (idx == LuTheme.accentIndex(this)) return;
                 pop(v);
-                com.linkup.linkupmobile.utils.LuTheme.setAccent(this, idx);
+                LuTheme.setAccent(this, idx);
                 v.postDelayed(this::recreate, 180); // інші вікна перестворяться, коли на них повернемось
             });
             grid.addView(ring);
@@ -2252,27 +2801,27 @@ public class SettingsActivity extends AppCompatActivity {
         // ── Фон чату ──
         LinearLayout chatCard = card(c, L.t("Чат"));
         Row quick = new Row(chatCard, R.drawable.lu_ic_chat_bubble, C_ORANGE, L.t("Швидка реакція"), L.t("Подвійний тап по повідомленню"));
-        quick.value(com.linkup.linkupmobile.utils.AppPrefs.quickReaction(this));
+        quick.value(AppPrefs.quickReaction(this));
         quick.click(() -> {
-            java.util.List<String> all = com.linkup.linkupmobile.ui.custom.LuVector.reactions(this);
+            List<String> all = LuVector.reactions(this);
             String[] opts = all.toArray(new String[0]);
-            int sel = all.indexOf(com.linkup.linkupmobile.utils.AppPrefs.quickReaction(this));
+            int sel = all.indexOf(AppPrefs.quickReaction(this));
             emojiChoice(L.t("Швидка реакція"), L.t("Ставиться подвійним тапом по повідомленню"), opts, sel, i -> {
-                com.linkup.linkupmobile.utils.AppPrefs.setQuickReaction(this, opts[i]);
+                AppPrefs.setQuickReaction(this, opts[i]);
                 quick.value(opts[i]);
             });
         });
         new Row(chatCard, R.drawable.lu_ic_globe, C_TEAL, L.t("Прев'ю посилань"), L.t("Заголовок і картинка сайту під посиланням"))
-                .toggle(com.linkup.linkupmobile.ui.chat.LinkPreview.enabled(this),
-                        on -> AppPrefs.put(this, com.linkup.linkupmobile.ui.chat.LinkPreview.PREF, on));
+                .toggle(LinkPreview.enabled(this),
+                        on -> AppPrefs.put(this, LinkPreview.PREF, on));
 
         LinearLayout bgCard = card(c, L.t("Фон чату"));
         LinearLayout tiles = chipRow(bgCard);
         List<View> tileViews = new ArrayList<>();
         List<String> values = new ArrayList<>();
-        values.add(com.linkup.linkupmobile.utils.LuTheme.BG_AURORA);
-        for (String s : com.linkup.linkupmobile.utils.LuTheme.SOLID_BGS) values.add(s);
-        values.add(com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM);
+        values.add(LuTheme.BG_AURORA);
+        for (String s : LuTheme.SOLID_BGS) values.add(s);
+        values.add(LuTheme.BG_CUSTOM);
         Row blurRow = null;
         SeekBar blurBar = new SeekBar(this);
         Runnable[] markTiles = new Runnable[1];
@@ -2280,25 +2829,29 @@ public class SettingsActivity extends AppCompatActivity {
             View t = bgTile(v);
             tiles.addView(t);
             tileViews.add(t);
-            if (com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM.equals(v)) customTile = t;
+            if (LuTheme.BG_CUSTOM.equals(v)) customTile = t;
             t.setOnClickListener(x -> {
                 pop(x);
-                if (com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM.equals(v)) {
+                if (LuTheme.BG_CUSTOM.equals(v)) {
                     // свої шпалери вже є, але зараз обрано інший фон — просто повертаємо їх;
                     // якщо вони вже обрані (або ще немає) — відкриваємо галерею, щоб замінити
-                    boolean has = com.linkup.linkupmobile.utils.LuTheme.wallpaperFile(this).exists();
-                    boolean active = com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM.equals(com.linkup.linkupmobile.utils.LuTheme.chatBg(this));
+                    boolean has = LuTheme.wallpaperFile(this).exists();
+                    boolean active = LuTheme.BG_CUSTOM.equals(LuTheme.chatBg(this));
                     if (!has || active) { wallpaperLauncher.launch("image/*"); return; }
                 }
-                com.linkup.linkupmobile.utils.LuTheme.setChatBg(this, v);
+                LuTheme.setChatBg(this, v);
                 markTiles[0].run();
                 appearanceRefresh.run();
             });
         }
+        if (concept) { // v3: тло й колір своїх бульбашок для всіх чатів
+            Row look = new Row(bgCard, R.drawable.lu_ic_palette, C_PURPLE, L.t("Оформлення чатів"), L.t("тло й колір моїх бульбашок"));
+            look.v.setOnClickListener(x -> ChatLookPicker.show(this, appearanceRefresh));
+        }
         Row blur = new Row(bgCard, R.drawable.lu_ic_wallpaper, C_PURPLE, L.t("Розмиття шпалер"), null).noChevron();
-        blur.value(com.linkup.linkupmobile.utils.LuTheme.blur(this) + " px");
+        blur.value(LuTheme.blur(this) + " px");
         blurBar.setMax(25);
-        blurBar.setProgress(com.linkup.linkupmobile.utils.LuTheme.blur(this));
+        blurBar.setProgress(LuTheme.blur(this));
         tintSeek(blurBar);
         LinearLayout.LayoutParams bl2 = new LinearLayout.LayoutParams(-1, dp(40));
         bl2.setMargins(dp(50), 0, dp(14), dp(8));
@@ -2307,14 +2860,14 @@ public class SettingsActivity extends AppCompatActivity {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) { blur.value(v + " px"); }
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) {
-                com.linkup.linkupmobile.utils.LuTheme.setBlur(SettingsActivity.this, s.getProgress());
+                LuTheme.setBlur(SettingsActivity.this, s.getProgress());
                 appearanceRefresh.run();
             }
         });
         markTiles[0] = () -> {
-            String cur = com.linkup.linkupmobile.utils.LuTheme.chatBg(this);
+            String cur = LuTheme.chatBg(this);
             for (int i = 0; i < tileViews.size(); i++) setTileSelected(tileViews.get(i), values.get(i).equalsIgnoreCase(cur));
-            boolean custom = com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM.equals(cur);
+            boolean custom = LuTheme.BG_CUSTOM.equals(cur);
             blur.v.setVisibility(custom ? View.VISIBLE : View.GONE);
             blurBar.setVisibility(custom ? View.VISIBLE : View.GONE);
         };
@@ -2328,10 +2881,125 @@ public class SettingsActivity extends AppCompatActivity {
                     AppPrefs.applyDoodles(findViewById(R.id.settingsRoot));
                 });
         new Row(bgCard, R.drawable.lu_ic_celebration, C_PINK, L.t("Святкові ефекти"), L.t("Сніг на Новий рік, конфеті в день народження"))
-                .toggle(com.linkup.linkupmobile.utils.Celebrations.enabled(this),
-                        on -> AppPrefs.put(this, com.linkup.linkupmobile.utils.Celebrations.PREF_ENABLED, on));
+                .toggle(Celebrations.enabled(this),
+                        on -> AppPrefs.put(this, Celebrations.PREF_ENABLED, on));
+        LinearLayout chatsCard = card(c, L.t("Чати"));
+        new Row(chatsCard, R.drawable.lu_ic_chat_bubble, C_BLUE, L.t("Наступний непрочитаний"),
+                L.t("Дочитали чат — потягніть ще вгору, щоб відкрити наступний"))
+                .toggle(AppPrefs.bool(this, NextUnread.PREF, true),
+                        on -> AppPrefs.put(this, NextUnread.PREF, on));
+        AppWidgetManager widgets = getSystemService(AppWidgetManager.class);
+        if (widgets != null && widgets.isRequestPinAppWidgetSupported()) {
+            new Row(chatsCard, R.drawable.lu_ic_phone_device, C_TEAL, L.t("Віджет на робочий стіл"), L.t("Останні чати й «Мої нотатки» без відкриття LinkUp"))
+                    .click(() -> widgets.requestPinAppWidget(new ComponentName(this, ChatsWidget.class), null, null));
+        }
         note(c, L.t("Тема й акцент діють у всьому застосунку, фон — у чатах. Налаштування зберігаються на цьому телефоні."));
         p.onReturn = null;
+        if (animate) push(p);
+        else {
+            Page prev = stack.peek();
+            host.addView(p.root);
+            stack.push(p);
+            if (prev != null) prev.root.setVisibility(View.INVISIBLE);
+        }
+    }
+
+    /** Підпис теми: об'ємна / автор / світла чи темна. */
+    private String themeSub(ThemePack t) {
+        String base = t.dark ? L.t("Темна основа") : L.t("Світла основа");
+        if (t.wallpaper != null) base += " · " + L.t("шпалери");
+        if (t.depth != null) return base + " · " + (t.depth.hard() ? L.t("різкі контури") : L.t("м'який 3D-ефект"));
+        return t.author != null && !t.author.isEmpty() ? base + " · " + t.author : base;
+    }
+
+    /** Мініатюра теми замість значка: її тло, чужа бульбашка й своя (null — стандартна). */
+    private void swatch(Row r, @Nullable ThemePack t) {
+        DesignConcept.Pal p = t == null
+                ? DesignConcept.standard(DesignConcept.wantDark(this))
+                : new DesignConcept.Pal(t);
+        GradientDrawable page = new GradientDrawable(), in = new GradientDrawable(), out = new GradientDrawable();
+        page.setColor(p.bg);
+        page.setCornerRadius(dp(8));
+        page.setStroke(Math.max(1, dp(1)), DesignConcept.pal(this).line);
+        in.setColor(p.bubbleIn);
+        in.setCornerRadius(dp(4));
+        out.setColor(p.bubbleOut);
+        out.setCornerRadius(dp(4));
+        LayerDrawable l = new LayerDrawable(new Drawable[]{page, in, out});
+        l.setLayerInset(1, dp(5), dp(6), dp(11), dp(17));
+        l.setLayerInset(2, dp(9), dp(15), dp(5), dp(6));
+        ViewGroup.LayoutParams lp = r.iconBg.getLayoutParams();
+        lp.width = lp.height = dp(30);
+        r.iconBg.setLayoutParams(lp);
+        r.iconBg.setBackground(l);
+        r.icon.setVisibility(View.GONE);
+    }
+
+    /** Сторінка тем: стандартна, вбудовані, імпорт і поширення файлу .lutheme. */
+    private void openThemes(boolean animate) {
+        Page p = newPage(L.t("Теми"));
+        LinearLayout c = p.content;
+        ThemePack heroPack = ThemeRuntime.picked();
+        pageHero(c, R.drawable.lu_ic_palette, H_LILAC, heroPack == null ? L.t("Стандартна") : L.t(heroPack.name),
+                L.t("Тема змінює кольори й об'єм усього застосунку. Своєю темою можна поділитися файлом."));
+        ThemePack activePack = ThemeRuntime.picked();
+        List<ThemePack> builtIn = ThemePack.builtIn(this);
+        Set<String> builtInIds = new HashSet<>();
+        for (ThemePack t : builtIn) builtInIds.add(t.id);
+        // активна тема з файлу, імпортована ще до бібліотеки, — теж у «Мої теми»
+        if (activePack != null && !builtInIds.contains(activePack.id)) {
+            try { activePack.saveToLibrary(this); } catch (Exception ignored) { }
+        }
+
+        // ── Вбудовані ──
+        LinearLayout packs = card(c, L.t("Вбудовані"));
+        Row stdRow = new Row(packs, R.drawable.lu_ic_palette, C_BLUE, L.t("Стандартна"), L.t("Звичайне оформлення LinkUp"))
+                .value(activePack == null ? "✓" : null);
+        swatch(stdRow, null);
+        stdRow.click(() -> { if (activePack != null) applyThemePack(null, stdRow.v); });
+        for (ThemePack t : builtIn) {
+            boolean on = activePack != null && t.id.equals(activePack.id);
+            Row r = new Row(packs, R.drawable.lu_ic_palette, C_PURPLE, L.t(t.name), themeSub(t))
+                    .value(on ? "✓" : null);
+            swatch(r, t);
+            r.click(() -> { if (!on) applyThemePack(t, r.v); });
+        }
+
+        // ── Мої теми (імпортовані) ──
+        List<ThemePack> mine = new ArrayList<>();
+        for (ThemePack t : ThemePack.library(this))
+            if (!builtInIds.contains(t.id)) mine.add(t);
+        if (!mine.isEmpty()) {
+            LinearLayout my = card(c, L.t("Мої теми"));
+            for (ThemePack t : mine) {
+                boolean on = activePack != null && t.id.equals(activePack.id);
+                Row r = new Row(my, R.drawable.lu_ic_palette, C_PINK, t.name, themeSub(t))
+                        .value(on ? "✓" : null);
+                swatch(r, t);
+                r.click(() -> { if (!on) applyThemePack(t, r.v); });
+                r.v.setOnLongClickListener(x -> {
+                    if (on) { toast(L.t("Спершу оберіть іншу тему")); return true; }
+                    confirm(L.t("Видалити тему «") + t.name + L.t("»") + "?", L.t("Її можна буде знову імпортувати з файлу."),
+                            L.t("Видалити"), true, () -> {
+                                ThemePack.deleteFromLibrary(this, t.id);
+                                r.v.animate().alpha(0f).setDuration(180).withEndAction(() -> r.v.setVisibility(View.GONE)).start();
+                                toast(L.t("Тему видалено"));
+                            });
+                    return true;
+                });
+            }
+        }
+
+        // ── Файл ──
+        LinearLayout file = card(c, L.t("Файл"));
+        new Row(file, R.drawable.lu_ic_download, C_GREEN, L.t("Імпортувати тему з файлу"), L.t("Файл .lutheme — з чату, пошти чи завантажень"))
+                .click(() -> themeFileLauncher.launch("*/*"));
+        if (activePack != null) {
+            new Row(file, R.drawable.lu_ic_share, C_TEAL, L.t("Поділитися темою"), L.t("Надіслати файл поточної теми"))
+                    .click(() -> shareTheme(activePack));
+        }
+        if (!mine.isEmpty()) note(c, L.t("Утримуйте свою тему, щоб видалити її з телефона."));
+        note(c, L.t("Тему можна створити самому: це текстовий файл .lutheme з кольорами й параметрами об'єму."));
         if (animate) push(p);
         else {
             Page prev = stack.peek();
@@ -2348,9 +3016,9 @@ public class SettingsActivity extends AppCompatActivity {
     private void refreshCustomTile() {
         if (!(customTile instanceof FrameLayout)) return;
         FrameLayout f = (FrameLayout) customTile;
-        View fresh = bgTile(com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM);
+        View fresh = bgTile(LuTheme.BG_CUSTOM);
         if (!(fresh instanceof FrameLayout)) return;
-        java.util.List<View> kids = new java.util.ArrayList<>();
+        List<View> kids = new ArrayList<>();
         FrameLayout ff = (FrameLayout) fresh;
         while (ff.getChildCount() > 0) { View k = ff.getChildAt(0); ff.removeViewAt(0); kids.add(k); }
         f.removeAllViews();
@@ -2360,14 +3028,14 @@ public class SettingsActivity extends AppCompatActivity {
     private void importWallpaper(Uri uri) {
         new Thread(() -> {
             boolean ok = false;
-            try (java.io.InputStream inS = getContentResolver().openInputStream(uri)) {
-                android.graphics.Bitmap b = com.linkup.linkupmobile.utils.Perf.decode(this, uri, 1600);
+            try (InputStream inS = getContentResolver().openInputStream(uri)) {
+                Bitmap b = Perf.decode(this, uri, 1600);
                 if (b != null) {
                     int max = 1600;
                     float k = Math.min(1f, (float) max / Math.max(b.getWidth(), b.getHeight()));
-                    if (k < 1f) b = android.graphics.Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * k), Math.round(b.getHeight() * k), true);
-                    try (java.io.FileOutputStream fo = new java.io.FileOutputStream(com.linkup.linkupmobile.utils.LuTheme.wallpaperFile(this))) {
-                        b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, fo);
+                    if (k < 1f) b = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * k), Math.round(b.getHeight() * k), true);
+                    try (FileOutputStream fo = new FileOutputStream(LuTheme.wallpaperFile(this))) {
+                        b.compress(Bitmap.CompressFormat.JPEG, 88, fo);
                         ok = true;
                     }
                 }
@@ -2375,7 +3043,7 @@ public class SettingsActivity extends AppCompatActivity {
             final boolean done = ok;
             runOnUiThread(() -> {
                 if (!done) { toast(L.t("Не вдалося відкрити зображення")); return; }
-                com.linkup.linkupmobile.utils.LuTheme.setChatBg(this, com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM);
+                LuTheme.setChatBg(this, LuTheme.BG_CUSTOM);
                 refreshCustomTile();
                 if (appearanceTiles != null) appearanceTiles.run();
                 if (appearanceRefresh != null) appearanceRefresh.run();
@@ -2385,9 +3053,9 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void tintSeek(SeekBar bar) {
-        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(C_ACCENT));
-        bar.setThumbTintList(android.content.res.ColorStateList.valueOf(C_ACCENT));
-        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x33808080));
+        bar.setProgressTintList(ColorStateList.valueOf(C_ACCENT));
+        bar.setThumbTintList(ColorStateList.valueOf(C_ACCENT));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xB3808080));
     }
 
     /** Картка режиму теми з мініатюрою (як gs-mode-card на десктопі). */
@@ -2452,7 +3120,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView t = new TextView(this);
         t.setText(label);
         t.setTextSize(12.5f);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        t.setTypeface(LuFont.bold());
         t.setTextColor(getColor(selected ? R.color.lu_text_primary : R.color.lu_text_secondary));
         t.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
@@ -2471,25 +3139,30 @@ public class SettingsActivity extends AppCompatActivity {
         lp.setMarginEnd(dp(8));
         f.setLayoutParams(lp);
         f.setPadding(dp(3), dp(3), dp(3), dp(3));
-        androidx.cardview.widget.CardView inner = new androidx.cardview.widget.CardView(this);
+        CardView inner = new CardView(this);
         inner.setRadius(dp(12));
         inner.setCardElevation(0);
         f.addView(inner, new FrameLayout.LayoutParams(-1, -1));
-        if (com.linkup.linkupmobile.utils.LuTheme.BG_AURORA.equals(v)) {
+        if (LuTheme.BG_AURORA.equals(v)) {
             View g = new View(this);
             g.setBackgroundResource(R.drawable.lu_bg_app);
             inner.addView(g, new FrameLayout.LayoutParams(-1, -1));
             View d = new View(this);
             d.setBackgroundResource(R.drawable.lu_doodles_tiled);
-            inner.addView(d, new FrameLayout.LayoutParams(-1, -1));
-        } else if (com.linkup.linkupmobile.utils.LuTheme.BG_CUSTOM.equals(v)) {
+            // зменшений візерунок: у натуральну величину в плитку влазив лише шматок одного малюнка
+            d.setPivotX(0);
+            d.setPivotY(0);
+            d.setScaleX(0.4f);
+            d.setScaleY(0.4f);
+            inner.addView(d, new FrameLayout.LayoutParams(dp(135), dp(185)));
+        } else if (LuTheme.BG_CUSTOM.equals(v)) {
             inner.setCardBackgroundColor(getColor(R.color.lu_k_0a));
             ImageView img = new ImageView(this);
-            java.io.File wf = com.linkup.linkupmobile.utils.LuTheme.wallpaperFile(this);
+            File wf = LuTheme.wallpaperFile(this);
             if (wf.exists()) {
                 img.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 Glide.with(this).load(wf).skipMemoryCache(true)
-                        .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE).into(img);
+                        .diskCacheStrategy(DiskCacheStrategy.NONE).into(img);
                 inner.addView(img, new FrameLayout.LayoutParams(-1, -1));
                 img = null;
                 // значок «змінити»: плитка показує ваше фото, але її можна натиснути, щоб обрати інше
@@ -2529,6 +3202,9 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
         out.putBoolean(STATE_PAGE, appearanceOpen && (stack.size() > 1 || onlyPage));
+        boolean onThemes = themesReopen;
+        for (Page pg : stack) if (L.t("Теми").contentEquals(pg.title.getText())) onThemes = true;
+        out.putBoolean(STATE_THEMES, onThemes && appearanceOpen);
         out.putBoolean(STATE_ONLY, onlyPage);
     }
 
@@ -2546,7 +3222,7 @@ public class SettingsActivity extends AppCompatActivity {
         return t;
     }
 
-    // ═════════════ Мова ═════════════
+    // Мова
 
     private void openLanguage() { openLanguage(true); }
 
@@ -2564,9 +3240,10 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
         clp.setMargins(dp(18), dp(14), 0, dp(8));
         c.addView(caption, clp);
-        androidx.cardview.widget.CardView preview = new androidx.cardview.widget.CardView(this);
+        CardView preview = new CardView(this);
         preview.setRadius(dp(24));
-        preview.setCardElevation(dp(4));
+        preview.setCardElevation(0); // тінь обрізалась по краях сторінки
+        preview.setForeground(previewEdge());
         preview.setCardBackgroundColor(Color.TRANSPARENT);
         FrameLayout pv = new FrameLayout(this);
         pv.addView(LayoutInflater.from(this).inflate(R.layout.view_lu_background, pv, false));
@@ -2577,14 +3254,13 @@ public class SettingsActivity extends AppCompatActivity {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setBackgroundResource(R.drawable.lu_chat_header_bg);
         head.setPadding(dp(14), dp(10), dp(14), dp(10));
-        View av = new View(this);
-        av.setBackgroundResource(R.drawable.lu_avatar_placeholder);
+        View av = previewAvatar();
         head.addView(av, new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         TextView pn = new TextView(this);
         pn.setTextColor(getColor(R.color.lu_text_primary));
-        pn.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        pn.setTypeface(LuFont.extrabold());
         TextView ps = new TextView(this);
         ps.setTextSize(11.5f);
         ps.setTextColor(getColor(R.color.lu_online_text));
@@ -2623,7 +3299,7 @@ public class SettingsActivity extends AppCompatActivity {
         chat.addView(input);
         preview.addView(pv);
         c.addView(preview, new LinearLayout.LayoutParams(-1, -2));
-        com.linkup.linkupmobile.utils.LuTheme.applyChatBackground(pv);
+        LuTheme.applyChatBackground(pv);
 
         // ── Список мов ──
         LinearLayout list = card(c, L.t("Мова інтерфейсу"));
@@ -2634,7 +3310,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView apply = new TextView(this);
         apply.setGravity(Gravity.CENTER);
         apply.setTextSize(15.5f);
-        apply.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        apply.setTypeface(LuFont.bold());
         apply.setTextColor(Color.WHITE);
         apply.setBackgroundResource(R.drawable.lu_btn_cta);
         applyBox.addView(apply, new FrameLayout.LayoutParams(-1, -1));
@@ -2650,7 +3326,7 @@ public class SettingsActivity extends AppCompatActivity {
             ps.setText(L.peek(code, "у мережі"));
             in.setText(L.peek(code, "Привіт! Як тобі новий LinkUp? 👋"));
             out.setText(L.peek(code, "Виглядає неймовірно 🔥"));
-            cap.setText(L.peek(code, "Повідомлення"));
+            cap.setText(L.message(code));
             apply.setText(L.peek(code, "Застосувати") + " · " + L.NAMES[sel[0]]);
             restartNote.setText(L.peek(code, "LinkUp перезапуститься, щоб змінити мову."));
             boolean changed = sel[0] != current;
@@ -2668,18 +3344,19 @@ public class SettingsActivity extends AppCompatActivity {
                     sp.setVisibility(View.VISIBLE);
                     bar.setAlpha(0f);
                     bar.setTranslationY(dp(40));
-                    bar.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+                    bar.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL)
+                            .setInterpolator(Motion.DECEL).start();
                 } else {
                     bar.setTag("hiding");
-                    bar.animate().alpha(0f).translationY(dp(40)).setDuration(com.linkup.linkupmobile.utils.Motion.FAST)
-                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.ACCEL).withEndAction(() -> {
+                    bar.animate().alpha(0f).translationY(dp(40)).setDuration(Motion.FAST)
+                            .setInterpolator(Motion.ACCEL).withEndAction(() -> {
                                 if ("hiding".equals(bar.getTag())) { bar.setVisibility(View.GONE); sp.setVisibility(View.GONE); bar.setTag(null); }
                             }).start();
                 }
             }
         };
 
+        final int[] ukTaps = {0}; // пасхалка: десять натискань на українську поспіль
         for (int i = 0; i < L.CODES.length; i++) {
             final int idx = i;
             Row r = new Row(list, R.drawable.lu_ic_globe, C_ACCENT, L.NAMES[i], L.REGIONS[i]).noChevron();
@@ -2689,15 +3366,20 @@ public class SettingsActivity extends AppCompatActivity {
             r.value("✓");
             r.value.setTextColor(C_ACCENT);
             r.value.setTextSize(18f);
-            r.value.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            r.value.setTypeface(LuFont.bold());
             r.click(() -> {
+                ukTaps[0] = "uk".equals(L.CODES[idx]) ? ukTaps[0] + 1 : 0;
+                if (ukTaps[0] == 10) {
+                    ukTaps[0] = 0;
+                    toast("ДА Я УВІМКНУВ ТВІЙ УКРАЇНСКИЙ");
+                }
                 if (sel[0] == idx) return;
                 sel[0] = idx;
                 refresh.run();
                 preview.animate().cancel();
                 preview.setScaleX(0.98f);
                 preview.setScaleY(0.98f);
-                preview.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+                preview.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
             });
             rows[i] = r;
         }
@@ -2706,9 +3388,10 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout floatBar = new LinearLayout(this);
         floatBar.setOrientation(LinearLayout.VERTICAL);
         floatBar.setClipToPadding(false);
-        floatBar.setPadding(dp(16), dp(10), dp(16), dp(12) + bars.bottom);
+        floatBar.setPadding(dp(16), dp(10), dp(16), dp(12) + bars.bottom); // панелі вкладок на вкладених сторінках немає
+        int fbBg = concept ? DesignConcept.groupedBg(this) : getColor(R.color.lu_bg_solid);
         floatBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{getColor(R.color.lu_bg_solid), getColor(R.color.lu_bg_solid), (getColor(R.color.lu_bg_solid) & 0x00FFFFFF)}));
+                new int[]{fbBg, fbBg, fbBg & 0x00FFFFFF}));
         applyBox.setElevation(dp(8));
         floatBar.addView(applyBox, new LinearLayout.LayoutParams(-1, dp(56)));
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
@@ -2723,7 +3406,7 @@ public class SettingsActivity extends AppCompatActivity {
             apply.setEnabled(false);
             apply.animate().alpha(0.6f).setDuration(120).start();
             v.postDelayed(() -> L.apply(this, L.CODES[sel[0]],
-                    com.linkup.linkupmobile.ui.main.MainActivity.class, SettingsActivity.class), 140);
+                    MainActivity.class, SettingsActivity.class), 140);
         });
         refresh.run();
 
@@ -2788,7 +3471,7 @@ public class SettingsActivity extends AppCompatActivity {
         return wrap;
     }
 
-    // ═════════════ Конфіденційність і безпека ═════════════
+    // Конфіденційність і безпека
 
     private void loadSecurity() {
         SettingsRepository.cachedProfile("security-status", r -> {
@@ -2829,6 +3512,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (rowPrivEmail != null) rowPrivEmail.value(security == null ? "…" : lastSeenLabel(priv("email")));
         if (rowPrivInvites != null) rowPrivInvites.value(security == null ? "…" : lastSeenLabel(priv("invites")));
         if (rowPrivMessages != null) rowPrivMessages.value(security == null ? "…" : lastSeenLabel(priv("messages")));
+        if (rowPrivReads != null) rowPrivReads.value(security == null ? "…" : lastSeenLabel(priv("readReceipts")));
         if (rowSessions != null) rowSessions.value(sessionsCount < 0 ? "…" : String.valueOf(sessionsCount));
         if (rowBlocked != null) rowBlocked.value(blockedCount < 0 ? "…" : String.valueOf(blockedCount));
     }
@@ -2897,6 +3581,10 @@ public class SettingsActivity extends AppCompatActivity {
                 .click(() -> onPrivacy("messages", L.t("Хто може починати з вами чат"),
                         L.t("«Мої контакти» — нові чати з вами зможуть почати лише ті, з ким ви вже листувались."),
                         new String[]{"everybody", "contacts"}));
+        rowPrivReads = new Row(priv, R.drawable.lu_ic_eye, C_TEAL, L.t("Звіти про прочитання"), null)
+                .click(() -> onPrivacy("readReceipts", L.t("Хто бачить, що ви прочитали"),
+                        L.t("«Ніхто» — в особистих чатах співрозмовники не побачать синіх галочок від вас, а ви — від них. У групах нічого не змінюється."),
+                        new String[]{"everybody", "nobody"}));
         // кольорові іконки — білим силуетом, як і решта рядків
 
         LinearLayout dev = card(c, L.t("Пристрої та люди"));
@@ -2962,8 +3650,8 @@ public class SettingsActivity extends AppCompatActivity {
     private void bindBioRow() {
         if (rowBio == null) return;
         boolean lock = AppLock.enabled(this);
-        boolean hw = com.linkup.linkupmobile.ui.auth.PinLockActivity.bioHardware(this);
-        boolean ready = com.linkup.linkupmobile.ui.auth.PinLockActivity.bioAvailable(this);
+        boolean hw = PinLockActivity.bioHardware(this);
+        boolean ready = PinLockActivity.bioAvailable(this);
         boolean show = lock && hw;
         rowBio.v.setVisibility(show ? View.VISIBLE : View.GONE);
         ViewGroup card = (ViewGroup) rowBio.v.getParent();
@@ -2975,7 +3663,7 @@ public class SettingsActivity extends AppCompatActivity {
             rowBio.sw.setVisibility(View.GONE);
             rowBio.chevron.setVisibility(View.VISIBLE);
             rowBio.setSub(L.t("Спершу додайте відбиток у налаштуваннях телефону"));
-            rowBio.v.setOnClickListener(x -> com.linkup.linkupmobile.ui.auth.PinLockActivity.openBioSettings(this));
+            rowBio.v.setOnClickListener(x -> PinLockActivity.openBioSettings(this));
             return;
         }
         rowBio.setSub(L.t("Відкривати LinkUp без введення коду"));
@@ -2986,7 +3674,7 @@ public class SettingsActivity extends AppCompatActivity {
                 return;
             }
             // вмикаємо лише після вдалої перевірки — так відомо, що відбиток справді працює
-            com.linkup.linkupmobile.ui.auth.PinLockActivity.confirmBio(this, L.t("Підтвердьте відбиток"), L.t("Скасувати"), () -> {
+            PinLockActivity.confirmBio(this, L.t("Підтвердьте відбиток"), L.t("Скасувати"), () -> {
                 AppPrefs.put(this, "app_lock_bio", true);
                 toast(L.t("Тепер LinkUp можна відкрити відбитком або обличчям"));
             }, () -> rowBio.sw.setChecked(false, true));
@@ -2995,11 +3683,11 @@ public class SettingsActivity extends AppCompatActivity {
 
     /** Щойно ввімкнули код-пароль — одразу запропонувати відбиток. */
     private void offerBio() {
-        if (!com.linkup.linkupmobile.ui.auth.PinLockActivity.bioAvailable(this) || AppPrefs.bool(this, "app_lock_bio", false)) return;
+        if (!PinLockActivity.bioAvailable(this) || AppPrefs.bool(this, "app_lock_bio", false)) return;
         choice(L.t("Відбиток пальця / обличчя"), L.t("Відкривати LinkUp відбитком замість коду? Код-пароль усе одно лишається запасним варіантом."),
                 new String[]{L.t("Увімкнути"), L.t("Не зараз")}, -1, -1, i -> {
                     if (i != 0) return;
-                    com.linkup.linkupmobile.ui.auth.PinLockActivity.confirmBio(this, L.t("Підтвердьте відбиток"), L.t("Скасувати"), () -> {
+                    PinLockActivity.confirmBio(this, L.t("Підтвердьте відбиток"), L.t("Скасувати"), () -> {
                         AppPrefs.put(this, "app_lock_bio", true);
                         toast(L.t("Тепер LinkUp можна відкрити відбитком або обличчям"));
                         bindBioRow();
@@ -3026,7 +3714,7 @@ public class SettingsActivity extends AppCompatActivity {
                     });
             return;
         }
-        java.util.List<String> opts = new java.util.ArrayList<>();
+        List<String> opts = new ArrayList<>();
         opts.add(L.t("Змінити код"));
         opts.add(L.t("Вимкнути"));
         choice(L.t("Код-пароль"), L.t("Увімкнено"), opts.toArray(new String[0]), -1, opts.size() - 1, i -> {
@@ -3069,7 +3757,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     // ── Сеанси ──
 
-    // ═════════════ Підключити комп'ютер (QR) ═════════════
+    // Підключити комп'ютер (QR)
 
     private void openConnectDesktop() {
         Page p = newPage(L.t("Підключити комп'ютер"));
@@ -3093,7 +3781,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView h = new TextView(this);
         h.setText(L.t("Увійдіть на комп'ютері без коду з пошти"));
         h.setTextSize(19f);
-        h.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        h.setTypeface(LuFont.extrabold());
         h.setTextColor(getColor(R.color.lu_tile_lilac_ink));
         h.setGravity(Gravity.CENTER);
         h.setPadding(0, dp(14), 0, dp(12));
@@ -3107,7 +3795,7 @@ public class SettingsActivity extends AppCompatActivity {
             n.setText(String.valueOf(i + 1));
             n.setGravity(Gravity.CENTER);
             n.setTextColor(C_ACCENT);
-            n.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            n.setTypeface(LuFont.bold());
             GradientDrawable nb = new GradientDrawable();
             nb.setShape(GradientDrawable.OVAL);
             nb.setColor(getColor(R.color.lu_tile_icon_bg));
@@ -3126,7 +3814,7 @@ public class SettingsActivity extends AppCompatActivity {
         scan.setGravity(Gravity.CENTER);
         scan.setTextColor(Color.WHITE);
         scan.setTextSize(15.5f);
-        scan.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        scan.setTypeface(LuFont.bold());
         GradientDrawable sb = new GradientDrawable();
         sb.setCornerRadius(dp(18));
         sb.setColor(C_ACCENT);
@@ -3143,7 +3831,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     /** Власний сканер у стилі LinkUp (QrScanActivity); результат — сирий текст QR. */
     private final ActivityResultLauncher<Intent> qrLauncher = registerForActivityResult(
-            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), res -> {
+            new ActivityResultContracts.StartActivityForResult(), res -> {
                 if (res.getResultCode() == RESULT_OK && res.getData() != null)
                     approveDesktopQr(res.getData().getStringExtra(QrScanActivity.EXTRA_QR));
             });
@@ -3153,8 +3841,8 @@ public class SettingsActivity extends AppCompatActivity {
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
-    private static final java.util.regex.Pattern QR_UUID =
-            java.util.regex.Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    private static final Pattern QR_UUID =
+            Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
     /**
      * QR-код могли підсунути (у повідомленні, на сайті, «відскануй і отримай Premium») — тоді вхід
@@ -3181,13 +3869,19 @@ public class SettingsActivity extends AppCompatActivity {
             Sheet s = sheet(L.t("Комп'ютер підключено"), L.t("LinkUp на комп'ютері вже відкривається з вашим акаунтом."));
             addCta(s, L.t("Готово"), false, s::dismiss);
         }, err -> {
-            String e = err.toLowerCase(java.util.Locale.ROOT);
+            String e = err.toLowerCase(Locale.ROOT);
             Toast.makeText(this, e.contains("expired") || e.contains("used") ? L.t("Код застарів — оновіть його на комп'ютері")
                     : e.contains("invalid") ? L.t("Це не код входу LinkUp") : L.t("Не вдалося підключити комп'ютер"), Toast.LENGTH_LONG).show();
         }, "token", raw);
     }
 
-    // ═════════════ Пам'ять і дані ═════════════
+    // Пам'ять і дані
+
+    /** Перемикач автозавантаження; вимкнено — у чаті плитка «завантажити» замість файлу. */
+    private void autoRow(LinearLayout card, int icon, int color, String title, String key) {
+        new Row(card, icon, color, title, null).toggle(
+                AppPrefs.bool(this, key, AutoDownload.def(key)), on -> AppPrefs.put(this, key, on));
+    }
 
     private void openStorage() {
         Page p = newPage(L.t("Пам'ять і дані"));
@@ -3203,7 +3897,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView total = new TextView(this);
         total.setText("…");
         total.setTextSize(30f);
-        total.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        total.setTypeface(LuFont.extrabold());
         total.setTextColor(getColor(R.color.lu_tile_sky_ink));
         sum.addView(total);
         TextView cap = new TextView(this);
@@ -3239,40 +3933,50 @@ public class SettingsActivity extends AppCompatActivity {
             rows[i].chevron.setVisibility(View.GONE);
         }
         Runnable[] refresh = new Runnable[1];
-        refresh[0] = () -> com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-            java.io.File glide = com.bumptech.glide.Glide.getPhotoCacheDir(this);
-            java.io.File chats = new java.io.File(getCacheDir(), "lu_cache");
+        refresh[0] = () -> LocalCache.IO.execute(() -> {
+            File glide = Glide.getPhotoCacheDir(this);
+            File chats = new File(getCacheDir(), "lu_cache");
             long media = dirSize(glide), chat = dirSize(chats);
             long all = dirSize(getCacheDir()) + dirSize(getExternalCacheDir());
             long other = Math.max(0, all - media - chat);
             long[] v = {media, other, chat};
             runOnUiThread(() -> {
                 if (isFinishing()) return;
-                total.setText(android.text.format.Formatter.formatShortFileSize(this, all));
+                total.setText(Formatter.formatShortFileSize(this, all));
                 for (int i = 0; i < 3; i++) {
-                    rows[i].value(android.text.format.Formatter.formatShortFileSize(this, v[i]));
+                    rows[i].value(Formatter.formatShortFileSize(this, v[i]));
                     LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) segs[i].getLayoutParams();
                     lp.weight = all > 0 ? Math.max(v[i] > 0 ? 0.02f : 0f, v[i] / (float) all) : 0f;
                     segs[i].setLayoutParams(lp);
                 }
             });
         });
+        // Автозавантаження: окремо для Wi-Fi і мобільної мережі (Wi-Fi з лімітом рахується як мобільна)
+        groupLabel(c, L.t("Автозавантаження через Wi-Fi")); // дві однакові групи — без підпису їх не розрізнити
+        LinearLayout wifi = card(c, L.t("Автозавантаження через Wi-Fi"));
+        autoRow(wifi, R.drawable.lu_ic_gallery, C_PINK, L.t("Фото"), AutoDownload.PHOTO_WIFI);
+        autoRow(wifi, R.drawable.lu_ic_download, C_BLUE, L.t("Обкладинки відео"), AutoDownload.VIDEO_WIFI);
+        groupLabel(c, L.t("Автозавантаження через мобільну мережу"));
+        LinearLayout cell = card(c, L.t("Автозавантаження через мобільну мережу"));
+        autoRow(cell, R.drawable.lu_ic_gallery, C_PINK, L.t("Фото"), AutoDownload.PHOTO_CELL);
+        autoRow(cell, R.drawable.lu_ic_download, C_BLUE, L.t("Обкладинки відео"), AutoDownload.VIDEO_CELL);
+
         LinearLayout act = card(c, L.t("Очищення"));
         new Row(act, R.drawable.lu_ic_gallery, C_PINK, L.t("Очистити фото й відео"), L.t("Знову завантажаться, коли відкриєте")).click(() ->
                 confirm(L.t("Очистити фото й відео?"), L.t("Повідомлення лишаються, а фото знову завантажаться, коли відкриєте."), L.t("Очистити"), true, () -> {
-                    com.bumptech.glide.Glide.get(this).clearMemory();
-                    com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-                        com.bumptech.glide.Glide.get(getApplicationContext()).clearDiskCache();
+                    Glide.get(this).clearMemory();
+                    LocalCache.IO.execute(() -> {
+                        Glide.get(getApplicationContext()).clearDiskCache();
                         runOnUiThread(() -> { Toast.makeText(this, L.t("Очищено"), Toast.LENGTH_SHORT).show(); refresh[0].run(); });
                     });
                 }));
         new Row(act, R.drawable.lu_ic_delete, C_ORANGE, L.t("Очистити голосові й файли"), L.t("Збережені на телефоні копії")).click(() ->
                 confirm(L.t("Очистити голосові й файли?"), L.t("Повідомлення лишаються — файли знову завантажаться, коли відкриєте."), L.t("Очистити"), true, () ->
-                        com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-                            java.io.File glide = com.bumptech.glide.Glide.getPhotoCacheDir(this);
-                            java.io.File chats = new java.io.File(getCacheDir(), "lu_cache");
-                            java.io.File[] fs = getCacheDir().listFiles();
-                            if (fs != null) for (java.io.File f : fs) {
+                        LocalCache.IO.execute(() -> {
+                            File glide = Glide.getPhotoCacheDir(this);
+                            File chats = new File(getCacheDir(), "lu_cache");
+                            File[] fs = getCacheDir().listFiles();
+                            if (fs != null) for (File f : fs) {
                                 if (glide != null && f.getAbsolutePath().equals(glide.getAbsolutePath())) continue;
                                 if (f.getAbsolutePath().equals(chats.getAbsolutePath())) continue;
                                 if (System.currentTimeMillis() - f.lastModified() < 60_000) continue; // щойно записане (голосове в роботі)
@@ -3286,46 +3990,46 @@ public class SettingsActivity extends AppCompatActivity {
         refresh[0].run();
     }
 
-    private static long dirSize(java.io.File f) {
+    private static long dirSize(File f) {
         if (f == null || !f.exists()) return 0;
         if (f.isFile()) return f.length();
         long s = 0;
-        java.io.File[] fs = f.listFiles();
-        if (fs != null) for (java.io.File x : fs) s += dirSize(x);
+        File[] fs = f.listFiles();
+        if (fs != null) for (File x : fs) s += dirSize(x);
         return s;
     }
 
-    private static void deleteTree(java.io.File f) {
+    private static void deleteTree(File f) {
         if (f == null || !f.exists()) return;
-        java.io.File[] fs = f.isDirectory() ? f.listFiles() : null;
-        if (fs != null) for (java.io.File x : fs) deleteTree(x);
+        File[] fs = f.isDirectory() ? f.listFiles() : null;
+        if (fs != null) for (File x : fs) deleteTree(x);
         //noinspection ResultOfMethodCallIgnored
         f.delete();
     }
 
-    // ═════════════ Мої тотеми ═════════════
+    // Мої тотеми
 
     private void openTotems() {
         Page p = newPage(L.t("Мої тотеми"));
         showPageSkeleton(p);
         push(p);
-        new com.linkup.linkupmobile.data.repository.ChatRepository().cachedChats(new com.linkup.linkupmobile.data.repository.ChatRepository.ChatsCallback() {
-            @Override public void onSuccess(List<com.linkup.linkupmobile.data.model.Chat> chats) { runOnUiThread(() -> fillTotems(p, chats)); }
+        new ChatRepository().cachedChats(new ChatRepository.ChatsCallback() {
+            @Override public void onSuccess(List<Chat> chats) { runOnUiThread(() -> fillTotems(p, chats)); }
             @Override public void onError(String message) { runOnUiThread(() -> fillTotems(p, new ArrayList<>())); }
         });
     }
 
-    private void fillTotems(Page p, List<com.linkup.linkupmobile.data.model.Chat> chats) {
+    private void fillTotems(Page p, List<Chat> chats) {
         if (isFinishing()) return;
         hidePageSkeleton(p);
         LinearLayout c = p.content;
-        final class E { String id, name; com.linkup.linkupmobile.data.model.Streak s; }
+        final class E { String id, name; Streak s; }
         List<E> list = new ArrayList<>();
         int hatched = 0, best = 0, days = 0;
-        for (com.linkup.linkupmobile.data.model.Chat ch : chats) {
+        for (Chat ch : chats) {
             if (ch == null || ch.getId() == null) continue;
-            com.linkup.linkupmobile.data.model.Streak s = ch.getStreak() != null ? ch.getStreak()
-                    : com.linkup.linkupmobile.data.repository.ChatRepository.STREAKS.get(ch.getId());
+            Streak s = ch.getStreak() != null ? ch.getStreak()
+                    : ChatRepository.STREAKS.get(ch.getId());
             if (s == null || !s.any()) continue;
             E e = new E();
             e.id = ch.getId();
@@ -3336,7 +4040,7 @@ public class SettingsActivity extends AppCompatActivity {
             best = Math.max(best, Math.max(s.best, s.streak));
             days += s.xp;
         }
-        java.util.Collections.sort(list, (x, y) -> {
+        Collections.sort(list, (x, y) -> {
             if (x.s.hatched() != y.s.hatched()) return x.s.hatched() ? -1 : 1;
             return Integer.compare(y.s.xp, x.s.xp);
         });
@@ -3356,7 +4060,7 @@ public class SettingsActivity extends AppCompatActivity {
             TextView n = new TextView(this);
             n.setText(m[i][0]);
             n.setTextSize(24f);
-            n.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+            n.setTypeface(LuFont.extrabold());
             n.setTextColor(getColor(R.color.lu_text_primary));
             t.addView(n);
             TextView l = new TextView(this);
@@ -3364,7 +4068,7 @@ public class SettingsActivity extends AppCompatActivity {
             l.setTextSize(12f);
             l.setTextColor(getColor(R.color.lu_text_secondary));
             t.addView(l);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1f); // усі три однакові заввишки
             if (i > 0) lp.setMarginStart(dp(8));
             stats.addView(t, lp);
         }
@@ -3392,16 +4096,16 @@ public class SettingsActivity extends AppCompatActivity {
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setPadding(dp(10), dp(14), dp(10), dp(12));
             cell.setBackgroundResource(R.drawable.lu_settings_card);
-            com.linkup.linkupmobile.ui.custom.TotemView tv = new com.linkup.linkupmobile.ui.custom.TotemView(this);
-            tv.set(e.s, !com.linkup.linkupmobile.utils.Perf.isLowEnd(this));
+            TotemView tv = new TotemView(this);
+            tv.set(e.s, !Perf.isLowEnd(this));
             cell.addView(tv, new LinearLayout.LayoutParams(dp(72), dp(72)));
             TextView nm = new TextView(this);
             nm.setText(e.s.hatched() && e.s.totemName != null && !e.s.totemName.isEmpty() ? e.s.totemName : e.name);
             nm.setTextSize(15f);
-            nm.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+            nm.setTypeface(LuFont.extrabold());
             nm.setTextColor(getColor(R.color.lu_text_primary));
             nm.setSingleLine(true);
-            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nm.setEllipsize(TextUtils.TruncateAt.END);
             nm.setGravity(Gravity.CENTER);
             nm.setPadding(0, dp(6), 0, 0);
             cell.addView(nm);
@@ -3411,10 +4115,10 @@ public class SettingsActivity extends AppCompatActivity {
             sub.setTextSize(12f);
             sub.setTextColor(getColor(R.color.lu_text_secondary));
             sub.setSingleLine(true);
-            sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            sub.setEllipsize(TextUtils.TruncateAt.END);
             sub.setGravity(Gravity.CENTER);
             cell.addView(sub);
-            cell.setOnClickListener(v -> com.linkup.linkupmobile.ui.chat.TotemSheet.show(this, e.id, e.s, e.name, s2 -> { }));
+            cell.setOnClickListener(v -> TotemSheet.show(this, e.id, e.s, e.name, s2 -> { }));
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1f);
             if (i % 2 == 1) cl.setMarginStart(dp(8));
             row.addView(cell, cl);
@@ -3461,12 +4165,12 @@ public class SettingsActivity extends AppCompatActivity {
             for (JsonObject s : others) {
                 Row row = new Row(list, deviceIcon(str(s, "device_info")), C_BLUE, deviceName(str(s, "device_info")),
                         L.t("Останній вхід: ") + when(str(s, "last_used_at")));
-                row.value(L.t("Завершити"));
+                row.stickyValue(L.t("Завершити"));
                 row.value.setTextColor(C_RED);
                 row.noChevron();
                 row.click(() -> confirm(L.t("Завершити сеанс?"), deviceName(str(s, "device_info")) + L.t(" вийде з акаунта."), L.t("Завершити"), true,
                         () -> SettingsRepository.call(EdgeClient.FN_AUTH, "revoke-session", x -> {
-                            row.v.animate().alpha(0f).translationX(dp(40)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).withEndAction(() -> {
+                            row.v.animate().alpha(0f).translationX(dp(40)).setDuration(Motion.NORMAL).withEndAction(() -> {
                                 row.v.setVisibility(View.GONE);
                                 toast(L.t("Сеанс завершено"));
                                 openSessionsRefresh(p);
@@ -3478,7 +4182,7 @@ public class SettingsActivity extends AppCompatActivity {
             all.setGravity(Gravity.CENTER);
             all.setTextColor(C_RED);
             all.setTextSize(15f);
-            all.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            all.setTypeface(LuFont.bold());
             all.setBackgroundResource(R.drawable.lu_btn_danger_glass);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52));
             lp.topMargin = dp(18);
@@ -3497,8 +4201,8 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private static int deviceIcon(String info) {
-        String s = info != null ? info.toLowerCase() : "";
-        return s.contains("android") || s.contains("iphone") || s.contains("ios") ? R.drawable.lu_ic_phone_device : R.drawable.lu_ic_laptop;
+        String s = info != null ? info.toLowerCase(Locale.ROOT) : "";
+        return s.contains("android") || s.contains("linkup admin") || s.contains("iphone") || s.contains("ios") ? R.drawable.lu_ic_phone_device : R.drawable.lu_ic_laptop;
     }
 
     private static String deviceName(String info) {
@@ -3523,7 +4227,7 @@ public class SettingsActivity extends AppCompatActivity {
         push(p);
         SettingsRepository.call(EdgeClient.FN_CHAT, "blocked-list", r -> {
             hidePageSkeleton(p);
-            com.google.gson.JsonArray users = EdgeClient.arr(r, "users");
+            JsonArray users = EdgeClient.arr(r, "users");
             blockedCount = users.size();
             pageHero(p.content, R.drawable.lu_ic_block, H_ROSE,
                     users.size() == 0 ? L.t("Нікого") : plural(users.size(), L.t("людина"), L.t("людини"), L.t("людей")),
@@ -3547,13 +4251,13 @@ public class SettingsActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams lp = row.icon.getLayoutParams();
                     lp.width = lp.height = dp(34);
                     row.icon.setLayoutParams(lp);
-                    if (!isDestroyed()) Glide.with(this).load(av).circleCrop().into(row.icon);
+                    if (!isDestroyed()) Glide.with(this).load(av).transform(AvatarCrop.get()).into(row.icon);
                 }
                 row.noChevron();
                 row.value(L.t("Розблокувати"));
                 row.value.setTextColor(C_ACCENT);
                 row.click(() -> SettingsRepository.call(EdgeClient.FN_CHAT, "unblock-user", x -> {
-                    row.v.animate().alpha(0f).translationX(dp(40)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
+                    row.v.animate().alpha(0f).translationX(dp(40)).setDuration(Motion.NORMAL)
                             .withEndAction(() -> row.v.setVisibility(View.GONE)).start();
                     blockedCount = Math.max(0, blockedCount - 1);
                     toast((name.isEmpty() ? L.t("Користувача") : name) + L.t(" розблоковано"));
@@ -3566,737 +4270,13 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
-    // ═════════════ Мої боти ═════════════
+    // Мої боти — у SettingsBots
 
-    private static final String[] KW_MODES = {"contains", "exact", "starts"};
+    private final SettingsBots settingsBots = new SettingsBots(this);
 
-    private static String kwModeLabel(String m) {
-        if ("exact".equals(m)) return L.t("дорівнює");
-        if ("starts".equals(m)) return L.t("починається з");
-        return L.t("містить");
-    }
+    private void openBots() { settingsBots.openBots(); }
 
-    private static String botState(JsonObject b) {
-        if (!EdgeClient.bool(b, "enabled")) return L.t("вимкнено");
-        List<String> m = new ArrayList<>();
-        if (EdgeClient.bool(b, "useBuilder")) m.add(L.t("конструктор"));
-        if (str(b, "webhookUrl") != null) m.add("webhook");
-        else if (str(b, "lastApiAt") != null) m.add("API");
-        return android.text.TextUtils.join(" · ", m);
-    }
-
-    private void copyText(String s) {
-        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("LinkUp", s));
-        toast(L.t("Скопійовано ✓"));
-    }
-
-    /** Поле форми з підписом над ним. */
-    private EditText botField(LinearLayout parent, String label, String value, String hint, boolean multi, int maxLen) {
-        if (label != null) {
-            TextView l = new TextView(this);
-            l.setText(label);
-            l.setTextSize(12.5f);
-            l.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
-            l.setTextColor(getColor(R.color.lu_text_secondary));
-            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, -2);
-            ll.setMargins(dp(4), parent.getChildCount() > 0 ? dp(12) : 0, dp(4), dp(6));
-            parent.addView(l, ll);
-        }
-        EditText e = new EditText(this, null, 0, R.style.LuEditField_Code);
-        e.setText(value != null ? value : "");
-        e.setHint(hint);
-        if (maxLen > 0) e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(maxLen)});
-        if (multi) {
-            e.setSingleLine(false);
-            e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-            e.setGravity(Gravity.TOP | Gravity.START);
-            e.setMinLines(2);
-            e.setMaxLines(8);
-            e.setPadding(dp(16), dp(13), dp(16), dp(13));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            if (label == null && parent.getChildCount() > 0) lp.topMargin = dp(8);
-            parent.addView(e, lp);
-        } else {
-            e.setSingleLine(true);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
-            if (label == null && parent.getChildCount() > 0) lp.topMargin = dp(8);
-            parent.addView(e, lp);
-        }
-        return e;
-    }
-
-    private TextView botButton(LinearLayout parent, String text, boolean primary, Runnable click) {
-        TextView b = new TextView(this);
-        b.setText(text);
-        b.setGravity(Gravity.CENTER);
-        b.setTextSize(15f);
-        b.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
-        if (primary) {
-            b.setTextColor(Color.WHITE);
-            b.setBackgroundResource(R.drawable.lu_btn_cta);
-        } else {
-            b.setTextColor(C_ACCENT);
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(16));
-            g.setColor(com.linkup.linkupmobile.utils.LuTheme.accent(this, 0x1F));
-            b.setBackground(g);
-        }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(primary ? 52 : 46));
-        lp.topMargin = dp(14);
-        parent.addView(b, lp);
-        b.setOnClickListener(v -> click.run());
-        return b;
-    }
-
-    private TextView botLink(LinearLayout parent, String text, Runnable click) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextColor(C_ACCENT);
-        t.setTextSize(14.5f);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
-        t.setPadding(dp(6), dp(12), dp(6), dp(4));
-        parent.addView(t);
-        t.setOnClickListener(v -> click.run());
-        return t;
-    }
-
-    private TextView botError(LinearLayout parent) {
-        TextView e = new TextView(this);
-        e.setTextColor(getColor(R.color.lu_error));
-        e.setTextSize(13);
-        e.setVisibility(View.GONE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(10);
-        parent.addView(e, lp);
-        return e;
-    }
-
-    private LinearLayout formCard(LinearLayout parent, String section) {
-        LinearLayout c = card(parent, section);
-        c.setPadding(dp(12), dp(12), dp(12), dp(12));
-        return c;
-    }
-
-    private TextView bullets(LinearLayout parent, String... lines) {
-        StringBuilder sb = new StringBuilder();
-        for (String l : lines) {
-            if (sb.length() > 0) sb.append("\n\n");
-            sb.append("•  ").append(l);
-        }
-        TextView t = new TextView(this);
-        t.setText(sb);
-        t.setTextSize(13f);
-        t.setLineSpacing(dp(2), 1f);
-        t.setTextColor(getColor(R.color.lu_text_secondary));
-        t.setPadding(dp(6), dp(4), dp(6), dp(4));
-        parent.addView(t);
-        return t;
-    }
-
-    private void openBots() {
-        Page p = newPage(L.t("Мої боти"));
-        showPageSkeleton(p);
-        push(p);
-        p.onReturn = () -> loadBots(p);
-        loadBots(p);
-    }
-
-    private void loadBots(Page p) {
-        SettingsRepository.call(com.linkup.linkupmobile.data.repository.Bots.FN, "list", r -> {
-            if (isDestroyed()) return;
-            hidePageSkeleton(p);
-            fillBots(p, EdgeClient.arr(r, "bots"));
-        }, err -> {
-            hidePageSkeleton(p);
-            if (p.content.getChildCount() == 0) note(p.content, com.linkup.linkupmobile.data.repository.Bots.human(err));
-        });
-    }
-
-    private void fillBots(Page p, com.google.gson.JsonArray bots) {
-        LinearLayout c = p.content;
-        c.removeAllViews();
-        pageHero(c, R.drawable.lu_ic_robot, H_SKY,
-                bots.size() == 0 ? L.t("Ботів ще немає") : plural(bots.size(), L.t("бот"), L.t("боти"), L.t("ботів")),
-                L.t("Бот відповідає в чатах сам: за правилами конструктора або через ваш код (Bot API)."));
-        if (bots.size() > 0) {
-            LinearLayout list = card(c, L.t("Боти"));
-            for (JsonElement e : bots) {
-                if (!e.isJsonObject()) continue;
-                JsonObject b = e.getAsJsonObject();
-                String tag = str(b, "tag");
-                Row row = new Row(list, R.drawable.lu_ic_robot, EdgeClient.bool(b, "enabled") ? C_BLUE : C_GRAY,
-                        nz(str(b, "name")), tag != null ? "~" + tag : null);
-                String st = botState(b);
-                row.value(st.isEmpty() ? null : st);
-                String av = str(b, "avatarUrl");
-                if (av != null && !av.isEmpty() && !isDestroyed()) {
-                    row.iconBg.setBackground(null);
-                    ViewGroup.LayoutParams lp = row.icon.getLayoutParams();
-                    lp.width = lp.height = dp(34);
-                    row.icon.setLayoutParams(lp);
-                    row.icon.clearColorFilter();
-                    Glide.with(this).load(av).circleCrop().into(row.icon);
-                }
-                row.click(() -> openBotEditor(b, 0));
-            }
-        }
-        botButton(c, L.t("Створити бота"), true, () -> createBot(p));
-        LinearLayout sec = formCard(c, L.t("Безпека"));
-        bullets(sec,
-                L.t("Токен показується лише раз; на сервері зберігається тільки його відбиток."),
-                L.t("Бот бачить лише нові повідомлення в чатах, куди його додали. У групах — тільки /команди, згадки ~бота й відповіді йому."),
-                L.t("Секретні чати й пошта користувачів ботам недоступні. Писати першим бот не може."),
-                L.t("Ліміти на повідомлення, webhook — лише https на публічну адресу."));
-        cascade(c, 0);
-    }
-
-    private void createBot(Page listPage) {
-        Page p = newPage(L.t("Новий бот"));
-        LinearLayout f = formCard(p.content, null);
-        EditText name = botField(f, L.t("Назва"), "", L.t("Назва, наприклад «Погода»"), false, 64);
-        EditText tag = botField(f, L.t("Тег (~)"), "", L.t("тег, наприклад weather_bot"), false, 33);
-        tag.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        TextView hint = new TextView(this);
-        hint.setText(L.t("Тег має закінчуватися на «bot», наприклад weather_bot. За ним бота знаходять і згадують у чатах."));
-        hint.setTextSize(12.5f);
-        hint.setTextColor(getColor(R.color.lu_text_hint));
-        hint.setPadding(dp(4), dp(6), dp(4), 0);
-        f.addView(hint);
-        EditText about = botField(f, L.t("Про бота"), "", L.t("Коротко про бота (необов'язково)"), false, 300);
-        TextView err = botError(f);
-        TextView[] cta = new TextView[1];
-        cta[0] = botButton(f, L.t("Створити"), true, () -> {
-            String n = name.getText().toString().trim(), t = tag.getText().toString().trim().replaceFirst("^~", "");
-            if (n.isEmpty()) { shake(name); return; }
-            if (t.isEmpty()) { shake(tag); return; }
-            err.setVisibility(View.GONE);
-            cta[0].setEnabled(false);
-            cta[0].setAlpha(0.6f);
-            SettingsRepository.call(com.linkup.linkupmobile.data.repository.Bots.FN, "create", r -> {
-                if (isDestroyed()) return;
-                JsonObject bot = EdgeClient.obj(r, "bot");
-                String token = str(r, "token");
-                hideKeyboard();
-                pop();
-                handler.postDelayed(() -> showBotToken(token, true, () -> { if (bot != null) openBotEditor(bot, 0); }), 140);
-            }, e -> {
-                cta[0].setEnabled(true);
-                cta[0].setAlpha(1f);
-                err.setText(com.linkup.linkupmobile.data.repository.Bots.human(e));
-                err.setVisibility(View.VISIBLE);
-                shake(err);
-            }, "name", n, "tag", t, "about", about.getText().toString().trim());
-        });
-        push(p);
-        name.requestFocus();
-    }
-
-    /** Токен показується один раз: моноширинний, «Копіювати», попередження, «Я зберіг токен». */
-    private void showBotToken(String token, boolean created, Runnable done) {
-        Page p = newPage(L.t("Токен бота"));
-        LinearLayout c = p.content;
-        pageHero(c, R.drawable.lu_ic_key, H_MINT, created ? L.t("Бота створено!") : L.t("Новий токен"),
-                L.t("Збережіть токен зараз — більше ми його не покажемо."));
-        LinearLayout box = formCard(c, null);
-        TextView t = new TextView(this);
-        t.setText(token != null ? token : "—");
-        t.setTypeface(android.graphics.Typeface.MONOSPACE);
-        t.setTextSize(13.5f);
-        t.setTextColor(getColor(R.color.lu_text_primary));
-        t.setTextIsSelectable(true);
-        t.setPadding(dp(12), dp(12), dp(12), dp(12));
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(14));
-        g.setColor(com.linkup.linkupmobile.utils.LuTheme.accent(this, 0x14));
-        t.setBackground(g);
-        box.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        botButton(box, L.t("Копіювати"), false, () -> { if (token != null) copyText(token); });
-        note(c, L.t("Хто має токен, той керує ботом. Не публікуйте його й не вставляйте в код, який бачать інші. Якщо токен витік — згенеруйте новий: старий одразу перестане працювати."));
-        botButton(c, L.t("Я зберіг токен"), true, () -> {
-            pop();
-            if (done != null) handler.postDelayed(done::run, 140);
-        });
-        push(p);
-    }
-
-    // ── редактор ──
-
-    private void openBotEditor(JsonObject bot, int tab) {
-        Page p = newPage(nz(str(bot, "name")));
-        JsonObject[] cur = {bot};
-        LinearLayout tabs = new LinearLayout(this);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
-        GradientDrawable tg = new GradientDrawable();
-        tg.setCornerRadius(dp(18));
-        tg.setColor(getColor(R.color.lu_card));
-        tg.setStroke(Math.max(1, dp(1)), getColor(R.color.lu_card_edge));
-        tabs.setBackground(tg);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
-        tl.topMargin = dp(8);
-        p.content.addView(tabs, tl);
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        p.content.addView(body, new LinearLayout.LayoutParams(-1, -2));
-        String[] titles = {L.t("Основне"), L.t("Конструктор"), "Bot API"};
-        TextView[] tv = new TextView[titles.length];
-        int[] sel = {tab};
-        Runnable[] render = new Runnable[1];
-        render[0] = () -> {
-            for (int i = 0; i < tv.length; i++) {
-                boolean on = i == sel[0];
-                GradientDrawable g = new GradientDrawable();
-                g.setCornerRadius(dp(14));
-                g.setColor(on ? C_ACCENT : Color.TRANSPARENT);
-                tv[i].setBackground(g);
-                tv[i].setTextColor(on ? Color.WHITE : getColor(R.color.lu_text_secondary));
-            }
-            body.removeAllViews();
-            JsonObject b = cur[0];
-            Runnable reload = render[0];
-            BotSaved saved = nb -> {
-                cur[0] = nb;
-                p.title.setText(nz(str(nb, "name")));
-                com.linkup.linkupmobile.data.repository.Bots.forget(str(nb, "id"));
-                render[0].run();
-            };
-            if (sel[0] == 1) botBuilderTab(body, b, saved);
-            else if (sel[0] == 2) botApiTab(body, b, saved, reload);
-            else botMainTab(p, body, b, saved);
-            cascade(body, 0);
-        };
-        for (int i = 0; i < titles.length; i++) {
-            final int idx = i;
-            TextView t = new TextView(this);
-            t.setText(titles[i]);
-            t.setGravity(Gravity.CENTER);
-            t.setTextSize(13.5f);
-            t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
-            t.setSingleLine(true);
-            t.setOnClickListener(v -> {
-                if (sel[0] == idx) return;
-                sel[0] = idx;
-                hideKeyboard();
-                render[0].run();
-                p.scroll.smoothScrollTo(0, 0);
-            });
-            tabs.addView(t, new LinearLayout.LayoutParams(0, dp(40), 1f));
-            tv[i] = t;
-        }
-        render[0].run();
-        push(p);
-    }
-
-    private interface BotSaved { void saved(JsonObject bot); }
-
-    /** update { botId, ... } → новий вигляд бота. */
-    private void botUpdate(JsonObject bot, TextView cta, TextView err, BotSaved ok, Object... kv) {
-        if (cta != null) { cta.setEnabled(false); cta.setAlpha(0.6f); }
-        if (err != null) err.setVisibility(View.GONE);
-        Object[] args = new Object[kv.length + 2];
-        args[0] = "botId";
-        args[1] = str(bot, "id");
-        System.arraycopy(kv, 0, args, 2, kv.length);
-        SettingsRepository.call(com.linkup.linkupmobile.data.repository.Bots.FN, "update", r -> {
-            if (isDestroyed()) return;
-            if (cta != null) { cta.setEnabled(true); cta.setAlpha(1f); }
-            toast(L.t("Збережено"));
-            JsonObject nb = EdgeClient.obj(r, "bot");
-            if (nb != null && ok != null) ok.saved(nb);
-        }, e -> {
-            if (cta != null) { cta.setEnabled(true); cta.setAlpha(1f); }
-            String m = com.linkup.linkupmobile.data.repository.Bots.human(e);
-            if (err != null) { err.setText(m); err.setVisibility(View.VISIBLE); shake(err); }
-            else toast(m);
-        }, args);
-    }
-
-    private void botMainTab(Page p, LinearLayout body, JsonObject bot, BotSaved saved) {
-        LinearLayout f = formCard(body, L.t("Основне"));
-        EditText name = botField(f, L.t("Назва"), str(bot, "name"), L.t("Назва"), false, 64);
-        EditText about = botField(f, L.t("Про бота"), str(bot, "about"), L.t("Коротко про бота (необов'язково)"), false, 300);
-        EditText desc = botField(f, L.t("Опис"), str(bot, "description"),
-                L.t("Що вміє бот — це побачать у порожньому чаті перед «Почати»"), true, 512);
-
-        boolean[] enabled = {EdgeClient.bool(bot, "enabled")}, privacy = {EdgeClient.bool(bot, "privacy")};
-        LinearLayout sw = card(body, null);
-        new Row(sw, R.drawable.lu_ic_robot, C_GREEN, L.t("Бот увімкнений"), null).toggle(enabled[0], on -> enabled[0] = on);
-        new Row(sw, R.drawable.lu_ic_shield, C_PURPLE, L.t("Режим приватності"),
-                L.t("У групах бот отримує лише /команди, згадки ~бота й відповіді йому")).toggle(privacy[0], on -> privacy[0] = on);
-
-        TextView err = botError(body);
-        TextView[] cta = new TextView[1];
-        cta[0] = botButton(body, L.t("Зберегти"), true, () -> {
-            if (name.getText().toString().trim().isEmpty()) { shake(name); return; }
-            hideKeyboard();
-            botUpdate(bot, cta[0], err, saved,
-                    "name", name.getText().toString().trim(), "about", about.getText().toString().trim(),
-                    "description", desc.getText().toString().trim(), "enabled", enabled[0], "privacy", privacy[0]);
-        });
-
-        LinearLayout use = card(body, L.t("Використання"));
-        new Row(use, R.drawable.lu_ic_chat_bubble, C_ACCENT, L.t("Відкрити чат із ботом"), null).click(() -> openBotChat(bot));
-        note(body, L.t("Щоб додати бота в групу, відкрийте групу → «Додати учасників» і знайдіть ~") + nz(str(bot, "tag")));
-
-        LinearLayout danger = card(body, null);
-        ((LinearLayout.LayoutParams) danger.getLayoutParams()).topMargin = dp(22);
-        new Row(danger, R.drawable.lu_ic_delete, C_RED, L.t("Видалити бота"), null).danger().noChevron().click(() ->
-                confirm(L.t("Видалити бота?"), L.t("Бот зникне з усіх чатів, а його тег звільниться. Повідомлення бота лишаться в історії."),
-                        L.t("Видалити"), true, () -> SettingsRepository.call(com.linkup.linkupmobile.data.repository.Bots.FN, "delete", r -> {
-                            com.linkup.linkupmobile.data.repository.Bots.forget(str(bot, "id"));
-                            toast(L.t("Бота видалено"));
-                            if (stack.peek() == p) pop();
-                        }, e -> toast(com.linkup.linkupmobile.data.repository.Bots.human(e)), "botId", str(bot, "id"))));
-    }
-
-    private void openBotChat(JsonObject bot) {
-        String id = str(bot, "id");
-        if (id == null) return;
-        com.linkup.linkupmobile.data.repository.Bots.start(id, chatId -> {
-            if (isDestroyed() || chatId == null) return;
-            Intent i = new Intent(this, com.linkup.linkupmobile.ui.chat.ChatActivity.class);
-            i.putExtra("CHAT_ID", chatId);
-            i.putExtra("CHAT_NAME", nz(str(bot, "name")));
-            i.putExtra("CHAT_AVATAR", str(bot, "avatarUrl"));
-            i.putExtra("CURRENT_USER_ID", EdgeClient.getMyUserId());
-            i.putExtra("CHAT_TYPE", "private");
-            i.putExtra("OTHER_USER_ID", id);
-            startActivity(i);
-        }, this::toast);
-    }
-
-    // ── конструктор ──
-
-    private static final class CmdRow { EditText cmd, desc, reply, buttons; View node; }
-    private static final class KwRow { EditText match, reply, buttons; String[] mode = {"contains"}; View node; }
-
-    private void botBuilderTab(LinearLayout body, JsonObject bot, BotSaved saved) {
-        JsonObject rules = EdgeClient.obj(bot, "rules");
-        if (rules == null) rules = new JsonObject();
-
-        boolean[] use = {EdgeClient.bool(bot, "useBuilder")};
-        LinearLayout head = card(body, null);
-        new Row(head, R.drawable.lu_ic_robot, C_ACCENT, L.t("Відповідати за правилами конструктора"), null).toggle(use[0], on -> use[0] = on);
-        note(body, L.t("Конструктор відповідає сам, без сервера й коду. У тексті можна писати {name} — ім'я співрозмовника, {tag} — його ~тег, {bot} — назву бота."));
-
-        LinearLayout tips = formCard(body, L.t("Підказки"));
-        bullets(tips,
-                L.t("Змінні: {name}, {tag}, {bot}, {args} — текст після команди (/weather Київ → «Київ»), {text} — усе повідомлення, {date}, {time}."),
-                L.t("Кілька варіантів відповіді розділіть рядком «---» — бот вибиратиме випадковий."),
-                L.t("Кнопки: кожен рядок — ряд кнопок, кнопки в ряду через «|». «Текст -> /команда» запускає правило команди, «Текст -> слово» — правило ключового слова, «Текст -> https://…» відкриває посилання."),
-                L.t("Поки код бота (Bot API) на зв'язку, конструктор мовчить; вмикається, коли код зупинено."));
-
-        String btnHint = L.t("Кнопки (необов'язково): Погода -> /weather | Сайт -> https://…");
-
-        LinearLayout st = formCard(body, L.t("Привітання (/start)"));
-        EditText start = botField(st, null, str(rules, "start"), L.t("Привітання на /start, наприклад: Привіт, {name}! Я вмію…"), true, 2000);
-        EditText startBtns = botField(st, null, str(rules, "start_buttons"), btnHint, true, 1000);
-
-        // команди: меню «/» (commands) + відповіді конструктора (rules.commands)
-        java.util.LinkedHashMap<String, String> descs = new java.util.LinkedHashMap<>();
-        for (JsonElement e : EdgeClient.arr(bot, "commands")) {
-            if (!e.isJsonObject()) continue;
-            String c = str(e.getAsJsonObject(), "command");
-            if (c != null) descs.put(c, nz(str(e.getAsJsonObject(), "description")));
-        }
-        java.util.LinkedHashMap<String, JsonObject> replies = new java.util.LinkedHashMap<>();
-        for (JsonElement e : EdgeClient.arr(rules, "commands")) {
-            if (!e.isJsonObject()) continue;
-            String c = str(e.getAsJsonObject(), "command");
-            if (c != null) replies.put(c, e.getAsJsonObject());
-        }
-        List<String> names = new ArrayList<>(descs.keySet());
-        for (String k : replies.keySet()) if (!names.contains(k)) names.add(k);
-        names.remove("start");
-
-        LinearLayout cmds = formCard(body, L.t("Команди"));
-        LinearLayout cmdBox = new LinearLayout(this);
-        cmdBox.setOrientation(LinearLayout.VERTICAL);
-        cmds.addView(cmdBox);
-        List<CmdRow> cmdRows = new ArrayList<>();
-        java.util.function.Consumer<String[]> addCmd = v -> {
-            CmdRow row = new CmdRow();
-            LinearLayout node = new LinearLayout(this);
-            node.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout line = new LinearLayout(this);
-            line.setGravity(Gravity.CENTER_VERTICAL);
-            TextView slash = new TextView(this);
-            slash.setText("/");
-            slash.setTextSize(18);
-            slash.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
-            slash.setTextColor(C_ACCENT);
-            slash.setPadding(dp(4), 0, dp(6), 0);
-            line.addView(slash);
-            row.cmd = new EditText(this, null, 0, R.style.LuEditField_Code);
-            row.cmd.setSingleLine(true);
-            row.cmd.setHint("command");
-            row.cmd.setText(v[0]);
-            row.cmd.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            row.cmd.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
-            line.addView(row.cmd, new LinearLayout.LayoutParams(0, dp(48), 1f));
-            TextView rm = new TextView(this);
-            rm.setText("✕");
-            rm.setTextSize(16);
-            rm.setGravity(Gravity.CENTER);
-            rm.setTextColor(getColor(R.color.lu_text_hint));
-            line.addView(rm, new LinearLayout.LayoutParams(dp(40), dp(48)));
-            node.addView(line);
-            row.desc = botField(node, null, v[1], L.t("Опис у меню"), false, 256);
-            row.reply = botField(node, null, v[2], L.t("Відповідь (порожньо — обробляє ваш код)"), true, 2000);
-            row.buttons = botField(node, null, v[3], btnHint, true, 1000);
-            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2);
-            if (cmdBox.getChildCount() > 0) nl.topMargin = dp(18);
-            cmdBox.addView(node, nl);
-            row.node = node;
-            cmdRows.add(row);
-            rm.setOnClickListener(x -> { cmdRows.remove(row); cmdBox.removeView(node); });
-        };
-        for (String n : names) {
-            JsonObject rr = replies.get(n);
-            addCmd.accept(new String[]{n, nz(descs.get(n)), rr != null ? nz(str(rr, "reply")) : "", rr != null ? nz(str(rr, "buttons")) : ""});
-        }
-        botLink(cmds, L.t("+ Команда"), () -> addCmd.accept(new String[]{"", "", "", ""}));
-
-        LinearLayout kws = formCard(body, L.t("Ключові слова"));
-        TextView kwNote = new TextView(this);
-        kwNote.setText(L.t("Відповідь, якщо повідомлення містить слово, дорівнює йому або починається з нього."));
-        kwNote.setTextSize(12.5f);
-        kwNote.setTextColor(getColor(R.color.lu_text_hint));
-        kwNote.setPadding(dp(4), 0, dp(4), dp(8));
-        kws.addView(kwNote);
-        LinearLayout kwBox = new LinearLayout(this);
-        kwBox.setOrientation(LinearLayout.VERTICAL);
-        kws.addView(kwBox);
-        List<KwRow> kwRows = new ArrayList<>();
-        java.util.function.Consumer<String[]> addKw = v -> {
-            KwRow row = new KwRow();
-            row.mode[0] = java.util.Arrays.asList(KW_MODES).contains(v[2]) ? v[2] : "contains";
-            LinearLayout node = new LinearLayout(this);
-            node.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout line = new LinearLayout(this);
-            line.setGravity(Gravity.CENTER_VERTICAL);
-            TextView mode = new TextView(this);
-            mode.setText(kwModeLabel(row.mode[0]) + " ▾");
-            mode.setTextSize(13f);
-            mode.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
-            mode.setTextColor(C_ACCENT);
-            mode.setGravity(Gravity.CENTER);
-            mode.setPadding(dp(10), 0, dp(10), 0);
-            GradientDrawable mg = new GradientDrawable();
-            mg.setCornerRadius(dp(14));
-            mg.setColor(com.linkup.linkupmobile.utils.LuTheme.accent(this, 0x1F));
-            mode.setBackground(mg);
-            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, dp(40));
-            ml.setMarginEnd(dp(8));
-            line.addView(mode, ml);
-            mode.setOnClickListener(x -> {
-                String[] labels = new String[KW_MODES.length];
-                int s = 0;
-                for (int i = 0; i < KW_MODES.length; i++) {
-                    labels[i] = kwModeLabel(KW_MODES[i]);
-                    if (KW_MODES[i].equals(row.mode[0])) s = i;
-                }
-                choice(L.t("Режим"), null, labels, s, -1, i -> {
-                    row.mode[0] = KW_MODES[i];
-                    mode.setText(kwModeLabel(row.mode[0]) + " ▾");
-                });
-            });
-            row.match = new EditText(this, null, 0, R.style.LuEditField_Code);
-            row.match.setSingleLine(true);
-            row.match.setHint(L.t("Слово або фраза"));
-            row.match.setText(v[0]);
-            row.match.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(64)});
-            line.addView(row.match, new LinearLayout.LayoutParams(0, dp(48), 1f));
-            TextView rm = new TextView(this);
-            rm.setText("✕");
-            rm.setTextSize(16);
-            rm.setGravity(Gravity.CENTER);
-            rm.setTextColor(getColor(R.color.lu_text_hint));
-            line.addView(rm, new LinearLayout.LayoutParams(dp(40), dp(48)));
-            node.addView(line);
-            row.reply = botField(node, null, v[1], L.t("Відповідь"), true, 2000);
-            row.buttons = botField(node, null, v[3], btnHint, true, 1000);
-            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2);
-            if (kwBox.getChildCount() > 0) nl.topMargin = dp(18);
-            kwBox.addView(node, nl);
-            row.node = node;
-            kwRows.add(row);
-            rm.setOnClickListener(x -> { kwRows.remove(row); kwBox.removeView(node); });
-        };
-        for (JsonElement e : EdgeClient.arr(rules, "keywords")) {
-            if (!e.isJsonObject()) continue;
-            JsonObject k = e.getAsJsonObject();
-            String mode = str(k, "mode") != null ? str(k, "mode") : EdgeClient.bool(k, "exact") ? "exact" : "contains";
-            addKw.accept(new String[]{nz(str(k, "match")), nz(str(k, "reply")), mode, nz(str(k, "buttons"))});
-        }
-        botLink(kws, L.t("+ Слово"), () -> addKw.accept(new String[]{"", "", "contains", ""}));
-
-        LinearLayout fb = formCard(body, L.t("Інакше"));
-        EditText fallback = botField(fb, null, str(rules, "fallback"),
-                L.t("Якщо нічого не підійшло (лише в особистому чаті). Порожньо — мовчати."), true, 2000);
-        EditText fallbackBtns = botField(fb, null, str(rules, "fallback_buttons"), btnHint, true, 1000);
-
-        TextView err = botError(body);
-        TextView[] cta = new TextView[1];
-        cta[0] = botButton(body, L.t("Зберегти"), true, () -> {
-            hideKeyboard();
-            com.google.gson.JsonArray menu = new com.google.gson.JsonArray();
-            JsonObject startCmd = new JsonObject();
-            startCmd.addProperty("command", "start");
-            String sd = descs.get("start");
-            startCmd.addProperty("description", sd != null && !sd.isEmpty() ? sd : L.t("Почати"));
-            menu.add(startCmd);
-            com.google.gson.JsonArray ruleCmds = new com.google.gson.JsonArray();
-            java.util.Set<String> seen = new java.util.HashSet<>();
-            seen.add("start");
-            for (CmdRow r : cmdRows) {
-                String c = r.cmd.getText().toString().trim().replaceFirst("^/", "").toLowerCase(Locale.ROOT);
-                if (c.isEmpty() || !seen.add(c)) continue;
-                JsonObject m = new JsonObject();
-                m.addProperty("command", c);
-                m.addProperty("description", r.desc.getText().toString().trim());
-                menu.add(m);
-                String reply = r.reply.getText().toString().trim();
-                if (!reply.isEmpty()) {
-                    JsonObject rc = new JsonObject();
-                    rc.addProperty("command", c);
-                    rc.addProperty("reply", reply);
-                    rc.addProperty("buttons", r.buttons.getText().toString().trim());
-                    ruleCmds.add(rc);
-                }
-            }
-            com.google.gson.JsonArray kwArr = new com.google.gson.JsonArray();
-            for (KwRow r : kwRows) {
-                String m = r.match.getText().toString().trim(), reply = r.reply.getText().toString().trim();
-                if (m.isEmpty() || reply.isEmpty()) continue;
-                JsonObject k = new JsonObject();
-                k.addProperty("match", m);
-                k.addProperty("reply", reply);
-                k.addProperty("mode", r.mode[0]);
-                k.addProperty("buttons", r.buttons.getText().toString().trim());
-                kwArr.add(k);
-            }
-            JsonObject nr = new JsonObject();
-            nr.addProperty("start", start.getText().toString().trim());
-            nr.addProperty("start_buttons", startBtns.getText().toString().trim());
-            nr.addProperty("fallback", fallback.getText().toString().trim());
-            nr.addProperty("fallback_buttons", fallbackBtns.getText().toString().trim());
-            nr.add("commands", ruleCmds);
-            nr.add("keywords", kwArr);
-            botUpdate(bot, cta[0], err, saved, "useBuilder", use[0], "commands", menu, "rules", nr);
-        });
-    }
-
-    // ── Bot API ──
-
-    private void botApiTab(LinearLayout body, JsonObject bot, BotSaved saved, Runnable reload) {
-        String apiBase = com.linkup.linkupmobile.data.repository.Bots.API_BASE;
-
-        LinearLayout tok = card(body, L.t("Токен"));
-        Row tr = new Row(tok, R.drawable.lu_ic_key, C_GOLD, "••••••••" + nz(str(bot, "tokenHint")),
-                L.t("Повний токен показується лише при створенні. Загубили — згенеруйте новий."));
-        tr.title.setTypeface(android.graphics.Typeface.MONOSPACE);
-        tr.noChevron();
-        tr.value(L.t("Згенерувати новий"));
-        tr.value.setTextColor(C_ACCENT);
-        tr.click(() -> confirm(L.t("Згенерувати новий токен?"), L.t("Старий токен одразу перестане працювати — код бота треба буде оновити."),
-                L.t("Згенерувати"), true, () -> SettingsRepository.call(com.linkup.linkupmobile.data.repository.Bots.FN, "token", r -> {
-                    if (isDestroyed()) return;
-                    // після «Я зберіг» — свіжий бот (нові останні 4 символи токена)
-                    showBotToken(str(r, "token"), false, () -> SettingsRepository.call(com.linkup.linkupmobile.data.repository.Bots.FN, "get", r2 -> {
-                        JsonObject nb = EdgeClient.obj(r2, "bot");
-                        if (nb != null && !isDestroyed()) saved.saved(nb);
-                    }, e -> { }, "botId", str(bot, "id")));
-                }, e -> toast(com.linkup.linkupmobile.data.repository.Bots.human(e)), "botId", str(bot, "id"))));
-
-        LinearLayout ep = formCard(body, L.t("Адреса API"));
-        TextView url = new TextView(this);
-        url.setText(apiBase + "<method>");
-        url.setTypeface(android.graphics.Typeface.MONOSPACE);
-        url.setTextSize(12.5f);
-        url.setTextColor(getColor(R.color.lu_text_primary));
-        url.setTextIsSelectable(true);
-        url.setPadding(dp(4), dp(2), dp(4), dp(2));
-        ep.addView(url);
-        botButton(ep, L.t("Копіювати"), false, () -> copyText(apiBase));
-        TextView epHint = new TextView(this);
-        epHint.setText(L.t("Заголовок Authorization: Bot <токен>. Методи: getMe, getUpdates, sendMessage, editMessageText, editMessageReplyMarkup, deleteMessage, answerCallbackQuery, setMyCommands, setWebhook, deleteWebhook, getWebhookInfo."));
-        epHint.setTextSize(12.5f);
-        epHint.setTextColor(getColor(R.color.lu_text_hint));
-        epHint.setPadding(dp(4), dp(10), dp(4), 0);
-        ep.addView(epHint);
-
-        LinearLayout hook = formCard(body, "Webhook");
-        TextView hookHint = new TextView(this);
-        hookHint.setText(L.t("Без webhook ваш код забирає події через getUpdates. З webhook LinkUp сам надсилає POST з подією на вашу адресу (лише https), а секрет приходить у заголовку X-LinkUp-Bot-Secret."));
-        hookHint.setTextSize(12.5f);
-        hookHint.setTextColor(getColor(R.color.lu_text_hint));
-        hookHint.setPadding(dp(4), 0, dp(4), dp(4));
-        hook.addView(hookHint);
-        EditText hookUrl = botField(hook, L.t("Адреса"), str(bot, "webhookUrl"), "https://example.com/linkup-bot", false, 512);
-        hookUrl.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText hookSecret = botField(hook, L.t("Секрет"), "", EdgeClient.bool(bot, "webhookSecretSet")
-                ? L.t("Секрет задано — введіть новий, щоб змінити")
-                : L.t("Секрет (необов'язково, 8–128 символів)"), false, 128);
-        hookSecret.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        if (str(bot, "webhookError") != null) {
-            TextView we = new TextView(this);
-            we.setText(L.t("Остання помилка доставки: ") + str(bot, "webhookError"));
-            we.setTextSize(12.5f);
-            we.setTextColor(getColor(R.color.lu_error));
-            we.setPadding(dp(4), dp(10), dp(4), 0);
-            hook.addView(we);
-        }
-        int pending = EdgeClient.integer(bot, "pendingUpdates");
-        if (pending > 0) {
-            TextView pu = new TextView(this);
-            pu.setText(L.t("Подій у черзі: ") + pending);
-            pu.setTextSize(12.5f);
-            pu.setTextColor(getColor(R.color.lu_text_secondary));
-            pu.setPadding(dp(4), dp(8), dp(4), 0);
-            hook.addView(pu);
-        }
-        TextView err = botError(hook);
-        TextView[] cta = new TextView[1];
-        cta[0] = botButton(hook, L.t("Зберегти"), true, () -> {
-            String u = hookUrl.getText().toString().trim(), s = hookSecret.getText().toString().trim();
-            if (!u.isEmpty() && !u.startsWith("https://")) {
-                err.setText(L.t("Webhook має бути https://"));
-                err.setVisibility(View.VISIBLE);
-                shake(err);
-                return;
-            }
-            if (!s.isEmpty() && !s.matches("[A-Za-z0-9_\\-]{8,128}")) {
-                err.setText(L.t("Секрет: 8–128 символів — латинські літери, цифри, «_», «-»"));
-                err.setVisibility(View.VISIBLE);
-                shake(err);
-                return;
-            }
-            hideKeyboard();
-            if (u.isEmpty()) botUpdate(bot, cta[0], err, saved, "webhookUrl", "", "webhookSecret", "");
-            else if (!s.isEmpty()) botUpdate(bot, cta[0], err, saved, "webhookUrl", u, "webhookSecret", s);
-            else botUpdate(bot, cta[0], err, saved, "webhookUrl", u);
-        });
-
-        LinearLayout ex = formCard(body, L.t("Приклад"));
-        String curl = "curl -H \"Authorization: Bot <TOKEN>\" " + apiBase + "getMe";
-        TextView code = new TextView(this);
-        code.setText(curl);
-        code.setTypeface(android.graphics.Typeface.MONOSPACE);
-        code.setTextSize(12f);
-        code.setTextColor(getColor(R.color.lu_text_primary));
-        code.setTextIsSelectable(true);
-        code.setPadding(dp(12), dp(12), dp(12), dp(12));
-        GradientDrawable cg = new GradientDrawable();
-        cg.setCornerRadius(dp(14));
-        cg.setColor(com.linkup.linkupmobile.utils.LuTheme.accent(this, 0x14));
-        code.setBackground(cg);
-        ex.addView(code, new LinearLayout.LayoutParams(-1, -2));
-        botButton(ex, L.t("Копіювати"), false, () -> copyText(curl));
-    }
-
-    // ═════════════ Шторки (форма / вибір / підтвердження) ═════════════
+    // Шторки (форма / вибір / підтвердження)
 
     private static final int PASS = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
     private static final int PIN = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD;
@@ -4332,15 +4312,25 @@ public class SettingsActivity extends AppCompatActivity {
         void dismiss() { dialog.dismiss(); }
     }
 
-    private Sheet sheet(String titleText, String subText) {
+    Sheet sheet(String titleText, String subText) {
         Sheet s = new Sheet();
-        s.dialog = com.linkup.linkupmobile.utils.Glass.dialog(new BottomSheetDialog(this));
-        s.frosted = com.linkup.linkupmobile.utils.Glass.canBlurDialogs(this);
+        s.dialog = Glass.dialog(new BottomSheetDialog(this));
+        s.frosted = Glass.canBlurDialogs(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         // зі склом шторка напівпрозора — крізь неї видно розмитий екран
-        root.setBackground(com.linkup.linkupmobile.utils.Glass.sheetBackground(this, s.frosted, dp(32)));
-        root.setPadding(dp(20), dp(10), dp(20), dp(20) + bars.bottom);
+        root.setPadding(dp(20), dp(10), dp(20), dp(20));
+        // довга форма над клавіатурою гортається, а не ховається під нею
+        NestedScrollView host = new NestedScrollView(this);
+        host.setBackground(Glass.sheetBackground(this, s.frosted, dp(32)));
+        host.setVerticalScrollBarEnabled(false);
+        host.addView(root, new FrameLayout.LayoutParams(-1, -2));
+        host.setPadding(0, 0, 0, bars.bottom);
+        ViewCompat.setOnApplyWindowInsetsListener(host, (v, ins) -> {
+            int ime = ins.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            v.setPadding(0, 0, 0, Math.max(SafeArea.of(ins).bottom, ime));
+            return ins;
+        });
         // «Так, це мій комп'ютер», «Завершити сеанс» тощо не натиснути крізь чуже вікно поверх (tapjacking)
         root.setFilterTouchesWhenObscured(true);
 
@@ -4377,14 +4367,15 @@ public class SettingsActivity extends AppCompatActivity {
         el.gravity = Gravity.CENTER_HORIZONTAL;
         root.addView(s.error, el);
 
-        s.dialog.setContentView(root);
+        s.dialog.setContentView(host);
+        if (s.dialog.getWindow() != null) s.dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // Шторка завжди розгорнута повністю: інакше на формах із 3–4 полями кнопка лишалась за краєм екрана
         s.dialog.getBehavior().setSkipCollapsed(true);
-        s.dialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        s.dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
         s.dialog.setOnShowListener(d -> {
             View bs = s.dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (bs != null) bs.setBackgroundColor(Color.TRANSPARENT);
-            s.dialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            s.dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
         });
         return s;
     }
@@ -4396,12 +4387,12 @@ public class SettingsActivity extends AppCompatActivity {
         s.cta.setText(text);
         s.cta.setGravity(Gravity.CENTER);
         s.cta.setTextSize(15.5f);
-        s.cta.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        s.cta.setTypeface(LuFont.bold());
         s.cta.setTextColor(danger ? C_RED : Color.WHITE);
         s.cta.setBackgroundResource(danger ? R.drawable.lu_btn_danger_glass : R.drawable.lu_btn_cta);
         f.addView(s.cta, new FrameLayout.LayoutParams(-1, -1));
         s.progress = new ProgressBar(this);
-        s.progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(danger ? C_RED : Color.WHITE));
+        s.progress.setIndeterminateTintList(ColorStateList.valueOf(danger ? C_RED : Color.WHITE));
         s.progress.setVisibility(View.GONE);
         f.addView(s.progress, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(54));
@@ -4410,7 +4401,7 @@ public class SettingsActivity extends AppCompatActivity {
         s.cta.setOnClickListener(v -> onClick.run());
     }
 
-    private void form(String title, String sub, String[] hints, int[] types, String cta, boolean danger, FormSubmit submit) {
+    void form(String title, String sub, String[] hints, int[] types, String cta, boolean danger, FormSubmit submit) {
         Sheet s = sheet(title, sub);
         EditText[] fields = new EditText[hints.length];
         boolean secret = false;
@@ -4422,7 +4413,7 @@ public class SettingsActivity extends AppCompatActivity {
             int variation = types[i] & InputType.TYPE_MASK_VARIATION;
             if (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD || variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) {
                 secret = true;
-                com.linkup.linkupmobile.utils.ScreenGuard.sensitiveField(e);
+                ScreenGuard.sensitiveField(e);
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
             if (i > 0) lp.topMargin = dp(10);
@@ -4443,16 +4434,16 @@ public class SettingsActivity extends AppCompatActivity {
         });
         // клавіатура піднімає шторку разом із кнопкою, а не перекриває її
         if (s.dialog.getWindow() != null) {
-            s.dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            s.dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         }
         s.dialog.show();
-        if (secret) com.linkup.linkupmobile.utils.ScreenGuard.secure(s.dialog); // PIN / пароль — без tapjacking
+        if (secret) ScreenGuard.secure(s.dialog); // PIN / пароль — без tapjacking
         if (fields.length > 0) fields[0].requestFocus();
     }
 
     /** Вибір зі списку: selected — поточний (✓), dangerIndex — червоний пункт. */
-    private void choice(String title, String sub, String[] options, int selected, int dangerIndex, Pick pick) {
+    void choice(String title, String sub, String[] options, int selected, int dangerIndex, Pick pick) {
         Sheet s = sheet(title, sub);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -4488,7 +4479,7 @@ public class SettingsActivity extends AppCompatActivity {
     /** Вибір емодзі сіткою: великі емодзі в м'яких кружечках, поточне — в акцентному кільці. */
     private void emojiChoice(String title, String sub, String[] options, int selected, Pick pick) {
         Sheet s = sheet(title, sub);
-        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        GridLayout grid = new GridLayout(this);
         grid.setColumnCount(5);
         s.body.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         boolean[] done = {false};
@@ -4498,14 +4489,15 @@ public class SettingsActivity extends AppCompatActivity {
             FrameLayout cell = new FrameLayout(this);
             TextView e = new TextView(this);
             e.setText(options[i]);
+            e.setTextColor(Color.BLACK); // емодзі беруть прозорість кольору тексту: зі стандартним були бліді
             e.setTextSize(27);
             e.setGravity(Gravity.CENTER);
             e.setIncludeFontPadding(false);
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             if (on) {
-                g.setColor(com.linkup.linkupmobile.utils.LuTheme.accent(this, 0x2E));
-                g.setStroke(dp(2), com.linkup.linkupmobile.utils.LuTheme.accent(this));
+                g.setColor(LuTheme.accent(this, 0x2E));
+                g.setStroke(dp(2), LuTheme.accent(this));
             } else {
                 int base = s.frosted ? getColor(R.color.lu_card) : getColor(R.color.lu_bg_solid);
                 g.setColor(s.frosted ? (base & 0x00FFFFFF) | 0xA6000000 : base);
@@ -4513,17 +4505,17 @@ public class SettingsActivity extends AppCompatActivity {
             }
             e.setBackground(g);
             cell.addView(e, new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER));
-            android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams(
-                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED),
-                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(GridLayout.UNDEFINED),
+                    GridLayout.spec(GridLayout.UNDEFINED, 1f));
             lp.width = 0;
             lp.height = dp(66);
             grid.addView(cell, lp);
             e.setOnClickListener(v -> {
                 if (done[0]) return;
                 done[0] = true;
-                v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST)
-                        .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP)
+                v.animate().scaleX(1.18f).scaleY(1.18f).setDuration(Motion.FAST)
+                        .setInterpolator(Motion.POP)
                         .withEndAction(() -> { s.dismiss(); pick.pick(idx); }).start();
             });
             // кружечки "проростають" один за одним
@@ -4531,12 +4523,12 @@ public class SettingsActivity extends AppCompatActivity {
             e.setScaleY(0.6f);
             e.setAlpha(0f);
             e.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(60 + i * 12L)
-                    .setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                    .setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start();
         }
         s.dialog.show();
     }
 
-    private void confirm(String title, String sub, String cta, boolean danger, Runnable yes) {
+    void confirm(String title, String sub, String cta, boolean danger, Runnable yes) {
         Sheet s = sheet(title, sub);
         addCta(s, cta, danger, () -> {
             s.dismiss();
@@ -4551,7 +4543,7 @@ public class SettingsActivity extends AppCompatActivity {
         s.dialog.show();
     }
 
-    // ═════════════ Дрібниці ═════════════
+    // Дрібниці
 
     private interface TextChange { void on(CharSequence s); }
 
@@ -4563,28 +4555,28 @@ public class SettingsActivity extends AppCompatActivity {
         };
     }
 
-    private void shake(View v) {
-        android.animation.ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, dp(8), -dp(7), dp(5), -dp(3), 0).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+    void shake(View v) {
+        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, dp(8), -dp(7), dp(5), -dp(3), 0).setDuration(Motion.SLOW).start();
     }
 
-    private void hideKeyboard() {
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+    void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         View f = getCurrentFocus();
         if (imm != null && f != null) imm.hideSoftInputFromWindow(f.getWindowToken(), 0);
     }
 
-    private void toast(String s) {
+    void toast(String s) {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
     }
 
-    private static String str(JsonObject o, String k) {
+    static String str(JsonObject o, String k) {
         String s = o != null ? EdgeClient.str(o, k) : null;
         return s != null && !"null".equals(s) ? s : null;
     }
 
-    private static String nz(String s) { return s != null ? s : ""; }
+    static String nz(String s) { return s != null ? s : ""; }
 
-    private int dp(int v) {
+    int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 

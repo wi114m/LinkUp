@@ -6,6 +6,8 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -22,19 +24,30 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.core.view.OneShotPreDrawListener;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.ProfileStyle;
 import com.linkup.linkupmobile.data.repository.SettingsRepository;
+import com.linkup.linkupmobile.ui.custom.BannerEffectView;
 import com.linkup.linkupmobile.ui.custom.ProfileDecor;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
 
 import java.util.ArrayList;
@@ -54,7 +67,7 @@ public final class ProfileCard {
         void openSettingsPage(String page);
     }
 
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
 
     private final Activity a;
@@ -69,7 +82,7 @@ public final class ProfileCard {
     private OnBackPressedCallback back;
 
     private ImageView photo, bannerImg;
-    private com.linkup.linkupmobile.ui.custom.BannerEffectView bannerFx;
+    private BannerEffectView bannerFx;
     private View photoFrame;
     private View bannerEmpty;
     private TextView photoLetter, nameView, statusView, tagView, tagSub, aboutView;
@@ -91,7 +104,7 @@ public final class ProfileCard {
 
     private int col(int res) { return a.getColor(res); }
 
-    // ═════════════ Побудова ═════════════
+    // Побудова
 
     private void open() {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
@@ -103,7 +116,7 @@ public final class ProfileCard {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close(null));
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.32f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.32f); // під шторкою — розмитий екран
 
         int W = decor.getWidth() > 0 ? decor.getWidth() : a.getResources().getDisplayMetrics().widthPixels;
         int gw = Math.min(W - dp(24), dp(440));
@@ -115,8 +128,12 @@ public final class ProfileCard {
         grid.setClipChildren(false);
         int[] fl = new int[2];
         from.getLocationInWindow(fl);
-        FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(gw, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        gl.topMargin = fl[1] + from.getHeight() + dp(12);
+        int H = decor.getHeight() > 0 ? decor.getHeight() : a.getResources().getDisplayMetrics().heightPixels;
+        boolean below = fl[1] + from.getHeight() / 2 < H / 2; // кнопка вгорі — картка під нею; внизу (вкладка «Профіль») — над нею
+        FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(gw, -2,
+                (below ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL);
+        if (below) gl.topMargin = fl[1] + from.getHeight() + dp(12);
+        else gl.bottomMargin = H - fl[1] + dp(12);
         root.addView(grid, gl);
 
         // ── Ряд 0: банер на всю ширину (порожній — пастельний з підказкою) ──
@@ -128,7 +145,7 @@ public final class ProfileCard {
         bannerImg = new ImageView(a);
         bannerImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         bt.addView(bannerImg, new FrameLayout.LayoutParams(-1, -1));
-        bannerFx = new com.linkup.linkupmobile.ui.custom.BannerEffectView(a); // ефект з оформлення (зірки, сніг…)
+        bannerFx = new BannerEffectView(a); // ефект з оформлення (зірки, сніг…)
         bannerFx.setVisibility(View.GONE);
         bt.addView(bannerFx, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout be = new LinearLayout(a);
@@ -238,8 +255,8 @@ public final class ProfileCard {
         }, err -> { });
 
         for (View t : tiles) t.setAlpha(0f);
-        androidx.core.view.OneShotPreDrawListener.add(grid, this::animateIn);
-        dim.animate().alpha(0.32f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        OneShotPreDrawListener.add(grid, this::animateIn);
+        dim.animate().alpha(0.32f).setDuration(Motion.NORMAL).start();
     }
 
     /** Пастельна плитка з заокругленими кутами (вміст обрізається по формі). */
@@ -268,7 +285,7 @@ public final class ProfileCard {
         return c;
     }
 
-    private TextView text(String s, float size, int colorRes, android.graphics.Typeface tf) {
+    private TextView text(String s, float size, int colorRes, Typeface tf) {
         TextView t = new TextView(a);
         t.setText(s);
         t.setTextSize(size);
@@ -281,7 +298,7 @@ public final class ProfileCard {
 
     private View action(int bgRes, int icon, String label, int inkRes, Runnable click) {
         FrameLayout t = tile(bgRes);
-        int ink = inkRes != 0 ? col(inkRes) : com.linkup.linkupmobile.utils.LuTheme.accent(a);
+        int ink = inkRes != 0 ? col(inkRes) : LuTheme.accent(a);
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
         ImageView ic = new ImageView(a);
@@ -311,12 +328,12 @@ public final class ProfileCard {
             int act = e.getActionMasked();
             if (act == MotionEvent.ACTION_DOWN) view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).start();
             else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL)
-                view.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+                view.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
             return false;
         });
     }
 
-    // ═════════════ Дані ═════════════
+    // Дані
 
     private void bind(JsonObject me) {
         String first = me != null ? EdgeClient.str(me, "firstName") : null;
@@ -371,10 +388,22 @@ public final class ProfileCard {
 
         String url = me != null ? EdgeClient.str(me, "avatar_url") : null;
         if (url != null && !url.isEmpty()) {
-            photoLetter.setVisibility(View.GONE);
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatarLarge(url)).centerCrop().into(photo);
+            // літера видна, поки фото вантажиться або якщо воно не завантажиться
+            photoLetter.setText(name.isEmpty() ? "?" : name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase());
+            photoLetter.setVisibility(View.VISIBLE);
+            Glide.with(a).load(Img.avatarLarge(url)).transform(AvatarCrop.square())
+                    .listener(new RequestListener<Drawable>() {
+                        @Override public boolean onLoadFailed(GlideException e, Object m,
+                                @NonNull Target<Drawable> t, boolean f) { return false; }
+                        @Override public boolean onResourceReady(@NonNull Drawable r, @NonNull Object m,
+                                Target<Drawable> t,
+                                @NonNull DataSource s, boolean f) {
+                            photoLetter.setVisibility(View.GONE);
+                            return false;
+                        }
+                    }).into(photo);
         } else if (me == null && from instanceof ImageView && ((ImageView) from).getDrawable() != null) {
-            android.graphics.drawable.Drawable.ConstantState cs = ((ImageView) from).getDrawable().getConstantState();
+            Drawable.ConstantState cs = ((ImageView) from).getDrawable().getConstantState();
             if (cs != null) photo.setImageDrawable(cs.newDrawable(a.getResources()).mutate());
         } else {
             Glide.with(a).clear(photo);
@@ -384,7 +413,7 @@ public final class ProfileCard {
         }
     }
 
-    // ═════════════ Анімації ═════════════
+    // Анімації
 
     /** Зсув плитки так, щоб її центр опинився в центрі аватарки. */
     private float[] toAvatar(View t) {
@@ -409,7 +438,7 @@ public final class ProfileCard {
             long delay = i * (low ? 35L : 55L);
             t.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
                     .setStartDelay(delay).setDuration(low ? 360 : 480).setInterpolator(SPRING).start();
-            t.animate().alpha(1f).setStartDelay(delay).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+            t.animate().alpha(1f).setStartDelay(delay).setDuration(Motion.FAST).start();
         }
     }
 
@@ -417,7 +446,7 @@ public final class ProfileCard {
         if (closing || root == null) return;
         closing = true;
         if (back != null) back.remove();
-        dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
         int n = tiles.size();
         long last = 0;
         for (int i = 0; i < n; i++) {
@@ -426,7 +455,7 @@ public final class ProfileCard {
             long delay = i * 30L;
             t.animate().cancel();
             t.animate().translationX(o[0]).translationY(o[1]).scaleX(0.25f).scaleY(0.25f).alpha(0f)
-                    .setStartDelay(delay).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+                    .setStartDelay(delay).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
             last = delay + 260;
         }
         root.postDelayed(() -> {
@@ -493,8 +522,8 @@ public final class ProfileCard {
                     if (vel != null) { vel.computeCurrentVelocity(1000); vy = vel.getYVelocity(); vel.recycle(); vel = null; }
                     if (ty > dp(90) || vy > 1100 * d) close(null);
                     else {
-                        grid.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
-                        dim.animate().alpha(0.32f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                        grid.animate().translationY(0f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
+                        dim.animate().alpha(0.32f).setDuration(Motion.NORMAL).start();
                     }
                     return true;
             }

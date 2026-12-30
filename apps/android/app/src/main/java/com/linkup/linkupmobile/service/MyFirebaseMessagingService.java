@@ -1,12 +1,23 @@
 package com.linkup.linkupmobile.service;
 
 import android.content.Context;
-
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
+import com.google.gson.JsonObject;
+import com.linkup.linkupmobile.call.CallManager;
+import com.linkup.linkupmobile.call.IncomingNotif;
+import com.linkup.linkupmobile.data.api.ContentFormat;
+import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.repository.AuthRepository;
+import com.linkup.linkupmobile.data.repository.LiveSync;
+import com.linkup.linkupmobile.data.repository.RealtimeManager;
 import com.linkup.linkupmobile.ui.chat.ChatActivity;
+import com.linkup.linkupmobile.utils.Accounts;
+import com.linkup.linkupmobile.utils.L;
 
 import java.util.Map;
 
@@ -33,23 +44,24 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         if ("read".equals(d.get("kind"))) {
             if (d.get("to_user") != null) NotifCenter.clearForAccount(this, chatId, d.get("to_user"));
             NotifCenter.clear(this, chatId);
+            ChatsWidget.fetchSoon(this);
             return;
         }
 
         // пуш для іншого акаунта цього телефона: показуємо з підписом акаунта, тап — перемикає на нього
         String toUser = d.get("to_user");
-        String active = com.linkup.linkupmobile.utils.Accounts.activeId(this);
+        String active = Accounts.activeId(this);
         if (toUser != null && active != null && !toUser.equals(active)) {
-            com.linkup.linkupmobile.utils.Accounts.Account acc = com.linkup.linkupmobile.utils.Accounts.find(this, toUser);
+            Accounts.Account acc = Accounts.find(this, toUser);
             if (acc == null) return; // акаунт уже не на цьому телефоні — сервер прибере зайве при наступній реєстрації
             String who = d.get("sender") != null ? d.get("sender") : d.get("caller_name");
             String text;
-            if ("call".equals(d.get("kind"))) text = com.linkup.linkupmobile.utils.L.t("📞 Вхідний дзвінок");
-            else if ("capsule".equals(d.get("kind"))) text = com.linkup.linkupmobile.utils.L.t("💌 Капсула часу відкрилась — подивіться, що всередині");
+            if ("call".equals(d.get("kind"))) text = L.t("📞 Вхідний дзвінок");
+            else if ("capsule".equals(d.get("kind"))) text = L.t("💌 Капсула часу відкрилась — подивіться, що всередині");
             else {
                 text = d.get("body");
-                if (text != null && text.startsWith("CALL:")) text = com.linkup.linkupmobile.utils.L.t("📞 Пропущений дзвінок");
-                else if (text != null) text = com.linkup.linkupmobile.data.api.ContentFormat.previewText(text);
+                if (text != null && text.startsWith("CALL:")) text = L.t("📞 Пропущений дзвінок");
+                else if (text != null) text = ContentFormat.previewText(text);
             }
             NotifCenter.showForAccount(this, acc, chatId, d.get("chat_name"), who, text);
             return;
@@ -57,8 +69,8 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
         // вхідний дзвінок: будимо застосунок — дзвонить і показує екран / повноекранне сповіщення
         if ("call".equals(d.get("kind"))) {
-            if (!com.linkup.linkupmobile.data.api.EdgeClient.hasSession() || d.get("call_id") == null) return;
-            com.google.gson.JsonObject inc = new com.google.gson.JsonObject();
+            if (!EdgeClient.hasSession() || d.get("call_id") == null) return;
+            JsonObject inc = new JsonObject();
             inc.addProperty("callId", d.get("call_id"));
             inc.addProperty("chatId", chatId);
             inc.addProperty("callerId", d.get("caller_id"));
@@ -67,14 +79,15 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
             if (av != null && !av.isEmpty()) inc.addProperty("callerAvatar", av);
             if (au != null && !au.isEmpty()) inc.addProperty("callerAura", au);
             inc.addProperty("kind", d.get("call_kind"));
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
-                    com.linkup.linkupmobile.call.CallManager.get(getApplicationContext()).onIncomingPolled(inc));
+            new Handler(Looper.getMainLooper()).post(() ->
+                    CallManager.get(getApplicationContext()).onIncomingPolled(inc));
             return;
         }
 
         // застосунок відкритий — одразу оновлюємо список і відкритий чат, не чекаючи опитування
-        com.linkup.linkupmobile.data.repository.LiveSync.kick();
-        com.linkup.linkupmobile.data.repository.RealtimeManager.kick(chatId);
+        ChatsWidget.fetchSoon(this);
+        LiveSync.kick();
+        RealtimeManager.kick(chatId);
         // людина зараз у цьому чаті — сповіщення зайве
         if (chatId != null && chatId.equals(ChatActivity.visibleChatId)) return;
 
@@ -88,14 +101,14 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         String body = d.get("body");
         if (body != null && body.startsWith("CALL:")) {
             // дзвінок завершився — сповіщення «Вхідний дзвінок» більше не потрібне
-            com.linkup.linkupmobile.call.IncomingNotif.cancelAll(this);
+            IncomingNotif.cancelAll(this);
             String[] cp = body.substring(5).split("\\|");
             String st = cp.length > 1 ? cp[1] : "";
-            if ("missed".equals(st) || "canceled".equals(st)) body = com.linkup.linkupmobile.utils.L.t("📞 Пропущений дзвінок");
+            if ("missed".equals(st) || "canceled".equals(st)) body = L.t("📞 Пропущений дзвінок");
         }
-        if (body != null) body = com.linkup.linkupmobile.data.api.ContentFormat.previewText(body);
+        if (body != null) body = ContentFormat.previewText(body);
         // настав день капсули — без вмісту, щоб не зіпсувати сюрприз
-        if ("capsule".equals(d.get("kind"))) body = com.linkup.linkupmobile.utils.L.t("💌 Капсула часу відкрилась — подивіться, що всередині");
+        if ("capsule".equals(d.get("kind"))) body = L.t("💌 Капсула часу відкрилась — подивіться, що всередині");
         NotifCenter.show(this, chatId, chatName, sender, body);
     }
 
@@ -106,6 +119,6 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     public void onNewToken(@NonNull String token) {
         super.onNewToken(token);
         getSharedPreferences("LinkUpPrefs", MODE_PRIVATE).edit().putString("FCM_TOKEN_CACHE", token).apply();
-        new com.linkup.linkupmobile.data.repository.AuthRepository().updateUserToken(null, token);
+        new AuthRepository().updateUserToken(null, token);
     }
 }

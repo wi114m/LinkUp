@@ -1,6 +1,10 @@
 package com.linkup.linkupmobile.ui.chat;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -13,16 +17,22 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.Window;
 import android.view.animation.Interpolator;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
@@ -30,34 +40,66 @@ import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.shape.RelativeCornerSize;
+import com.google.android.material.shape.ShapeAppearanceModel;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.model.Message;
 import com.linkup.linkupmobile.data.model.ProfileStyle;
+import com.linkup.linkupmobile.data.model.Streak;
+import com.linkup.linkupmobile.data.repository.Bots;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
 import com.linkup.linkupmobile.data.repository.SettingsRepository;
+import com.linkup.linkupmobile.ui.custom.BannerEffectView;
 import com.linkup.linkupmobile.ui.custom.ProfileDecor;
+import com.linkup.linkupmobile.ui.custom.ProfileFrameView;
+import com.linkup.linkupmobile.ui.custom.ReportSheet;
+import com.linkup.linkupmobile.ui.custom.TotemView;
+import com.linkup.linkupmobile.utils.AutoDelete;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.DesignConcept;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
+import com.linkup.linkupmobile.utils.Invites;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.RemoteConfig;
+import com.linkup.linkupmobile.utils.SafeArea;
+import com.linkup.linkupmobile.utils.SafeLinks;
+import com.linkup.linkupmobile.utils.SoftEdges;
 
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * Профіль співрозмовника (як у Telegram): аватарка з чату розростається у велике фото на всю ширину,
@@ -92,20 +134,20 @@ public final class PartnerProfile {
         /** Вийшли з групи / відписались від каналу. */
         default void leftChat() { }
         /** Обрати фото з галереї (для фото групи). */
-        default void pickImage(java.util.function.Consumer<android.net.Uri> cb) { cb.accept(null); }
+        default void pickImage(Consumer<Uri> cb) { cb.accept(null); }
         /** Групу змінили: нова назва / фото (null — без змін). */
         default void chatUpdated(String name, String avatarUrl) { }
         /** Людину заблоковано / розблоковано. */
         default void blockChanged(String userId, boolean blocked) { }
         /** Ланцюжок цього чату (для плитки «стрік · тотем») або null. */
-        default com.linkup.linkupmobile.data.model.Streak streak() { return null; }
+        default Streak streak() { return null; }
         /** Відкрити картку тотема. */
         default void openTotem() { }
     }
 
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private static final Interpolator SOFT = new PathInterpolator(0.16f, 1f, 0.3f, 1f);
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
 
     private final Activity a;
     private final ImageView small;
@@ -144,7 +186,7 @@ public final class PartnerProfile {
     private int membersCount = -1;
     private boolean leaveArmed, allMembers;
     private Boolean blockedByMe; // null — ще не відомо
-    private androidx.core.view.WindowInsetsControllerCompat barCtl;
+    private WindowInsetsControllerCompat barCtl;
     private boolean lightBarsBefore = true;
     private final ChatRepository repo = new ChatRepository();
 
@@ -172,23 +214,308 @@ public final class PartnerProfile {
 
     private int dp(float v) { return Math.round(v * d); }
 
-    // ═════════════ Побудова ═════════════
+    private TextView decorChip;
+    private boolean v3;
+    private DesignConcept.Pal pal3;
+    private ImageView heroBanner;
+    private FrameLayout heroBannerBox;
+    private ProfileFrameView heroFrame;
+    private TextView heroTag;
+
+    /**
+     * v3: верх як у вкладці «Профіль» — банер (фото банера або градієнт оформлення з ефектом), на ньому
+     * квадратне фото з анімованою рамкою, нижче ім'я, стан, прикраса й тег.
+     */
+    private View buildHeroV3() {
+        DesignConcept.Pal p = pal3;
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
+        heroBannerBox = new FrameLayout(a);
+        heroBannerBox.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(28)); }
+        });
+        heroBannerBox.setClipToOutline(true);
+        int[] pal0 = ProfileDecor.palette(null, null);
+        heroBannerBox.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal0[0], pal0[1]}));
+        heroBanner = new ImageView(a);
+        heroBanner.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        heroBannerBox.addView(heroBanner, new FrameLayout.LayoutParams(-1, -1));
+        View scrim = new View(a);
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x40000000, 0x00000000}));
+        heroBannerBox.addView(scrim, new FrameLayout.LayoutParams(-1, dp(72)));
+        ImageView b = new ImageView(a);
+        b.setImageResource(R.drawable.lu_ic_back);
+        b.setColorFilter(Color.WHITE);
+        b.setPadding(dp(9), dp(9), dp(9), dp(9));
+        GradientDrawable bb = new GradientDrawable();
+        bb.setShape(GradientDrawable.OVAL);
+        bb.setColor(0x47000000);
+        b.setBackground(bb);
+        b.setContentDescription(L.t("Назад"));
+        b.setOnClickListener(v -> close());
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(38), dp(38));
+        bl.leftMargin = dp(10);
+        bl.topMargin = dp(10);
+        heroBannerBox.addView(b, bl);
+        back = b;
+        col.addView(heroBannerBox, new LinearLayout.LayoutParams(-1, dp(150)));
+
+        // фото заходить на банер
+        FrameLayout block = new FrameLayout(a);
+        block.setClipChildren(false);
+        View disc = new View(a); // підкладка кольору сторінки — фото «вирізане» з банера
+        GradientDrawable dg = new GradientDrawable();
+        dg.setCornerRadius(dp(31));
+        dg.setColor(DesignConcept.groupedBg(a));
+        disc.setBackground(dg);
+        block.addView(disc, new FrameLayout.LayoutParams(dp(104), dp(104), Gravity.CENTER));
+        photoBox = new FrameLayout(a);
+        radius = dp(28);
+        clip[0] = 0; clip[1] = 0; clip[2] = dp(96); clip[3] = dp(96);
+        photoBox.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
+        });
+        photoBox.setClipToOutline(true);
+        photoBox.setBackgroundColor(p.card);
+        photo = new ImageView(a);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photoBox.addView(photo, new FrameLayout.LayoutParams(-1, -1));
+        if (avatarUrl != null && !avatarUrl.isEmpty()) pages.add(avatarUrl);
+        else pages.add(letterAvatar(knownName));
+        showPage(0, false);
+        block.addView(photoBox, new FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER));
+        heroFrame = new ProfileFrameView(a);
+        heroFrame.setRingInset(dp(14));
+        block.addView(heroFrame, new FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER));
+        photoBox.setOnClickListener(v -> {
+            if (pages.size() > 1) showPage((page + 1) % pages.size(), true);
+            else if (avatarUrl != null && !avatarUrl.isEmpty()) host.openPhoto(avatarUrl, photo);
+        });
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(dp(128), dp(128));
+        kl.topMargin = -dp(64);
+        kl.leftMargin = dp(4);
+        block.setElevation(dp(1));
+        col.addView(block, kl);
+        dashesBox = new LinearLayout(a); // смужки сторінок не потрібні: тап по фото гортає
+
+        LinearLayout nb = new LinearLayout(a);
+        nb.setOrientation(LinearLayout.VERTICAL);
+        nb.setPadding(dp(8), 0, dp(8), 0);
+        nameView = new TextView(a);
+        nameView.setTextSize(26);
+        nameView.setTextColor(p.ink);
+        nameView.setTypeface(LuFont.extrabold());
+        nameView.setMaxLines(2);
+        nameView.setEllipsize(TextUtils.TruncateAt.END);
+        nameView.setText(knownName != null ? knownName : L.t("Завантаження…"));
+        nb.addView(nameView);
+        statusView = new TextView(a);
+        statusView.setTextSize(14);
+        statusView.setTextColor(p.ink2);
+        String pr = group ? groupStatus() : host.isPartner(userId) ? host.presence() : null;
+        statusView.setText(pr != null ? pr : "");
+        statusView.setVisibility(pr == null || pr.isEmpty() ? View.GONE : View.VISIBLE);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+        sl.topMargin = dp(2);
+        nb.addView(statusView, sl);
+        decorChip = new TextView(a);
+        decorChip.setTextSize(13f);
+        decorChip.setTypeface(LuFont.semibold());
+        decorChip.setPadding(dp(10), dp(5), dp(12), dp(5));
+        decorChip.setCompoundDrawablePadding(dp(7));
+        decorChip.setVisibility(View.GONE);
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
+        chipLp.topMargin = dp(10);
+        nb.addView(decorChip, chipLp);
+        col.addView(nb, new LinearLayout.LayoutParams(-1, -2));
+        nameBlock = nb;
+        return col;
+    }
+
+    /** v3: банер і рамка з оформлення людини. */
+    private void bindHeroV3(String url, ProfileStyle st, int[] pal) {
+        if (heroBannerBox == null) return;
+        heroBannerBox.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[0], pal[1]}));
+        if (url != null && !url.isEmpty()) {
+            Glide.with(a).load(url).centerCrop().into(heroBanner);
+            heroBannerBox.setOnClickListener(v -> host.openPhoto(url, heroBanner));
+        }
+        if (st != null && !"none".equals(st.effect()) && heroBannerBox.findViewWithTag("fx") == null) {
+            BannerEffectView fx = new BannerEffectView(a);
+            fx.setTag("fx");
+            fx.setEffect(st.effect(), pal[0], pal[1]);
+            heroBannerBox.addView(fx, 1, new FrameLayout.LayoutParams(-1, -1));
+        }
+        if (heroFrame != null) heroFrame.setFrame(st != null ? st.frame() : "none", pal[0], pal[1]);
+    }
+
+    /** Віконце «Прикраси профілю» у стилі застосунку: живі мініатюри, назва, рідкість і звідки вона. */
+    private void decorSheet(String frame, String effect, int rf, int re, int[] pal) {
+        DesignConcept.Pal p = DesignConcept.pal(a);
+        Dialog dlg = new Dialog(a);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable cbg = new GradientDrawable();
+        cbg.setColor(DesignConcept.groupedCell(a));
+        cbg.setCornerRadius(dp(26));
+        card.setBackground(cbg);
+        card.setPadding(dp(20), dp(20), dp(20), dp(14));
+        TextView t = new TextView(a);
+        t.setText(L.t("Прикраси профілю"));
+        t.setTextColor(p.ink);
+        t.setTextSize(19);
+        t.setTypeface(LuFont.bold());
+        card.addView(t);
+        int maxR = 0;
+        for (int i = 0; i < 2; i++) {
+            String id = i == 0 ? frame : effect;
+            if (id == null) continue;
+            int r = i == 0 ? rf : re;
+            maxR = Math.max(maxR, r);
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(14), 0, 0);
+            FrameLayout thumb = new FrameLayout(a);
+            if (i == 0) {
+                View sq = new View(a);
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(dp(13));
+                g.setColor(p.card);
+                sq.setBackground(g);
+                thumb.addView(sq, new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER));
+                ProfileFrameView fv = new ProfileFrameView(a);
+                fv.setRingInset(dp(6));
+                fv.setFrame(id, pal[0], pal[1]);
+                thumb.addView(fv, new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER));
+            } else {
+                FrameLayout ban = new FrameLayout(a);
+                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[0], pal[1]});
+                g.setCornerRadius(dp(14));
+                ban.setBackground(g);
+                ban.setClipToOutline(true);
+                BannerEffectView fx = new BannerEffectView(a);
+                fx.setEffect(id, pal[0], pal[1]);
+                ban.addView(fx, new FrameLayout.LayoutParams(-1, -1));
+                thumb.addView(ban, new FrameLayout.LayoutParams(dp(56), dp(42), Gravity.CENTER));
+            }
+            row.addView(thumb, new LinearLayout.LayoutParams(dp(56), dp(56)));
+            LinearLayout txt = new LinearLayout(a);
+            txt.setOrientation(LinearLayout.VERTICAL);
+            txt.setPadding(dp(14), 0, 0, 0);
+            TextView nm = new TextView(a);
+            nm.setText((i == 0 ? L.t("Рамка") : L.t("Ефект")) + " «" + (i == 0 ? ProfileDecor.frameLabel(id) : ProfileDecor.effectLabel(id)) + "»");
+            nm.setTextColor(p.ink);
+            nm.setTextSize(16);
+            nm.setTypeface(LuFont.semibold());
+            txt.addView(nm);
+            TextView rr = new TextView(a);
+            rr.setText(ProfileDecor.rarityName(r));
+            rr.setTextColor(r == 0 ? p.ink2 : ProfileDecor.rarityColor(r));
+            rr.setTextSize(13.5f);
+            rr.setTypeface(r >= 2 ? LuFont.semibold() : LuFont.regular());
+            txt.addView(rr);
+            row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
+            card.addView(row);
+        }
+        TextView note = new TextView(a);
+        note.setText(maxR > 0 ? L.t("Така прикраса випадає з боксу за серію: пишіть комусь 3, 7, 13 і 30 днів поспіль.")
+                : L.t("Цю прикрасу може поставити кожен у «Профіль» → «Оформлення»."));
+        note.setTextColor(p.ink2);
+        note.setTextSize(14);
+        note.setLineSpacing(dp(2), 1f);
+        note.setPadding(0, dp(16), 0, dp(14));
+        card.addView(note);
+        TextView ok = new TextView(a);
+        ok.setText(L.t("Гаразд"));
+        ok.setTextColor(Color.WHITE);
+        ok.setTextSize(15.5f);
+        ok.setTypeface(LuFont.semibold());
+        ok.setGravity(Gravity.CENTER);
+        GradientDrawable og = new GradientDrawable();
+        og.setColor(p.accent);
+        og.setCornerRadius(dp(16));
+        ok.setBackground(og);
+        ok.setOnClickListener(v -> dlg.dismiss());
+        card.addView(ok, new LinearLayout.LayoutParams(-1, dp(48)));
+        dlg.setContentView(card);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(0));
+            w.setLayout(Math.min(W - dp(40), dp(400)), -2);
+            w.setDimAmount(0.45f);
+        }
+        dlg.show();
+        card.setScaleX(0.92f); card.setScaleY(0.92f); card.setAlpha(0f);
+        card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(Motion.NORMAL)
+                .setInterpolator(Motion.POP).start();
+    }
+
+    /** Чип «Рамка Жар · Рідкісна» під іменем — показує найрідкіснішу прикрасу людини. */
+    private void bindDecorChip(ProfileStyle st) {
+        if (decorChip == null) return;
+        String frame = st != null ? st.frame() : null, effect = st != null ? st.effect() : null;
+        boolean hasF = frame != null && !"none".equals(frame), hasE = effect != null && !"none".equals(effect);
+        if (!hasF && !hasE) { decorChip.setVisibility(View.GONE); return; }
+        int rf = hasF ? ProfileStyle.rarity("frame:" + frame) : -1, re = hasE ? ProfileStyle.rarity("effect:" + effect) : -1;
+        boolean showFrame = rf >= re;
+        int r = Math.max(rf, re);
+        String name = showFrame ? L.t("Рамка") + " «" + ProfileDecor.frameLabel(frame) + "»"
+                : L.t("Ефект") + " «" + ProfileDecor.effectLabel(effect) + "»";
+        int color = ProfileDecor.rarityColor(r);
+        decorChip.setText(name + " · " + ProfileDecor.rarityName(r));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(14));
+        bg.setColor(v3 ? (color & 0x00FFFFFF) | 0x1A000000 : 0x59000000);
+        if (v3) decorChip.setTextColor(r == 0 ? pal3.ink2 : color);
+        bg.setStroke(dp(1), (color & 0x00FFFFFF) | 0xCC000000);
+        decorChip.setBackground(bg);
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(color);
+        dot.setSize(dp(8), dp(8));
+        decorChip.setCompoundDrawablesRelative(dot, null, null, null);
+        StringBuilder all = new StringBuilder();
+        if (hasF) all.append(L.t("Рамка")).append(" «").append(ProfileDecor.frameLabel(frame)).append("» — ")
+                .append(ProfileDecor.rarityName(rf).toLowerCase(Locale.ROOT));
+        if (hasE) { if (all.length() > 0) all.append("\n");
+            all.append(L.t("Ефект")).append(" «").append(ProfileDecor.effectLabel(effect)).append("» — ")
+                .append(ProfileDecor.rarityName(re).toLowerCase(Locale.ROOT)); }
+        final String text = all + "\n\n" + (r > 0 ? L.t("Така прикраса випадає з боксу за серію: пишіть комусь 3, 7, 13 і 30 днів поспіль.")
+                : L.t("Цю прикрасу може поставити кожен у «Профіль» → «Оформлення»."));
+        final String ff = hasF ? frame : null, ee = hasE ? effect : null;
+        final int[] pal = ProfileDecor.palette(st, user != null ? EdgeClient.str(user, "aura_color") : null);
+        decorChip.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            decorSheet(ff, ee, rf, re, pal);
+        });
+        if (decorChip.getVisibility() != View.VISIBLE) {
+            decorChip.setAlpha(0f);
+            decorChip.setVisibility(View.VISIBLE);
+            decorChip.animate().alpha(1f).setDuration(Motion.NORMAL).start();
+        }
+    }
+
+    // Побудова
 
     private void open() {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
         W = decor.getWidth();
         H = decor.getHeight();
         WindowInsetsCompat wi = ViewCompat.getRootWindowInsets(decor);
-        topInset = com.linkup.linkupmobile.utils.SafeArea.of(wi).top;
-        bottomInset = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+        topInset = SafeArea.of(wi).top;
+        bottomInset = SafeArea.of(wi).bottom;
         heroW = W - dp(24);
         heroH = Math.round(heroW * 0.86f);
 
         root = new DragRoot(a);
         root.setTag(FloatingPlayer.OVERLAY_TAG); // у чаті плаваючий плеєр зʼявляється поверх профілю
         root.setClickable(true);
+        v3 = DesignConcept.enabled(a);
+        if (v3) { pal3 = DesignConcept.pal(a); } // v3: без «перетікання» з аватарки — сторінка виїжджає
         bg = new View(a);
-        bg.setBackgroundColor(a.getColor(R.color.lu_bg_solid));
+        bg.setBackgroundColor(v3 ? DesignConcept.groupedBg(a) : a.getColor(R.color.lu_bg_solid));
         bg.setAlpha(0f);
         root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
 
@@ -201,11 +528,20 @@ public final class PartnerProfile {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setClipChildren(false);
         content.setClipToPadding(false);
-        content.setPadding(dp(12), topInset + dp(8), dp(12), dp(24) + bottomInset);
+        content.setPadding(dp(12), topInset + dp(8), dp(12), dp(24) + bottomInset + (VoicePlayer.get().track() != null ? dp(76) : 0)); // + місце під плаваючий плеєр
         scroll.addView(content, new FrameLayout.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        if (v3) { // під годинником — вуаль, що з'являється з прокруткою: рядки більше не змішуються зі значками стану
+            View veil = new View(a);
+            veil.setBackground(SoftEdges.scrim(DesignConcept.groupedBg(a)));
+            veil.setAlpha(0f);
+            root.addView(veil, new FrameLayout.LayoutParams(-1, topInset + dp(14)));
+            scroll.getViewTreeObserver().addOnScrollChangedListener(() ->
+                    veil.setAlpha(scroll == null ? 0f : Math.min(1f, Math.max(0, scroll.getScrollY()) / (float) dp(28))));
+        }
 
-        content.addView(buildPhoto(), new LinearLayout.LayoutParams(heroW, heroH));
+        if (v3) content.addView(buildHeroV3(), new LinearLayout.LayoutParams(-1, -2));
+        else content.addView(buildPhoto(), new LinearLayout.LayoutParams(heroW, heroH));
         below = new LinearLayout(a);
         below.setOrientation(LinearLayout.VERTICAL);
         below.setClipChildren(false);
@@ -226,7 +562,7 @@ public final class PartnerProfile {
         bindInfo();
 
         decor.addView(root, new FrameLayout.LayoutParams(-1, -1));
-        androidx.core.view.OneShotPreDrawListener.add(root, this::cascade);
+        OneShotPreDrawListener.add(root, this::cascade);
         barCtl = null; // фото тепер картка з відступом — системні значки лишаються як є
         if (a instanceof ComponentActivity) {
             backCb = new OnBackPressedCallback(true) {
@@ -248,9 +584,9 @@ public final class PartnerProfile {
             sm.setAlpha(0f);
             sm.setTranslationY(dp(12));
             below.addView(sm, cardLp());
-            sm.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                    .setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
-        }, com.linkup.linkupmobile.utils.Motion.SLOW + 40);
+            sm.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL)
+                    .setInterpolator(Motion.DECEL).start();
+        }, Motion.SLOW + 40);
     }
 
     private View buildPhoto() {
@@ -294,7 +630,7 @@ public final class PartnerProfile {
         nameView = new TextView(a);
         nameView.setTextSize(25);
         nameView.setTextColor(Color.WHITE);
-        nameView.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        nameView.setTypeface(LuFont.extrabold());
         nameView.setMaxLines(2);
         nameView.setEllipsize(TextUtils.TruncateAt.END);
         nameView.setShadowLayer(dp(6), 0, dp(1), 0x40000000);
@@ -308,6 +644,16 @@ public final class PartnerProfile {
         statusView.setText(pr != null ? pr : "");
         statusView.setVisibility(pr == null || pr.isEmpty() ? View.GONE : View.VISIBLE);
         nb.addView(statusView);
+        decorChip = new TextView(a); // прикраса профілю: назва й рідкість, натиск — звідки вона
+        decorChip.setTextSize(12.5f);
+        decorChip.setTextColor(Color.WHITE);
+        decorChip.setTypeface(LuFont.semibold());
+        decorChip.setPadding(dp(10), dp(4), dp(12), dp(4));
+        decorChip.setCompoundDrawablePadding(dp(6));
+        decorChip.setVisibility(View.GONE);
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
+        chipLp.topMargin = dp(8);
+        nb.addView(decorChip, chipLp);
         photoBox.addView(nb, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         nameBlock = nb;
 
@@ -349,15 +695,16 @@ public final class PartnerProfile {
             Glide.with(a).clear(photo);
             photo.setImageBitmap((Bitmap) p);
         } else if (i == 0) {
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatarLarge((String) p))
-                    .thumbnail(Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar((String) p)).centerCrop())
-                    .centerCrop().dontAnimate().into(photo);
+            Glide.with(a).load(Img.avatarLarge((String) p))
+                    .thumbnail(Glide.with(a).load(Img.avatar((String) p)).transform(AvatarCrop.square()))
+                    .placeholder(LetterAvatar.of(knownName)).error(LetterAvatar.of(knownName))
+                    .transform(AvatarCrop.square()).dontAnimate().into(photo);
         } else {
             Glide.with(a).load((String) p).centerCrop().into(photo);
         }
         if (animate) {
             photo.setAlpha(0.4f);
-            photo.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+            photo.animate().alpha(1f).setDuration(Motion.FAST).start();
         }
         paintDashes();
     }
@@ -379,7 +726,7 @@ public final class PartnerProfile {
         }
     }
 
-    // ═════════════ Дії ═════════════
+    // Дії
 
     private void buildActions() {
         actions.removeAllViews();
@@ -389,9 +736,10 @@ public final class PartnerProfile {
         if (host.isMe(userId)) { actions.setVisibility(View.GONE); return; }
         actions.setVisibility(View.VISIBLE);
         boolean partner = host.isPartner(userId);
-        boolean canCall = user == null || !user.has("can_call") || EdgeClient.bool(user, "can_call");
+        boolean canCall = (user == null || !user.has("can_call") || EdgeClient.bool(user, "can_call"))
+                && RemoteConfig.on(RemoteConfig.CALLS);
         boolean blocked = Boolean.TRUE.equals(blockedByMe);
-        boolean bot = com.linkup.linkupmobile.data.repository.Bots.isBot(userId);
+        boolean bot = Bots.isBot(userId);
 
         // Велика плитка — головна дія
         View big;
@@ -407,7 +755,7 @@ public final class PartnerProfile {
 
         // Праворуч — стрік із тотемом і тег (або дата в LinkUp)
         List<View> side = new ArrayList<>();
-        com.linkup.linkupmobile.data.model.Streak st = partner && !bot ? host.streak() : null;
+        Streak st = partner && !bot ? host.streak() : null;
         if (st != null && st.any()) side.add(streakCell(st));
         String tag = user != null ? EdgeClient.str(user, "link_tag") : null;
         if (tag != null && !tag.isEmpty()) {
@@ -436,9 +784,14 @@ public final class PartnerProfile {
             else small.add(cell(R.drawable.lu_ic_block, blockArmed ? L.t("Точно?") : L.t("Заблокувати"),
                     blockArmed ? L.t("натисніть ще раз") : L.t("без повідомлень і дзвінків"), T_DANGER, this::toggleBlock));
         }
+        if (partner && host.chatId() != null && !bot) small.add(autoDeleteCell(true));
+        if (partner && host.chatId() != null && !bot)
+            small.add(cell(R.drawable.lu_ic_download, L.t("Експорт"), L.t("історія чату"), T_SKY, this::exportChat));
         if (partner && host.chatId() != null && !bot)
             small.add(cell(R.drawable.lu_ic_delete, "chat".equals(armed) ? L.t("Точно?") : L.t("Видалити чат"),
                     "chat".equals(armed) ? L.t("натисніть ще раз") : L.t("для вас обох"), T_DANGER, () -> armed("chat", this::deleteChat)));
+        small.add(cell(R.drawable.lu_ic_report, L.t("Поскаржитися"), L.t("модераторам"), T_DANGER, () ->
+                ReportSheet.user(a, userId, partner ? host.chatId() : null, Boolean.FALSE.equals(blockedByMe) ? this::blockNow : null)));
         if (EdgeClient.isAdmin() && !bot)
             small.add(cell(R.drawable.lu_ic_person, L.t("Видалити акаунт"), L.t("адміністратор"), T_DANGER, this::adminDeleteAccount));
         layoutBento(big, side, small);
@@ -480,7 +833,7 @@ public final class PartnerProfile {
     /** Адміністратор: видалити чужий акаунт (з підтвердженням). */
     private void adminDeleteAccount() {
         String name = nameView.getText().toString().replace("\uFFFC", "").trim();
-        com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
+        Glass.dialog(new MaterialAlertDialogBuilder(a)
                 .setTitle(L.t("Видалити акаунт?"))
                 .setMessage((name.isEmpty() ? "" : "«" + name + "» — ") + L.t("особисті чати, повідомлення й профіль зникнуть назавжди. Групи, де людина власник, перейдуть іншим учасникам."))
                 .setNegativeButton(L.t("Скасувати"), null)
@@ -509,8 +862,17 @@ public final class PartnerProfile {
             return;
         }
         blockArmed = false;
+        setBlocked(to);
+    }
+
+    /** Блокування разом зі скаргою: згоду вже дано перемикачем у шторці. */
+    private void blockNow() {
+        if (Boolean.FALSE.equals(blockedByMe)) setBlocked(true);
+    }
+
+    private void setBlocked(boolean to) {
         blockedByMe = to;
-        buildActions();
+        if (root != null) buildActions();
         ChatRepository.ActionCallback cb = new ChatRepository.ActionCallback() {
             @Override public void onSuccess() {
                 Toast.makeText(a, to ? L.t("Користувача заблоковано") : L.t("Користувача розблоковано"), Toast.LENGTH_SHORT).show();
@@ -530,6 +892,7 @@ public final class PartnerProfile {
     private static final float SMALL_H = 74, GAP = 8;
 
     private int[] tone(int t) {
+        if (v3 && t != T_DANGER) return new int[]{DesignConcept.groupedCell(a), pal3.ink, pal3.ink2};
         switch (t) {
             case T_MINT: return new int[]{a.getColor(R.color.lu_tile_mint), a.getColor(R.color.lu_tile_mint_ink), a.getColor(R.color.lu_tile_mint_sub)};
             case T_SKY: return new int[]{a.getColor(R.color.lu_tile_sky), a.getColor(R.color.lu_tile_sky_ink), a.getColor(R.color.lu_tile_sky_sub)};
@@ -547,7 +910,7 @@ public final class PartnerProfile {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(22));
         g.setColor(bgc);
-        if (edge) g.setStroke(Math.max(1, dp(1)), a.getColor(R.color.lu_card_edge));
+        if (edge && !v3) g.setStroke(Math.max(1, dp(1)), a.getColor(R.color.lu_card_edge));
         return g;
     }
 
@@ -562,7 +925,7 @@ public final class PartnerProfile {
         if (icon != 0) {
             ImageView ic = new ImageView(a);
             ic.setImageResource(icon);
-            ic.setColorFilter(c[1]);
+            ic.setColorFilter(v3 && t != T_DANGER ? pal3.accent : c[1]);
             LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(20), dp(20));
             il.bottomMargin = dp(4);
             v.addView(ic, il);
@@ -570,7 +933,7 @@ public final class PartnerProfile {
         TextView tv = new TextView(a);
         tv.setText(title);
         tv.setTextSize(15f);
-        tv.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        tv.setTypeface(LuFont.extrabold());
         tv.setTextColor(c[1]);
         tv.setSingleLine(true);
         tv.setEllipsize(TextUtils.TruncateAt.END);
@@ -595,7 +958,7 @@ public final class PartnerProfile {
         f.setBackground(cellBg(c[0], false));
         ImageView ic = new ImageView(a);
         ic.setImageResource(icon);
-        ic.setColorFilter(c[1]);
+        ic.setColorFilter(v3 && t != T_DANGER ? pal3.accent : c[1]);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.TOP | Gravity.START);
         il.setMargins(dp(16), dp(16), 0, 0);
         f.addView(ic, il);
@@ -605,7 +968,7 @@ public final class PartnerProfile {
         TextView tv = new TextView(a);
         tv.setText(title);
         tv.setTextSize(18f);
-        tv.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        tv.setTypeface(LuFont.extrabold());
         tv.setTextColor(c[1]);
         tv.setSingleLine(true);
         tv.setEllipsize(TextUtils.TruncateAt.END);
@@ -616,7 +979,9 @@ public final class PartnerProfile {
         sv.setTextColor(c[2]);
         sv.setSingleLine(true);
         tx.addView(sv);
-        f.addView(tx, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        tl.topMargin = dp(16 + 26 + 8); // під іконкою: висота плитки росте з текстом, а не наїжджає на іконку
+        f.addView(tx, tl);
         if (extra != null) {
             ImageView x = new ImageView(a);
             x.setImageResource(extraIcon);
@@ -637,13 +1002,13 @@ public final class PartnerProfile {
     }
 
     /** Плитка ланцюжка: живий тотем + кількість днів. */
-    private View streakCell(com.linkup.linkupmobile.data.model.Streak st) {
+    private View streakCell(Streak st) {
         int[] c = tone(T_PEACH);
         LinearLayout v = new LinearLayout(a);
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setPadding(dp(10), dp(8), dp(12), dp(8));
         v.setBackground(cellBg(c[0], false));
-        com.linkup.linkupmobile.ui.custom.TotemView tv = new com.linkup.linkupmobile.ui.custom.TotemView(a);
+        TotemView tv = new TotemView(a);
         tv.set(st, !Perf.isLowEnd(a));
         v.addView(tv, new LinearLayout.LayoutParams(dp(46), dp(46)));
         LinearLayout tx = new LinearLayout(a);
@@ -652,7 +1017,7 @@ public final class PartnerProfile {
         TextView n = new TextView(a);
         n.setText(st.visible() ? daysText(st.streak) : st.hatched() ? (st.totemName != null && !st.totemName.isEmpty() ? st.totemName : L.t("Тотем")) : L.t("Яйце"));
         n.setTextSize(15f);
-        n.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        n.setTypeface(LuFont.extrabold());
         n.setTextColor(c[1]);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
@@ -680,11 +1045,11 @@ public final class PartnerProfile {
         v.setOnTouchListener((vv, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    vv.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).setInterpolator(com.linkup.linkupmobile.utils.Motion.EASE).start();
+                    vv.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).setInterpolator(Motion.EASE).start();
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    vv.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).setInterpolator(com.linkup.linkupmobile.utils.Motion.EASE).start();
+                    vv.animate().scaleX(1f).scaleY(1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                     break;
             }
             return false;
@@ -693,12 +1058,17 @@ public final class PartnerProfile {
     }
 
     /** Ряд 1: велика плитка ліворуч + стовпчик із двох праворуч. Далі — пари малих. */
+    /**
+     * Плитки мають мінімальну, а не фіксовану висоту: з великим шрифтом у системі (або довшим перекладом)
+     * плитка росте під свій текст, а сусідні в ряду вирівнюються за найвищою — нічого не обрізається.
+     */
     private void layoutBento(View big, List<View> side, List<View> small) {
         int sh = dp(SMALL_H), gap = dp(GAP);
         LinearLayout r1 = new LinearLayout(a);
         r1.setClipChildren(false);
         int h1 = side.size() >= 2 ? sh * 2 + gap : Math.round(sh * 1.5f);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, h1, 1f);
+        big.setMinimumHeight(h1);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         r1.addView(big, bl);
         cells.add(big);
         if (!side.isEmpty()) {
@@ -706,12 +1076,15 @@ public final class PartnerProfile {
             col.setOrientation(LinearLayout.VERTICAL);
             col.setClipChildren(false);
             for (int i = 0; i < side.size(); i++) {
-                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
+                View sc = side.get(i);
+                sc.setMinimumHeight(side.size() >= 2 ? sh : h1);
+                // висота = власна (під текст) + рівна частка залишку, щоб колонка дорівнювала великій плитці
+                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
                 if (i > 0) cl.topMargin = gap;
-                col.addView(side.get(i), cl);
-                cells.add(side.get(i));
+                col.addView(sc, cl);
+                cells.add(sc);
             }
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, h1, 1f);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
             sl.setMarginStart(gap);
             r1.addView(col, sl);
         }
@@ -720,10 +1093,12 @@ public final class PartnerProfile {
             LinearLayout r = new LinearLayout(a);
             r.setClipChildren(false);
             for (int k = i; k < Math.min(i + 2, small.size()); k++) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, sh, 1f);
+                View c = small.get(k);
+                c.setMinimumHeight(sh);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
                 if (k > i) lp.setMarginStart(gap);
-                r.addView(small.get(k), lp);
-                cells.add(small.get(k));
+                r.addView(c, lp);
+                cells.add(c);
             }
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
             rl.topMargin = gap;
@@ -743,7 +1118,7 @@ public final class PartnerProfile {
     }
 
     private void applyCascade(float t) {
-        android.view.animation.Interpolator ease = com.linkup.linkupmobile.utils.Motion.DECEL;
+        Interpolator ease = Motion.DECEL;
         List<View> seq = new ArrayList<>(cells);
         if (infoBox != null) seq.add(infoBox);
         float rise = dp(RISE);
@@ -769,7 +1144,7 @@ public final class PartnerProfile {
         cascadeT = 0f;
         applyCascade(0f);
         below.setAlpha(1f);
-        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
         va.setDuration(Perf.isLowEnd(a) ? 460 : 540);
         va.setInterpolator(new LinearInterpolator());
         va.addUpdateListener(an -> {
@@ -777,8 +1152,8 @@ public final class PartnerProfile {
             cascadeT = (float) an.getAnimatedValue();
             applyCascade(cascadeT);
         });
-        va.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator an) {
+        va.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
                 if (closing) return;
                 applyCascade(1f);
                 cascadeT = 2f;
@@ -807,7 +1182,7 @@ public final class PartnerProfile {
         });
     }
 
-    // ═════════════ Інформація ═════════════
+    // Інформація
 
     private void bindInfo() {
         infoBox.removeAllViews();
@@ -827,7 +1202,7 @@ public final class PartnerProfile {
         if (email != null && !email.isEmpty()) row(card, L.t("Пошта"), email, 0, null);
         ProfileStyle st = user != null ? ProfileStyle.from(user.get("profile_style")) : null;
         if (st != null) for (ProfileStyle.Link l : st.links) row(card, l.title, l.url, pal[0], () -> {
-            com.linkup.linkupmobile.utils.SafeLinks.open(a, l.url);
+            SafeLinks.open(a, l.url);
         });
         String since = since(user != null ? EdgeClient.str(user, "created_at") : null);
         if (since != null) row(card, L.t("У LinkUp з"), since, 0, null);
@@ -845,8 +1220,11 @@ public final class PartnerProfile {
         c.setPadding(dp(10), dp(10), dp(10), dp(10));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(22));
-        g.setColor(a.getColor(R.color.lu_card));
-        g.setStroke(Math.max(1, dp(1)), a.getColor(R.color.lu_card_edge));
+        if (v3) g.setColor(DesignConcept.groupedCell(a)); // v3: біла картка на сірій сторінці, без рамки
+        else {
+            g.setColor(a.getColor(R.color.lu_card));
+            g.setStroke(Math.max(1, dp(1)), a.getColor(R.color.lu_card_edge));
+        }
         c.setBackground(g);
         return c;
     }
@@ -865,11 +1243,11 @@ public final class PartnerProfile {
             TextView v = new TextView(a);
             v.setText(value);
             v.setTextSize(15.5f);
-            v.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+            v.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
             v.setMaxLines(value.length() > 160 ? 8 : 20);
             v.setEllipsize(TextUtils.TruncateAt.END);
             v.setTextColor(valueColor != 0 ? valueColor : a.getColor(R.color.lu_text_primary));
-            if (click != null) v.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+            if (click != null) v.setTypeface(LuFont.semibold());
             r.addView(v);
         }
         TextView l = new TextView(a);
@@ -894,11 +1272,11 @@ public final class PartnerProfile {
         card.addView(r, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private android.graphics.drawable.Drawable pressBg() {
+    private Drawable pressBg() {
         GradientDrawable press = new GradientDrawable();
         press.setCornerRadius(dp(16));
         press.setColor(a.getColor(R.color.lu_bg_solid));
-        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        StateListDrawable sl = new StateListDrawable();
         sl.addState(new int[]{android.R.attr.state_pressed}, press);
         return sl;
     }
@@ -906,22 +1284,22 @@ public final class PartnerProfile {
     private static String since(String iso) {
         if (iso == null || iso.isEmpty()) return null;
         try {
-            java.time.OffsetDateTime t = java.time.OffsetDateTime.parse(iso);
-            return t.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", L.locale()));
+            OffsetDateTime t = OffsetDateTime.parse(iso);
+            return t.format(DateTimeFormatter.ofPattern("d MMMM yyyy", L.locale()));
         } catch (Exception e) {
             return null;
         }
     }
 
-    // ═════════════ Дані ═════════════
+    // Дані
 
     private void load() {
         if (userId == null) return;
         if (group) { loadGroup(); return; }
         markBot();
-        if (!com.linkup.linkupmobile.data.repository.Bots.isKnown(userId) && !host.isMe(userId)) {
-            com.linkup.linkupmobile.data.repository.Bots.lookup(java.util.Collections.singletonList(userId), false, () -> {
-                if (root == null || closing || !com.linkup.linkupmobile.data.repository.Bots.isBot(userId)) return;
+        if (!Bots.isKnown(userId) && !host.isMe(userId)) {
+            Bots.lookup(Collections.singletonList(userId), false, () -> {
+                if (root == null || closing || !Bots.isBot(userId)) return;
                 markBot();
                 buildActions();
             });
@@ -934,7 +1312,7 @@ public final class PartnerProfile {
             String full = ((first != null ? first : "") + " " + (last != null ? last : "")).trim();
             ProfileStyle st = ProfileStyle.from(u.get("profile_style"));
             ProfileDecor.decorateName(nameView, full.isEmpty() ? L.t("Користувач") : full, st, false,
-                    com.linkup.linkupmobile.utils.LuFont.extrabold(), Color.WHITE);
+                    LuFont.extrabold(), v3 ? pal3.ink : Color.WHITE);
             markBot();
             if (!host.isPartner(userId)) {
                 boolean on = EdgeClient.bool(u, "is_online");
@@ -942,14 +1320,16 @@ public final class PartnerProfile {
                 statusView.setVisibility(on ? View.VISIBLE : View.GONE);
             }
             int[] pal = ProfileDecor.palette(st, EdgeClient.str(u, "aura_color"));
-            showBanner(EdgeClient.str(u, "banner_url"), st, pal);
-            if (photoBox != null && st != null) { // рамка з оформлення профілю навколо фото
+            if (v3) bindHeroV3(EdgeClient.str(u, "banner_url"), st, pal);
+            else showBanner(EdgeClient.str(u, "banner_url"), st, pal);
+            if (!v3 && photoBox != null && st != null) { // рамка з оформлення профілю навколо фото
                 if (photoFrame == null) {
                     photoFrame = new View(a);
                     photoBox.addView(photoFrame, new FrameLayout.LayoutParams(-1, -1));
                 }
                 photoFrame.setBackground(ProfileDecor.frameBorder(st.frame(), pal[0], pal[1], radius, dp(4)));
             }
+            bindDecorChip(st);
             buildActions(); // дзвінки можуть бути вимкнені налаштуванням людини
             bindInfo();
         }, err -> { if (user == null && root != null) { user = new JsonObject(); bindInfo(); } }, "userId", userId);
@@ -1000,7 +1380,7 @@ public final class PartnerProfile {
             iv.setImageDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[0], pal[1]}));
         }
         if (st != null && !"none".equals(st.effect())) {
-            com.linkup.linkupmobile.ui.custom.BannerEffectView fx = new com.linkup.linkupmobile.ui.custom.BannerEffectView(a);
+            BannerEffectView fx = new BannerEffectView(a);
             fx.setEffect(st.effect(), pal[0], pal[1]);
             f.addView(fx, new FrameLayout.LayoutParams(-1, -1));
         }
@@ -1015,17 +1395,17 @@ public final class PartnerProfile {
         f.setScaleY(0.94f);
         f.setTranslationY(-dp(12));
         f.animate().alpha(1f).scaleY(1f).translationY(0f).setStartDelay(cascadeT <= 1f ? 160 : 0)
-                .setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+                .setDuration(Motion.SLOW).setInterpolator(Motion.DECEL).start();
     }
 
     /** Значок «🤖 БОТ» після імені бота (довге натискання — підказка). */
     private void markBot() {
-        if (nameView == null || !com.linkup.linkupmobile.data.repository.Bots.isBot(userId)) return;
+        if (nameView == null || !Bots.isBot(userId)) return;
         nameView.setText(BotUi.badge(a, nameView.getText(), nameView.getTextSize()));
         nameView.setOnLongClickListener(v -> { BotUi.tooltip(a); return true; });
     }
 
-    // ═════════════ Група / канал ═════════════
+    // Група / канал
 
     private boolean channel() { return "channel".equals(chatType); }
 
@@ -1062,10 +1442,10 @@ public final class PartnerProfile {
                 : bigCell(muted ? R.drawable.lu_ic_volume_up : R.drawable.lu_ic_volume_mute, muted ? L.t("Зі звуком") : L.t("Без звуку"),
                         L.t("сповіщення"), T_MINT, this::toggleMute, 0, null, null);
         List<View> side = new ArrayList<>();
-        side.add(cell(0, membersCount > 0 ? String.valueOf(membersCount) : "…",
+        side.add(cell(R.drawable.lu_ic_group, membersCount > 0 ? String.valueOf(membersCount) : "…",
                 membersCount > 0 ? membersText(membersCount).replaceFirst("^\\d+\\s*", "") : (channel() ? L.t("підписники") : L.t("учасники")),
                 T_PEACH, this::scrollToMembers));
-        com.linkup.linkupmobile.data.model.Streak st = host.streak();
+        Streak st = host.streak();
         if (canManage()) side.add(cell(R.drawable.lu_ic_edit, L.t("Змінити"), L.t("назва, фото, опис"), T_SKY, this::editGroup));
         else if (st != null && st.any() && !channel()) side.add(streakCell(st));
         List<View> small = new ArrayList<>();
@@ -1074,9 +1454,16 @@ public final class PartnerProfile {
         if (canManage() && st != null && st.any() && !channel()) small.add(streakCell(st));
         if (canManage() && !(chat != null && EdgeClient.bool(chat, "is_system")))
             small.add(cell(R.drawable.lu_ic_link, L.t("Посилання"), L.t("запросити людей"), T_LILAC, this::copyInvite));
+        if (host.chatId() != null && !(chat != null && EdgeClient.bool(chat, "is_system")))
+            small.add(autoDeleteCell(canManage())); // учасники бачать значення, змінюють власник і адміни
+        if (host.chatId() != null && !channel())
+            small.add(cell(R.drawable.lu_ic_download, L.t("Експорт"), L.t("історія чату"), T_SKY, this::exportChat));
         if (!"owner".equals(myRole) && !(chat != null && EdgeClient.bool(chat, "is_system"))) small.add(cell(R.drawable.lu_ic_logout,
                 leaveArmed ? L.t("Точно?") : channel() ? L.t("Відписатися") : L.t("Покинути"),
                 leaveArmed ? L.t("натисніть ще раз") : channel() ? L.t("від каналу") : L.t("групу"), T_DANGER, this::leave));
+        if (host.chatId() != null && !"owner".equals(myRole) && !(chat != null && EdgeClient.bool(chat, "is_system")))
+            small.add(cell(R.drawable.lu_ic_report, L.t("Поскаржитися"), L.t("модераторам"), T_DANGER,
+                    () -> ReportSheet.chat(a, host.chatId(), channel())));
         if (("owner".equals(myRole) || EdgeClient.isAdmin()) && !(chat != null && EdgeClient.bool(chat, "is_system")))
             small.add(cell(R.drawable.lu_ic_delete, "chat".equals(armed) ? L.t("Точно?") : L.t("Видалити"),
                     "chat".equals(armed) ? L.t("назавжди, для всіх") : channel() ? L.t("канал") : L.t("групу"), T_DANGER,
@@ -1084,16 +1471,80 @@ public final class PartnerProfile {
         layoutBento(big, side, small);
     }
 
+    // Автовидалення повідомлень
+
+    private boolean ttlRequested;
+
+    /** Плитка «Автовидалення: 7 днів»; значення — з chat-info (раз на відкриття). */
+    private View autoDeleteCell(boolean canChange) {
+        final String chat = host.chatId();
+        Integer ttl = AutoDelete.known(chat);
+        if (ttl == null && !ttlRequested) {
+            ttlRequested = true;
+            new ChatRepository().chatInfo(chat, new ChatRepository.JsonObjectCallback() {
+                @Override public void onResult(JsonObject r) {
+                    AutoDelete.remember(chat, r != null && r.has("messageTtl") ? EdgeClient.integer(r, "messageTtl") : 0);
+                    if (root != null) buildActions();
+                }
+                @Override public void onError(String message) { }
+            });
+        }
+        return cell(R.drawable.lu_ic_hourglass, ttl == null ? "…" : ttl > 0 ? AutoDelete.label(ttl) : L.t("Вимкнено"), L.t("автовидалення"), T_SKY,
+                canChange ? this::chooseAutoDelete : null);
+    }
+
+    private void chooseAutoDelete() {
+        final String chat = host.chatId();
+        if (chat == null) return;
+        Integer cur = AutoDelete.known(chat);
+        String[] labels = new String[AutoDelete.OPTIONS.length];
+        int sel = 0;
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = AutoDelete.label(AutoDelete.OPTIONS[i]);
+            if (cur != null && cur == AutoDelete.OPTIONS[i]) sel = i;
+        }
+        new AlertDialog.Builder(a)
+                .setTitle(L.t("Автовидалення повідомлень"))
+                .setSingleChoiceItems(labels, sel, (d, i) -> {
+                    d.dismiss();
+                    final int ttl = AutoDelete.OPTIONS[i];
+                    if (cur != null && cur == ttl) return;
+                    new ChatRepository().setMessageTtl(chat, ttl, new ChatRepository.ActionCallback() {
+                        @Override public void onSuccess() {
+                            AutoDelete.remember(chat, ttl);
+                            if (root != null) buildActions();
+                            Toast.makeText(a, ttl > 0 ? L.t("Нові повідомлення зникатимуть через") + " " + AutoDelete.label(ttl)
+                                    : L.t("Автовидалення вимкнено"), Toast.LENGTH_SHORT).show();
+                        }
+                        @Override public void onError(String message) {
+                            Toast.makeText(a, L.t("Не вдалося змінити автовидалення"), Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton(L.t("Скасувати"), null)
+                .show();
+    }
+
+    /** Уся історія чату — у файл (TXT або JSON) і «Поділитися». */
+    private void exportChat() {
+        String title = group && chat != null && EdgeClient.str(chat, "name") != null ? EdgeClient.str(chat, "name") : knownName;
+        ChatExporter.start(a, host.chatId(), title, id -> {
+            if (id == null) return null;
+            if (host.isMe(id)) return L.t("Я");
+            return group ? null : (userId != null && userId.equals(id) ? knownName : null);
+        });
+    }
+
     /** Скопіювати запрошувальне посилання (працює і для тих, у кого ще немає LinkUp). */
     private void copyInvite() {
         repo.inviteLink(userId, new ChatRepository.StringCallback() {
             @Override public void onResult(String code) {
-                com.linkup.linkupmobile.utils.Invites.copy(a, com.linkup.linkupmobile.utils.Invites.link(code));
-                android.widget.Toast.makeText(a, L.t("Посилання скопійовано. Хто відкриє його — потрапить у групу, навіть якщо ще не має LinkUp"),
-                        android.widget.Toast.LENGTH_LONG).show();
+                Invites.copy(a, Invites.link(code));
+                Toast.makeText(a, L.t("Посилання скопійовано. Хто відкриє його — потрапить у групу, навіть якщо ще не має LinkUp"),
+                        Toast.LENGTH_LONG).show();
             }
             @Override public void onError(String error) {
-                android.widget.Toast.makeText(a, L.t("Не вдалося отримати посилання"), android.widget.Toast.LENGTH_SHORT).show();
+                Toast.makeText(a, L.t("Не вдалося отримати посилання"), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -1110,7 +1561,7 @@ public final class PartnerProfile {
 
     private void editGroup() {
         EditChatSheet.show(a, userId, channel(), "owner".equals(myRole), chat, members, memberMeId(), new EditChatSheet.Host() {
-            @Override public void pickImage(@androidx.annotation.NonNull java.util.function.Consumer<android.net.Uri> cb) { host.pickImage(cb); }
+            @Override public void pickImage(@NonNull Consumer<Uri> cb) { host.pickImage(cb); }
             @Override public void saved(String name, String description, String avatar) {
                 if (chat != null) {
                     chat.addProperty("name", name);
@@ -1178,14 +1629,14 @@ public final class PartnerProfile {
         TextView t = new TextView(a);
         t.setText(channel() ? L.t("Підписники") : L.t("Учасники"));
         t.setTextSize(17f);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        t.setTypeface(LuFont.extrabold());
         t.setTextColor(a.getColor(R.color.lu_text_primary));
         head.addView(t);
         if (membersCount > 0) {
             TextView cnt = new TextView(a);
             cnt.setText(String.valueOf(membersCount));
             cnt.setTextSize(12f);
-            cnt.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            cnt.setTypeface(LuFont.bold());
             cnt.setTextColor(a.getColor(R.color.lu_tile_lilac_ink));
             cnt.setPadding(dp(8), dp(1), dp(8), dp(1));
             GradientDrawable cg = new GradientDrawable();
@@ -1207,7 +1658,7 @@ public final class PartnerProfile {
             List<JsonObject> list = new ArrayList<>();
             for (JsonElement e : members) if (e.isJsonObject()) list.add(e.getAsJsonObject());
             // власник → адміни → решта, далі за іменем
-            java.util.Collections.sort(list, (x, y) -> {
+            Collections.sort(list, (x, y) -> {
                 int c = Integer.compare(rank(EdgeClient.str(x, "role")), rank(EdgeClient.str(y, "role")));
                 return c != 0 ? c : fullName(x).compareToIgnoreCase(fullName(y));
             });
@@ -1217,7 +1668,7 @@ public final class PartnerProfile {
                 TextView more = new TextView(a);
                 more.setText(L.t("Показати всіх") + " (" + list.size() + ")");
                 more.setTextSize(13.5f);
-                more.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+                more.setTypeface(LuFont.bold());
                 more.setTextColor(a.getColor(R.color.lu_tile_lilac_ink));
                 more.setGravity(Gravity.CENTER);
                 GradientDrawable mg = new GradientDrawable();
@@ -1260,15 +1711,15 @@ public final class PartnerProfile {
         r.setPadding(dp(6), dp(7), dp(6), dp(7));
         r.setBackground(pressBg());
 
-        com.google.android.material.imageview.ShapeableImageView av = new com.google.android.material.imageview.ShapeableImageView(a);
+        ShapeableImageView av = new ShapeableImageView(a);
         av.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        av.setShapeAppearanceModel(com.google.android.material.shape.ShapeAppearanceModel.builder()
-                .setAllCornerSizes(new com.google.android.material.shape.RelativeCornerSize(0.32f)).build());
+        av.setShapeAppearanceModel(ShapeAppearanceModel.builder()
+                .setAllCornerSizes(new RelativeCornerSize(0.32f)).build());
         if (avatar != null && !avatar.isEmpty()) {
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar(avatar))
-                    .placeholder(R.drawable.lu_avatar_placeholder_sq).centerCrop().into(av);
+            Glide.with(a).load(Img.avatar(avatar))
+                    .placeholder(LetterAvatar.of(name)).error(LetterAvatar.of(name)).transform(AvatarCrop.square()).into(av);
         } else {
-            av.setImageBitmap(letterAvatar(name));
+            av.setImageDrawable(LetterAvatar.of(name));
         }
         r.addView(av, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
@@ -1279,7 +1730,7 @@ public final class PartnerProfile {
         TextView nv = new TextView(a);
         nv.setText(me ? name + " (" + L.t("ви") + ")" : name);
         nv.setTextSize(15f);
-        nv.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+        nv.setTypeface(LuFont.semibold());
         nv.setTextColor(a.getColor(R.color.lu_text_primary));
         nv.setSingleLine(true);
         nv.setEllipsize(TextUtils.TruncateAt.END);
@@ -1289,7 +1740,7 @@ public final class PartnerProfile {
             boolean owner = "owner".equals(role);
             b.setText(owner ? L.t("власник") : L.t("адмін"));
             b.setTextSize(11f);
-            b.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            b.setTypeface(LuFont.bold());
             b.setTextColor(a.getColor(owner ? R.color.lu_tile_peach_ink : R.color.lu_tile_lilac_ink));
             b.setPadding(dp(8), dp(2), dp(8), dp(2));
             GradientDrawable g = new GradientDrawable();
@@ -1328,7 +1779,7 @@ public final class PartnerProfile {
 
     /** Довге натискання на учасника: роль і видалення (для власника / адмінів), як правий клік на десктопі. */
     private void memberMenu(View anchor, String id, String role) {
-        android.widget.PopupMenu pm = new android.widget.PopupMenu(a, anchor, Gravity.END);
+        PopupMenu pm = new PopupMenu(a, anchor, Gravity.END);
         boolean isAdmin = "admin".equals(role);
         if ("owner".equals(myRole)) pm.getMenu().add(0, 1, 0, isAdmin ? L.t("Зняти права адміна") : L.t("Зробити адміном"));
         pm.getMenu().add(0, 2, 1, channel() ? L.t("Видалити з каналу") : L.t("Видалити з групи"));
@@ -1391,11 +1842,11 @@ public final class PartnerProfile {
         });
     }
 
-    // ═════════════ Анімації ═════════════
+    // Анімації
 
     /** Положення маленької аватарки: {x, y, розмір} або null, якщо її не видно. */
     private float[] smallRect() {
-        if (small == null || !small.isAttachedToWindow() || small.getWidth() == 0) return null;
+        if (v3 || small == null || !small.isAttachedToWindow() || small.getWidth() == 0) return null;
         int[] l = new int[2];
         small.getLocationInWindow(l);
         if (l[1] + small.getHeight() < 0 || l[1] > H) return null;
@@ -1444,26 +1895,35 @@ public final class PartnerProfile {
     }
 
     private void animateIn() {
+        if (v3) { // сторінка м'яко виїжджає знизу
+            bg.setAlpha(0f);
+            bg.animate().alpha(1f).setDuration(Motion.FAST).start();
+            scroll.setAlpha(0f);
+            scroll.setTranslationY(dp(48));
+            scroll.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL)
+                    .setInterpolator(Motion.DECEL).start();
+            return;
+        }
         float[] r = smallRect();
         if (r == null) {
             bg.setAlpha(0f);
             photoBox.setAlpha(0f);
             photoBox.setScaleX(0.94f);
             photoBox.setScaleY(0.94f);
-            bg.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
-            photoBox.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                    .setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+            bg.animate().alpha(1f).setDuration(Motion.FAST).start();
+            photoBox.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL)
+                    .setInterpolator(Motion.DECEL).start();
             return;
         }
         small.setVisibility(View.INVISIBLE);
         morph(0f, r);
         photoBox.setLayerType(View.LAYER_TYPE_HARDWARE, null); // фото летить цілою текстурою — без перемальовування щокадру
-        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
         va.setDuration(Perf.isLowEnd(a) ? 300 : 340);
-        va.setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL);
+        va.setInterpolator(Motion.DECEL);
         va.addUpdateListener(an -> morph((float) an.getAnimatedValue(), r));
-        va.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator an) {
+        va.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
                 if (photoBox != null) photoBox.setLayerType(View.LAYER_TYPE_NONE, null);
             }
         });
@@ -1480,21 +1940,21 @@ public final class PartnerProfile {
             for (View c : cells) c.animate().cancel();
             if (infoBox != null) infoBox.animate().cancel();
             photoBox.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 0f);
+            ValueAnimator va = ValueAnimator.ofFloat(1f, 0f);
             va.setDuration(Perf.isLowEnd(a) ? 240 : 270);
-            va.setInterpolator(new android.view.animation.PathInterpolator(0.3f, 0f, 0.1f, 1f));
+            va.setInterpolator(new PathInterpolator(0.3f, 0f, 0.1f, 1f));
             va.addUpdateListener(an -> morph((float) an.getAnimatedValue(), r));
-            va.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override public void onAnimationEnd(android.animation.Animator an) { finish(); }
+            va.addListener(new AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(Animator an) { finish(); }
             });
             va.start();
         } else {
             // після змаху чи прокрутки — сторінка йде вниз і тане
-            rest.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
-            bg.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+            rest.animate().alpha(0f).setDuration(Motion.FAST).start();
+            bg.animate().alpha(0f).setDuration(Motion.NORMAL).start();
             scroll.animate().translationY(scroll.getTranslationY() + dp(120)).alpha(0f)
-                    .setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                    .setInterpolator(com.linkup.linkupmobile.utils.Motion.ACCEL).withEndAction(this::finish).start();
+                    .setDuration(Motion.NORMAL)
+                    .setInterpolator(Motion.ACCEL).withEndAction(this::finish).start();
         }
     }
 
@@ -1518,7 +1978,7 @@ public final class PartnerProfile {
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         t.setColor(ink);
         t.setTextSize(s * 0.3f);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        t.setTypeface(LuFont.extrabold());
         t.setTextAlign(Paint.Align.CENTER);
         Paint.FontMetrics fm = t.getFontMetrics();
         cv.drawText(letter, s / 2f, s * 0.44f - (fm.ascent + fm.descent) / 2f, t);
@@ -1584,9 +2044,9 @@ public final class PartnerProfile {
                     if (vel != null) { vel.computeCurrentVelocity(1000); vy = vel.getYVelocity(); vel.recycle(); vel = null; }
                     if (dy > dp(110) || vy > 1100 * d) close();
                     else {
-                        scroll.animate().translationY(0f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
-                        bg.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-                        back.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                        scroll.animate().translationY(0f).alpha(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.DECEL).start();
+                        bg.animate().alpha(1f).setDuration(Motion.NORMAL).start();
+                        back.animate().alpha(1f).setDuration(Motion.NORMAL).start();
                     }
                     return true;
             }

@@ -1,72 +1,172 @@
 package com.linkup.linkupmobile.ui.main;
 
-import com.linkup.linkupmobile.utils.L;
-
+import android.Manifest;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.app.ActivityOptions;
+import android.app.Dialog;
+import android.app.SharedElementCallback;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.media.MediaMetadataRetriever;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.NestedScrollView;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.imageview.ShapeableImageView;
+import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.data.api.ContentFormat;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.Chat;
+import com.linkup.linkupmobile.data.model.Message;
+import com.linkup.linkupmobile.data.model.ProfileStyle;
 import com.linkup.linkupmobile.data.model.User;
 import com.linkup.linkupmobile.data.repository.AuthRepository;
+import com.linkup.linkupmobile.data.repository.Bots;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
+import com.linkup.linkupmobile.data.repository.LiveSync;
+import com.linkup.linkupmobile.data.repository.SettingsRepository;
+import com.linkup.linkupmobile.data.repository.StoryRepository;
+import com.linkup.linkupmobile.mesh.MeshKeys;
+import com.linkup.linkupmobile.mesh.MeshSync;
+import com.linkup.linkupmobile.service.NotifCenter;
+import com.linkup.linkupmobile.ui.ConceptTabBar;
+import com.linkup.linkupmobile.ui.LuActivity;
 import com.linkup.linkupmobile.ui.adapters.ChatAdapter;
 import com.linkup.linkupmobile.ui.adapters.QuickChatAdapter;
 import com.linkup.linkupmobile.ui.auth.LoginActivity;
 import com.linkup.linkupmobile.ui.chat.ChatActivity;
+import com.linkup.linkupmobile.ui.chat.DepthTransition;
+import com.linkup.linkupmobile.ui.chat.FloatingPlayer;
+import com.linkup.linkupmobile.ui.chat.JoinSheet;
+import com.linkup.linkupmobile.ui.chat.MiniPlayer;
+import com.linkup.linkupmobile.ui.chat.VoicePlayer;
+import com.linkup.linkupmobile.ui.custom.ProfileDecor;
+import com.linkup.linkupmobile.ui.custom.ProfileFrameView;
+import com.linkup.linkupmobile.ui.custom.Skeleton;
+import com.linkup.linkupmobile.ui.nearby.NearbyActivity;
+import com.linkup.linkupmobile.ui.settings.SettingsActivity;
+import com.linkup.linkupmobile.utils.Accounts;
+import com.linkup.linkupmobile.utils.AppLock;
+import com.linkup.linkupmobile.utils.AppPrefs;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Celebrations;
+import com.linkup.linkupmobile.utils.ChatFolders;
+import com.linkup.linkupmobile.utils.ChatShortcuts;
+import com.linkup.linkupmobile.utils.CrashLog;
+import com.linkup.linkupmobile.utils.DesignConcept;
+import com.linkup.linkupmobile.utils.Drafts;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
+import com.linkup.linkupmobile.utils.Invites;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LocalCache;
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.NameFix;
+import com.linkup.linkupmobile.utils.NextUnread;
+import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.PushHealth;
+import com.linkup.linkupmobile.utils.RemoteConfig;
+import com.linkup.linkupmobile.utils.SafeArea;
 import com.linkup.linkupmobile.utils.SessionManager;
+import com.linkup.linkupmobile.utils.SignInAlerts;
+import com.linkup.linkupmobile.utils.SoftEdges;
 import com.linkup.linkupmobile.utils.TokenManager;
+import com.linkup.linkupmobile.utils.UiSounds;
+import com.linkup.linkupmobile.utils.Waiting;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Головний екран "Бенто": шапка, плитки (непрочитані, нотатки, онлайн, пошук/новий чат),
  * ряд закріплених, а нижче — список чатів у скляному блоці з фільтрами.
  * Оновлення "наживо" через messages/sync.
  */
-public class MainActivity extends AppCompatActivity implements com.linkup.linkupmobile.ui.chat.FloatingPlayer.Host {
+public class MainActivity extends LuActivity implements FloatingPlayer.Host {
 
     private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private static final long SYNC_MS = 8_000;
     private static final long HEARTBEAT_MS = 20_000;
 
-    private enum Filter { ALL, UNREAD, PRIVATE, GROUPS, CHANNELS, ONLINE, ARCHIVE }
+    private enum Filter { ALL, UNREAD, PRIVATE, GROUPS, CHANNELS, FOLDER, ONLINE, ARCHIVE }
 
     private ChatRepository chatRepository;
     private SessionManager sessionManager;
@@ -96,7 +196,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private void prefetchChats(boolean withNetwork) {
         if (withNetwork && prefetchedNet) return;
         if (withNetwork) prefetchedNet = true;
-        boolean low = com.linkup.linkupmobile.utils.Perf.isLowEnd(this);
+        boolean low = Perf.isLowEnd(this);
         List<String> ids = new ArrayList<>();
         for (Chat c : allChats) {
             if (ids.size() >= (low ? 5 : 12)) break;
@@ -107,7 +207,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     private void hideListSkeleton() {
         listProgress.setVisibility(View.GONE);
-        if (listSkeleton != null) { com.linkup.linkupmobile.ui.custom.Skeleton.dismiss(listSkeleton); listSkeleton = null; }
+        if (listSkeleton != null) { Skeleton.dismiss(listSkeleton); listSkeleton = null; }
     }
     private TextView emptyTitle, emptySubtitle, textScreenTitle, textChatCount, compactTitle;
     private TextView chipAll, chipUnread, chipPrivate, chipGroups, chipChannels, chipArchive;
@@ -134,21 +234,21 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private String lastSig;
     private long lastHeartbeat = 0;
     /** Перший "поштовх" після появи екрана; далі — спільний LiveSync (кожні 3 с і миттєво з пушів). */
-    private final Runnable syncLoop = com.linkup.linkupmobile.data.repository.LiveSync::kick;
-    private final com.linkup.linkupmobile.data.repository.LiveSync.Listener live = this::onLive;
+    private final Runnable syncLoop = LiveSync::kick;
+    private final LiveSync.Listener live = this::onLive;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this); // справжні відступи системних панелей
+        EdgeToEdge.apply(this); // справжні відступи системних панелей
         // Спільні елементи між вікнами: рядок чату "розгортається" у весь екран чату
-        getWindow().requestFeature(android.view.Window.FEATURE_ACTIVITY_TRANSITIONS);
+        getWindow().requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS);
         getWindow().setSharedElementsUseOverlay(false);
         // Без системного "fade" решти екрана: інакше рядки, перемальовані під час повернення,
         // лишаються напівпрозорими
         getWindow().setExitTransition(null);
         getWindow().setReenterTransition(null);
         super.onCreate(savedInstanceState);
-        com.linkup.linkupmobile.ui.chat.DepthTransition.locator = rowLocator;
+        DepthTransition.locator = rowLocator;
         setContentView(R.layout.activity_main);
 
         sessionManager = new SessionManager(this);
@@ -156,7 +256,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         restoreUser();
         // сповіщення іншого акаунта цього телефона — перемикаємось на нього (процес перезапуститься)
         if (savedInstanceState == null && switchIfNeeded(getIntent())) return;
-        com.linkup.linkupmobile.utils.Accounts.syncActive(this); // запис цього акаунта у списку акаунтів
+        Accounts.syncActive(this); // запис цього акаунта у списку акаунтів
 
         bindViews();
         setupInsets();
@@ -168,19 +268,40 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         setupCompactBar();
         setupSearch();
         setupMiniPlayer();
+        if (DesignConcept.enabled(this)) { // тестовий концепт дизайну (лише debug)
+            conceptHome = new ConceptHome(this);
+            conceptHome.install();
+            if (conceptHome.notice != null) notice = new HomeNotice(this, conceptHome.notice, updateFlow);
+        }
         playEntrance();
 
         pendingOpenChat = savedInstanceState == null ? getIntent().getStringExtra(EXTRA_OPEN_CHAT) : null;
+        // перезапуск після зміни теми: одразу повертаємось на сторінку налаштувань, з якої її змінили
+        String thenPage = savedInstanceState == null ? getIntent().getStringExtra("lu_then_settings_page") : null;
+        if (thenPage != null) {
+            getIntent().removeExtra("lu_then_settings_page");
+            startActivity(new Intent(this, SettingsActivity.class)
+                    .putExtra("lu_open_page", thenPage));
+            overridePendingTransition(0, 0);
+        }
         pendingAction = savedInstanceState == null ? getIntent().getStringExtra(EXTRA_ACTION) : null;
         runPendingAction(false);
         askNotificationPermission();
         refreshProfile();
         updateFcmToken();
+        RemoteConfig.listen(remoteChanged);
         showCached();
         loadChats();
     }
 
     private boolean chatsFromNet = false, decorFromNet = false;
+
+    /** Оголошення й оновлення вгорі списку. */
+    private HomeNotice notice;
+    /** Вікно Google Play: відмовились або не вийшло — картка лишається. */
+    private final ActivityResultLauncher<IntentSenderRequest> updateFlow =
+            registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), r -> { });
+    private final Runnable remoteChanged = this::foldersChanged;
 
     public static final String EXTRA_OPEN_CHAT = "OPEN_CHAT_ID";
     /** Акаунт, якому належить сповіщення (якщо не активний — спершу перемикаємось). */
@@ -189,9 +310,9 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private boolean switchIfNeeded(Intent i) {
         String acc = i != null ? i.getStringExtra(EXTRA_ACCOUNT) : null;
         if (acc == null || acc.equals(currentUser != null ? currentUser.getId() : null)) return false;
-        if (com.linkup.linkupmobile.utils.Accounts.find(this, acc) == null) return false;
-        com.linkup.linkupmobile.utils.Accounts.syncActive(this);
-        com.linkup.linkupmobile.utils.Accounts.switchTo(this, acc, i.getStringExtra(EXTRA_OPEN_CHAT));
+        if (Accounts.find(this, acc) == null) return false;
+        Accounts.syncActive(this);
+        Accounts.switchTo(this, acc, i.getStringExtra(EXTRA_OPEN_CHAT));
         return true;
     }
     /** Дія з ярлика іконки чи плитки швидких налаштувань: "notes" | "qr". */
@@ -205,7 +326,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         if ("qr".equals(act)) {
             pendingAction = null;
             getIntent().removeExtra(EXTRA_ACTION);
-            startActivity(new Intent(this, com.linkup.linkupmobile.ui.settings.SettingsActivity.class)
+            startActivity(new Intent(this, SettingsActivity.class)
                     .putExtra("lu_open_page", "qr").putExtra("lu_only_page", true));
             return;
         }
@@ -246,10 +367,10 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         for (Chat c : allChats) {
             if (id.equals(c.getId())) {
                 pendingOpenChat = null;
-                String jump = getIntent().getStringExtra(com.linkup.linkupmobile.ui.chat.FloatingPlayer.EXTRA_JUMP);
+                String jump = getIntent().getStringExtra(FloatingPlayer.EXTRA_JUMP);
                 if (jump != null) jumpOnOpen = jump;
                 getIntent().removeExtra(EXTRA_OPEN_CHAT);
-                getIntent().removeExtra(com.linkup.linkupmobile.ui.chat.FloatingPlayer.EXTRA_JUMP);
+                getIntent().removeExtra(FloatingPlayer.EXTRA_JUMP);
                 openChat(c, null, getColor(R.color.lu_g_ff));
                 return true;
             }
@@ -283,11 +404,11 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             public void onError(String message) { }
         });
         final String key = "decor_" + EdgeClient.getMyUserId();
-        com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-            String raw = com.linkup.linkupmobile.utils.LocalCache.read(key);
+        LocalCache.IO.execute(() -> {
+            String raw = LocalCache.read(key);
             if (raw == null) return;
             try {
-                com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(raw).getAsJsonObject();
+                JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
                 handler.post(() -> { if (!decorFromNet && !isFinishing() && !isDestroyed()) applyDecor(o); });
             } catch (Exception ignored) { }
         });
@@ -305,9 +426,9 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         // Замість кружечка — скелет рядків (зникає, щойно з'являться чати з кешу чи з сервера)
         listProgress.setVisibility(View.GONE);
         ViewGroup lpParent = (ViewGroup) listProgress.getParent();
-        listSkeleton = com.linkup.linkupmobile.ui.custom.Skeleton.chatRows(this, 7);
+        listSkeleton = Skeleton.chatRows(this, 7);
         lpParent.addView(listSkeleton, lpParent.indexOfChild(listProgress),
-                new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.TOP));
+                new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         textScreenTitle = findViewById(R.id.textScreenTitle);
         textChatCount = findViewById(R.id.textChatCount);
         listTitleRow = (View) textScreenTitle.getParent();
@@ -324,7 +445,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         tileOnlineAvatars = findViewById(R.id.tileOnlineAvatars);
     }
 
-    // ═════════════ Користувач і сесія ═════════════
+    // Користувач і сесія
 
     private void restoreUser() {
         TokenManager tokenManager = new TokenManager(this);
@@ -360,7 +481,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                 User remote = users.get(0);
                 sessionManager.saveUser(remote);
                 currentUser = remote;
-                com.linkup.linkupmobile.utils.Accounts.syncActive(MainActivity.this); // свіже ім'я й аватар у списку акаунтів
+                Accounts.syncActive(MainActivity.this); // свіже ім'я й аватар у списку акаунтів
                 EdgeClient.setMyUserId(remote.getId());
                 if (chatAdapter != null) chatAdapter.setMyUserId(remote.getId());
                 bindProfile();
@@ -375,7 +496,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     private void showAccountDeletedDialog() {
         if (isFinishing() || isDestroyed()) return;
-        com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        Glass.dialog(new MaterialAlertDialogBuilder(this)
                 .setTitle(L.t("Акаунт не знайдено"))
                 .setMessage(L.t("Цей акаунт видалено або заблоковано. Увійдіть знову."))
                 .setCancelable(false)
@@ -387,7 +508,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     }
 
     private void goToLogin() {
-        if (sessionManager.switchedToOther) { com.linkup.linkupmobile.utils.Accounts.relaunch(this, null, 600); return; }
+        if (sessionManager.switchedToOther) { Accounts.relaunch(this, null, 600); return; }
         Intent intent = new Intent(this, LoginActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
@@ -395,31 +516,82 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     }
 
     private void askNotificationPermission() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
-                && androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            androidx.core.app.ActivityCompat.requestPermissions(this,
-                    new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 101);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
         }
     }
 
     private void updateFcmToken() {
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
             if (task.isSuccessful()) new AuthRepository().updateUserToken(currentUser.getId(), task.getResult());
         });
     }
 
-    // ═════════════ Розкладка ═════════════
+    // Розкладка
 
-    // ═════════════ Міні-плеєр ═════════════
+    // Міні-плеєр
 
-    private com.linkup.linkupmobile.ui.chat.MiniPlayer miniPlayer;
+    private MiniPlayer miniPlayer;
     private int navInset, playerSpace;
     private String jumpOnOpen;
 
     /** Голосове грає далі після виходу з чату — керування плаваючою капсулою знизу; тап — відкрити той чат. */
     /** Міні-плеєр тепер глобальний (FloatingPlayer) — тут лише відступ під списком і відкриття чату. */
     private void setupMiniPlayer() { }
+
+    /** Головний у тестовому концепті дизайну (null — звичайний вигляд). */
+    private ConceptHome conceptHome;
+
+    void conceptScrollTop() { if (mainScroll != null) mainScroll.smoothScrollTo(0, 0); }
+
+    /** Вкладка «Пошук» редизайну: той самий пошук, що й раніше, без «перетікання» з плитки. */
+    void conceptOpenSearch() {
+        if (searchOverlay.getVisibility() != View.VISIBLE) openSearch(L.t("Люди"), null);
+    }
+
+    /** «+» редизайну: меню створення над кнопкою (новий чат, група, канал). */
+    void conceptCompose(View anchor) {
+        if (searchOverlay.getVisibility() == View.VISIBLE) closeSearchNow();
+        createFlow().showMenu(anchor);
+    }
+
+    /** Вкладка «Контакти» редизайну: пошук людей («Кому написати?»). */
+    void conceptOpenContacts() {
+        if (searchOverlay.getVisibility() != View.VISIBLE) {
+            overlaySlide = -1; // «Контакти» — ліворуч від «Чатів» на панелі: заїжджають зліва
+            browseContacts = true;
+            openSearch(L.t("Кому написати?"), null);
+        }
+    }
+
+    /** Вкладка «Контакти»: люди гортають список — клавіатура сама не виїжджає, лише з дотику до поля. */
+    private boolean browseContacts;
+
+    /** Звідки заїжджає пошук (−1 зліва — вкладка «Контакти»; 0 — без зсуву); і куди піде при закритті. */
+    private int overlaySlide, overlaySlidOut;
+
+    void conceptCloseSearch() {
+        if (searchOverlay.getVisibility() == View.VISIBLE) closeSearch();
+    }
+
+    /** Вкладка «Налаштування» редизайну — окреме вікно з тією ж панеллю, перехресне згасання. */
+    void conceptOpenSettings() {
+        ConceptTabBar.slideOut(this, -1); // головний іде вліво, Налаштування — справа
+        startActivity(new Intent(this, SettingsActivity.class));
+        ConceptTabBar.crossfade(this, true);
+    }
+
+    /** Вкладка «Профіль» — окреме вікно; «Профіль» ліворуч від «Чатів», тож головний їде вправо. */
+    void conceptOpenProfile() {
+        ConceptTabBar.slideOut(this, 1);
+        startActivity(new Intent(this, ProfileActivity.class));
+        ConceptTabBar.crossfade(this, true);
+    }
+
+    void conceptOpenChat(Chat chat) { openChat(chat); }
 
     @Override
     public void onPlayerSpace(int px) {
@@ -429,7 +601,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     }
 
     @Override
-    public boolean onPlayerOpen(com.linkup.linkupmobile.ui.chat.VoicePlayer.Track t) {
+    public boolean onPlayerOpen(VoicePlayer.Track t) {
         if (t.chatId == null) return true;
         for (Chat c : allChats) {
             if (t.chatId.equals(c.getId())) {
@@ -446,12 +618,12 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         View content = findViewById(R.id.mainContent);
         View searchHeader = findViewById(R.id.searchHeaderWrapper);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets bars = com.linkup.linkupmobile.utils.SafeArea.of(insets);
+            Insets bars = SafeArea.of(insets);
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             navInset = bars.bottom;
             content.setPadding(content.getPaddingLeft(), bars.top, content.getPaddingRight(), dp(28) + bars.bottom + playerSpace);
             // список при прокрутці тане під статус-баром, а не налазить на годинник
-            com.linkup.linkupmobile.utils.SoftEdges.statusScrim(MainActivity.this, bars.top);
+            SoftEdges.statusScrim(MainActivity.this, bars.top);
             if (stickyTop != bars.top) { stickyTop = bars.top; updateStickyBg(); }
             if (miniPlayer != null) {
                 ViewGroup.MarginLayoutParams ml = (ViewGroup.MarginLayoutParams) miniPlayer.getLayoutParams();
@@ -461,18 +633,19 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             searchHeader.setPadding(searchHeader.getPaddingLeft(), bars.top + dp(12), searchHeader.getPaddingRight(), dp(8));
             View sr = findViewById(R.id.searchRecyclerView);
             sr.setPadding(sr.getPaddingLeft(), sr.getPaddingTop(), sr.getPaddingRight(), dp(40) + Math.max(bars.bottom, ime.bottom));
+            if (conceptHome != null) conceptHome.onInsets(content, bars.bottom); // редизайн: панель вкладок унизу
             return insets;
         });
     }
 
-    // ═════════════ Шапка ═════════════
+    // Шапка
 
     private void setupHeader() {
         View avatar = findViewById(R.id.navProfileStandalone);
         avatar.setOnClickListener(v -> showMyProfile(avatar));
         avatar.setOnLongClickListener(v -> { // як у Telegram: затиснути свою аватарку — перемкнути акаунт
-            com.linkup.linkupmobile.utils.UiSounds.feedback(v, android.view.HapticFeedbackConstants.LONG_PRESS);
-            AccountsSheet.show(this, avatar);
+            UiSounds.feedback(v, HapticFeedbackConstants.LONG_PRESS);
+            AccountsSheet.show(this);
             return true;
         });
         findViewById(R.id.btnHeaderSettings).setOnClickListener(v -> openProfile(v)); // одна сторінка налаштувань (як в iOS), без проміжного меню
@@ -494,52 +667,52 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
         ImageView avatar = findViewById(R.id.navProfileAvatar);
         if (currentUser.getAvatarUrl() != null && !currentUser.getAvatarUrl().isEmpty()) {
-            Glide.with(this).load(com.linkup.linkupmobile.utils.Img.avatar(currentUser.getAvatarUrl())).circleCrop().into(avatar);
+            Glide.with(this).load(Img.avatar(currentUser.getAvatarUrl())).error(R.drawable.lu_ic_person).transform(AvatarCrop.get()).into(avatar); // фото зникло — лишається силует, а не порожнє коло
         }
     }
 
-    private com.linkup.linkupmobile.ui.custom.ProfileFrameView headerFrame;
+    private ProfileFrameView headerFrame;
     private boolean headerStyled = false;
 
     /** Власне Premium-оформлення в шапці: градієнт імені, емодзі, значок і рамка навколо аватара. */
     private void loadMyStyle() {
-        com.linkup.linkupmobile.data.repository.SettingsRepository.cachedProfile("me", r -> {
-            com.google.gson.JsonObject u = EdgeClient.obj(r, "user");
+        SettingsRepository.cachedProfile("me", r -> {
+            JsonObject u = EdgeClient.obj(r, "user");
             if (u == null || isFinishing() || isDestroyed()) return;
             // ім'я / тег не за новими правилами — 12 годин на зміну (або вже змінено за поштою)
             getWindow().getDecorView().postDelayed(() -> {
-                if (!isFinishing() && !isDestroyed() && hasWindowFocus()) com.linkup.linkupmobile.utils.NameFix.check(this, r);
+                if (!isFinishing() && !isDestroyed() && hasWindowFocus()) NameFix.check(this, r);
             }, 1800);
-            com.linkup.linkupmobile.utils.AppLock.setEnabled(this, EdgeClient.bool(u, "is_app_lock_enabled"));
+            AppLock.setEnabled(this, EdgeClient.bool(u, "is_app_lock_enabled"));
             EdgeClient.setAdmin("admin".equals(EdgeClient.str(u, "system_role")));
-            com.linkup.linkupmobile.data.model.ProfileStyle st = com.linkup.linkupmobile.data.model.ProfileStyle.from(u.get("profile_style"));
+            ProfileStyle st = ProfileStyle.from(u.get("profile_style"));
             TextView name = findViewById(R.id.textUserName);
             String n = EdgeClient.str(u, "firstName");
             if (n == null || n.isEmpty()) n = name.getText().toString();
             headerStyled = true;
-            com.linkup.linkupmobile.ui.custom.ProfileDecor.decorateName(name, n, st, EdgeClient.bool(u, "premium"),
-                    com.linkup.linkupmobile.utils.LuFont.extrabold(), getColor(R.color.lu_text_primary));
+            ProfileDecor.decorateName(name, n, st, EdgeClient.bool(u, "premium"),
+                    LuFont.extrabold(), getColor(R.color.lu_text_primary));
             View card = findViewById(R.id.navProfileStandalone);
             ViewGroup holder = (ViewGroup) card.getParent();
             if (headerFrame == null) {
-                headerFrame = new com.linkup.linkupmobile.ui.custom.ProfileFrameView(this);
+                headerFrame = new ProfileFrameView(this);
                 // Рамка більша за аватар, щоб сяйво мало місце і не обрізалось квадратом
                 headerFrame.setRingInset(Math.round(5.5f * getResources().getDisplayMetrics().density)); // кільце 23.5dp від центру (аватар — 19dp), сяйво в межах 58dp
                 holder.setClipChildren(false);
                 if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).setClipChildren(false);
                 // над аватаром (як у профілі в налаштуваннях), під крапкою "онлайн"
-                holder.addView(headerFrame, holder.indexOfChild(card) + 1, new android.widget.FrameLayout.LayoutParams(-1, -1));
+                holder.addView(headerFrame, holder.indexOfChild(card) + 1, new FrameLayout.LayoutParams(-1, -1));
             }
-            int[] pal = com.linkup.linkupmobile.ui.custom.ProfileDecor.palette(st, EdgeClient.str(u, "aura_color"));
+            int[] pal = ProfileDecor.palette(st, EdgeClient.str(u, "aura_color"));
             String fr = st != null ? st.frame() : "none";
             headerFrame.setFrame(fr, pal[0], pal[1]);
             String av = EdgeClient.str(u, "avatar_url");
-            if (av != null && !av.isEmpty() && alive()) Glide.with(this).load(com.linkup.linkupmobile.utils.Img.avatar(av)).circleCrop().into((ImageView) findViewById(R.id.navProfileAvatar));
+            if (av != null && !av.isEmpty() && alive()) Glide.with(this).load(Img.avatar(av)).error(R.drawable.lu_ic_person).transform(AvatarCrop.get()).into((ImageView) findViewById(R.id.navProfileAvatar));
             holder.getChildAt(0).setVisibility("none".equals(fr) ? View.VISIBLE : View.INVISIBLE); // звичайне кільце
             // як у профілі в налаштуваннях: тонка біла обвідка відділяє аватар від рамки
-            com.google.android.material.imageview.ShapeableImageView ava = findViewById(R.id.navProfileAvatar);
+            ShapeableImageView ava = findViewById(R.id.navProfileAvatar);
             boolean framed = !"none".equals(fr);
-            ava.setStrokeColor(android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE));
+            ava.setStrokeColor(ColorStateList.valueOf(Color.WHITE));
             float den = getResources().getDisplayMetrics().density;
             ava.setStrokeWidth(framed ? 1.5f * den : 0);
             int sp = framed ? Math.round(0.75f * den) : 0;
@@ -555,15 +728,105 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         return L.t("Доброї ночі");
     }
 
-    // ═════════════ Мій профіль і свайпи рядків ═════════════
+    // Мій профіль і свайпи рядків
 
     /** Тап по моїй аватарці в шапці — картка профілю (з неї — редагування, оформлення, налаштування). */
+    void conceptShowProfile(View anchor) { showMyProfile(anchor); }
+
+    // Історії (редизайн v3)
+
+    private List<StoryRepository.StoryUser> storyFeed;
+    private boolean storiesOff;
+    private long storiesAt;
+
+    /** Стрічка історій: не частіше ніж раз на 30 с (force — одразу, напр. після публікації). */
+    private void refreshStories(boolean force) {
+        if (conceptHome == null || currentUser == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (!force && storiesAt != 0 && now - storiesAt < 30_000L) return;
+        storiesAt = now;
+        StoryRepository.feed(new StoryRepository.FeedCallback() {
+            @Override public void onFeed(@NonNull List<StoryRepository.StoryUser> users) {
+                storyFeed = users;
+                storiesOff = false;
+                pushStories();
+            }
+            @Override public void onError(@NonNull String message, boolean notDeployed) {
+                if (notDeployed) { storiesOff = true; storyFeed = null; }
+                pushStories(); // мережа — лишаємо те, що вже показано
+            }
+        });
+    }
+
+    private void pushStories() {
+        if (conceptHome == null || currentUser == null || isFinishing()) return;
+        conceptHome.bindStories(storyFeed, currentUser.getId(), currentUser.getName(), currentUser.getAvatarUrl());
+    }
+
+    void conceptOpenStory(String userId) {
+        if (storyFeed == null) return;
+        List<StoryRepository.StoryUser> list = new ArrayList<>();
+        int at = 0;
+        for (StoryRepository.StoryUser u : storyFeed) {
+            boolean mine = userId.equals(currentUser != null ? currentUser.getId() : null);
+            if (u.me != mine) continue; // свої — окремо; чужі — підряд, як у Telegram
+            if (u.userId.equals(userId)) at = list.size();
+            list.add(u);
+        }
+        StoryViewer.show(this, list, at, new StoryViewer.Host() {
+            @Override public void addStory() { conceptAddStory(); }
+            @Override public void changed() {
+                pushStories();
+                refreshStories(true);
+            }
+        });
+    }
+
+    void conceptAddStory() {
+        if (storiesOff) {
+            Toast.makeText(this, L.t("Історії ще не ввімкнені на сервері"), Toast.LENGTH_LONG).show();
+            refreshStories(true);
+            return;
+        }
+        pickStory.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE).build());
+    }
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickStory = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri == null) return;
+                String mime = getContentResolver().getType(uri);
+                boolean video = mime != null && mime.startsWith("video/");
+                if (video) {
+                    long ms = 0;
+                    MediaMetadataRetriever r = new MediaMetadataRetriever();
+                    try {
+                        r.setDataSource(this, uri);
+                        String s = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                        if (s != null) ms = Long.parseLong(s);
+                    } catch (Exception ignored) {
+                    } finally {
+                        try { r.release(); } catch (Exception ignored) { }
+                    }
+                    if (ms > StoryRepository.MAX_VIDEO_MS + 500) {
+                        Toast.makeText(this, L.t("Відео в історії — до 60 секунд"), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                }
+                StoryViewer.compose(this, uri, video, (u, v, caption, done) ->
+                        StoryRepository.publish(this, chatRepository, u, v, caption,
+                                new StoryRepository.Done() {
+                                    @Override public void ok() { done.ok(); refreshStories(true); }
+                                    @Override public void fail(@NonNull String message) { done.fail(message); }
+                                }));
+            });
+
     private void showMyProfile(View standalone) {
         View av = findViewById(R.id.navProfileAvatar);
-        ProfileCard.show(this, av != null ? av : standalone, new ProfileCard.Host() {
+        ProfileCard.show(this, av != null && av.isShown() ? av : standalone, new ProfileCard.Host() {
             @Override public void openSettings(View shared) { openProfile(standalone); }
             @Override public void openSettingsPage(String page) {
-                Intent i = new Intent(MainActivity.this, com.linkup.linkupmobile.ui.settings.SettingsActivity.class);
+                Intent i = new Intent(MainActivity.this, SettingsActivity.class);
                 i.putExtra("lu_open_page", page);
                 putRevealFrom(i);
                 startActivity(i);
@@ -573,14 +836,90 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         });
     }
 
+    // «Змін.»: вибір кількох чатів (редизайн v3)
+
+    private LinkedHashSet<String> editSel; // null — звичайний режим
+
+    void conceptToggleEdit() {
+        if (editSel == null) startEdit();
+        else endEdit();
+    }
+
+    private void startEdit() {
+        if (chatAdapter == null || conceptHome == null) return;
+        editSel = new LinkedHashSet<>();
+        chatAdapter.setSelection(editSel, this::toggleEditSel);
+        refreshEdit();
+    }
+
+    private void endEdit() {
+        if (editSel == null) return;
+        editSel = null;
+        if (chatAdapter != null) chatAdapter.setSelection(null, null);
+        if (conceptHome != null) conceptHome.onEditMode(false, 0);
+    }
+
+    private void toggleEditSel(Chat c) {
+        if (editSel == null || c.getId() == null) return;
+        if (!editSel.remove(c.getId())) editSel.add(c.getId());
+        refreshEdit();
+    }
+
+    private List<Chat> editChats() {
+        List<Chat> out = new ArrayList<>();
+        if (editSel == null) return out;
+        for (Chat c : allChats) if (c.getId() != null && editSel.contains(c.getId())) out.add(c);
+        return out;
+    }
+
+    private void refreshEdit() {
+        if (editSel == null || conceptHome == null) return;
+        conceptHome.onEditMode(true, editSel.size());
+        ConceptTabBar bar = conceptHome.tabBar();
+        if (bar == null) return;
+        List<Chat> sel = editChats();
+        boolean anyUnread = false, allPinned = !sel.isEmpty(), allArchived = true, anyArchivable = false;
+        for (Chat c : sel) {
+            if (c.looksUnread()) anyUnread = true;
+            if (!c.isPinned()) allPinned = false;
+            if (!"notes".equals(c.getType())) { anyArchivable = true; if (!c.isArchived()) allArchived = false; }
+        }
+        final boolean read = anyUnread, unpin = allPinned, unarchive = anyArchivable && allArchived;
+        bar.showActions(!sel.isEmpty(),
+                new ConceptTabBar.Act(R.drawable.lu_ic_check, read ? L.t("Прочитано") : L.t("Непрочитане"), () -> {
+                    for (Chat c : editChats()) {
+                        if (read && c.looksUnread()) markChatRead(c);
+                        else if (!read && !c.looksUnread()) markChatUnread(c);
+                    }
+                    endEdit();
+                }),
+                new ConceptTabBar.Act(R.drawable.lu_ic_pin, unpin ? L.t("Відкріпити") : L.t("Закріпити"), () -> {
+                    List<Chat> list = editChats();
+                    if (!unpin) Collections.reverse(list); // перший вибраний опиниться найвище
+                    for (Chat c : list) if (c.isPinned() == unpin) togglePin(c);
+                    endEdit();
+                }),
+                new ConceptTabBar.Act(R.drawable.lu_ic_inbox, unarchive ? L.t("З архіву") : L.t("В архів"), () -> {
+                    int n = 0;
+                    for (Chat c : editChats()) {
+                        if ("notes".equals(c.getType()) || c.isArchived() != unarchive) continue;
+                        toggleArchive(c, false);
+                        n++;
+                    }
+                    if (n > 0) Toast.makeText(this, unarchive ? L.t("Чат повернуто з архіву") : L.t("Чат в архіві"), Toast.LENGTH_SHORT).show();
+                    endEdit();
+                }));
+    }
+
     private ChatRowSwipe.Action rowAction(int pos, boolean right) {
+        if (editSel != null) return null; // у режимі «Змін.» свайпи вимкнено
         if (pos < 0 || pos >= shownChats.size()) return null;
         Chat c = shownChats.get(pos);
         if (c.getId() == null) return null;
         if (right) {
-            if (c.getUnreadCount() > 0)
+            if (c.looksUnread())
                 return new ChatRowSwipe.Action(L.t("Прочитано"), R.drawable.lu_ic_check,
-                        com.linkup.linkupmobile.utils.LuTheme.accent(this), () -> markChatRead(c));
+                        LuTheme.accent(this), () -> markChatRead(c));
             return new ChatRowSwipe.Action(c.isPinned() ? L.t("Відкріпити") : L.t("Закріпити"), R.drawable.lu_ic_pin,
                     0xFFE58E26, () -> togglePin(c));
         }
@@ -590,7 +929,9 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                 0xFF7C7F9A, () -> toggleArchive(c));
     }
 
-    private void toggleArchive(Chat c) {
+    private void toggleArchive(Chat c) { toggleArchive(c, true); }
+
+    private void toggleArchive(Chat c, boolean toast) {
         boolean to = !c.isArchived();
         boolean wasPinned = c.isPinned();
         c.setArchived(to);
@@ -599,7 +940,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         applyFilter();
         chatRepository.setArchived(c.getId(), to, new ChatRepository.ActionCallback() {
             @Override public void onSuccess() {
-                Toast.makeText(MainActivity.this, to ? L.t("Чат в архіві") : L.t("Чат повернуто з архіву"), Toast.LENGTH_SHORT).show();
+                if (toast) Toast.makeText(MainActivity.this, to ? L.t("Чат в архіві") : L.t("Чат повернуто з архіву"), Toast.LENGTH_SHORT).show();
             }
             @Override public void onError(String message) {
                 c.setArchived(!to);
@@ -612,17 +953,173 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     }
 
     private void markChatRead(Chat c) {
-        chatRepository.markMessagesAsRead(c.getId(), currentUser.getId());
+        chatRepository.markMessagesAsRead(c.getId(), currentUser.getId()); // сервер знімає й позначку
         c.setUnreadCount(0);
+        c.setMarkedUnread(false);
         updateTiles();
         applyFilter();
     }
 
-    // ═════════════ Закріплення (як у Telegram) ═════════════
+    /** Довге натискання на рядку: прочитано/непрочитаним, закріпити, архів. */
+    /** Затиснули чат: швидкий перегляд останніх повідомлень (не позначає прочитаним) і дії з ним. */
+    private void chatRowMenu(Chat c, View row) {
+        if (c.getId() == null) return;
+        row.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        DesignConcept.Pal p = DesignConcept.pal(this);
+        float dd = getResources().getDisplayMetrics().density;
+        IntUnaryOperator px = v -> Math.round(v * dd);
+        Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable cbg = new GradientDrawable();
+        cbg.setColor(p.bg);
+        cbg.setCornerRadius(px.applyAsInt(24));
+        card.setBackground(cbg);
+        card.setPadding(px.applyAsInt(16), px.applyAsInt(16), px.applyAsInt(16), px.applyAsInt(10));
+        TextView title = new TextView(this);
+        title.setText(c.getName() != null ? c.getName() : "");
+        title.setTextColor(p.ink);
+        title.setTextSize(18);
+        title.setTypeface(LuFont.bold());
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        card.addView(title);
+        TextView sub = new TextView(this);
+        sub.setText(L.t("Перегляд — чат не позначиться прочитаним"));
+        sub.setTextColor(p.hint);
+        sub.setTextSize(12.5f);
+        card.addView(sub);
+        LinearLayout msgs = new LinearLayout(this);
+        msgs.setOrientation(LinearLayout.VERTICAL);
+        msgs.setPadding(0, px.applyAsInt(8), 0, px.applyAsInt(8));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(msgs);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setVerticalFadingEdgeEnabled(true); // повідомлення тануть під заголовком, а не обриваються впритул
+        sv.setFadingEdgeLength(px.applyAsInt(20));
+        LinearLayout.LayoutParams svl = new LinearLayout.LayoutParams(-1, px.applyAsInt(300));
+        svl.topMargin = px.applyAsInt(8);
+        card.addView(sv, svl);
+        ProgressBar pb = new ProgressBar(this);
+        LinearLayout.LayoutParams pbl = new LinearLayout.LayoutParams(px.applyAsInt(28), px.applyAsInt(28));
+        pbl.gravity = Gravity.CENTER_HORIZONTAL;
+        pbl.topMargin = px.applyAsInt(120);
+        msgs.addView(pb, pbl);
+        String me = new TokenManager(this).getUserId();
+        chatRepository.getChatMessages(c.getId(), 12, new ChatRepository.LoadMessagesCallback() {
+            @Override public void onSuccess(List<Message> list) {
+                if (isFinishing() || !dlg.isShowing()) return;
+                msgs.removeAllViews();
+                if (list.isEmpty()) {
+                    TextView e = new TextView(MainActivity.this);
+                    e.setText(L.t("Повідомлень поки немає"));
+                    e.setTextColor(p.hint);
+                    e.setGravity(Gravity.CENTER);
+                    msgs.addView(e, new LinearLayout.LayoutParams(-1, px.applyAsInt(280)));
+                    return;
+                }
+                int from = Math.max(0, list.size() - 12);
+                for (int i = from; i < list.size(); i++) {
+                    Message m = list.get(i);
+                    boolean mine = me != null && me.equals(m.getSenderId());
+                    String t = ContentFormat.previewText(m.getRaw() != null ? m.getRaw() : m.getContent());
+                    if (t == null || t.trim().isEmpty()) continue;
+                    TextView b = new TextView(MainActivity.this);
+                    b.setText(t);
+                    b.setTextSize(14.5f);
+                    b.setMaxLines(6);
+                    b.setEllipsize(TextUtils.TruncateAt.END);
+                    b.setTextColor(mine ? 0xFFFFFFFF : p.ink);
+                    b.setPadding(px.applyAsInt(12), px.applyAsInt(7), px.applyAsInt(12), px.applyAsInt(7));
+                    GradientDrawable bb = new GradientDrawable();
+                    bb.setColor(mine ? p.accent : p.bubbleIn);
+                    bb.setCornerRadius(px.applyAsInt(16));
+                    b.setBackground(bb);
+                    LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
+                    bl.gravity = mine ? Gravity.END : Gravity.START;
+                    bl.topMargin = px.applyAsInt(4);
+                    if (mine) bl.leftMargin = px.applyAsInt(48); else bl.rightMargin = px.applyAsInt(48);
+                    msgs.addView(b, bl);
+                }
+                sv.post(() -> { // мало повідомлень — картка не тягнеться на всю висоту
+                    ViewGroup.LayoutParams lp = sv.getLayoutParams();
+                    lp.height = Math.min(msgs.getHeight(), px.applyAsInt(300));
+                    sv.setLayoutParams(lp);
+                    sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
+                });
+            }
+            @Override public void onError(String message) {
+                if (isFinishing() || !dlg.isShowing()) return;
+                msgs.removeAllViews();
+                TextView e = new TextView(MainActivity.this);
+                e.setText(L.t("Не вдалося завантажити повідомлення"));
+                e.setTextColor(p.hint);
+                e.setGravity(Gravity.CENTER);
+                msgs.addView(e, new LinearLayout.LayoutParams(-1, px.applyAsInt(280)));
+            }
+        });
+        boolean unread = c.looksUnread();
+        LinearLayout acts = new LinearLayout(this);
+        acts.setOrientation(LinearLayout.VERTICAL);
+        BiConsumer<String, Runnable> add = (label, run) -> {
+            TextView it = new TextView(this);
+            it.setText(label);
+            it.setTextSize(15.5f);
+            it.setTextColor(acts.getChildCount() == 0 ? p.accent : p.ink);
+            it.setTypeface(acts.getChildCount() == 0 ? LuFont.semibold() : LuFont.regular());
+            it.setPadding(px.applyAsInt(4), px.applyAsInt(13), px.applyAsInt(4), px.applyAsInt(13));
+            TypedValue tv = new TypedValue();
+            getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+            it.setBackgroundResource(tv.resourceId);
+            it.setOnClickListener(v -> { dlg.dismiss(); run.run(); });
+            acts.addView(it);
+        };
+        add.accept(L.t("Відкрити чат"), () -> openChat(c));
+        add.accept(unread ? L.t("Позначити прочитаним") : L.t("Позначити непрочитаним"), () -> { if (unread) markChatRead(c); else markChatUnread(c); });
+        add.accept(c.isPinned() ? L.t("Відкріпити") : L.t("Закріпити"), () -> togglePin(c));
+        if (!"notes".equals(c.getType())) add.accept(c.isArchived() ? L.t("З архіву") : L.t("В архів"), () -> toggleArchive(c));
+        if (!c.isArchived() && uid() != null && foldersOn()) add.accept(L.t("Додати до папки"), () -> pickFolders(c));
+        View line = new View(this);
+        line.setBackgroundColor(p.line);
+        card.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, px.applyAsInt(1) / 2)));
+        card.addView(acts);
+        dlg.setContentView(card);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(0));
+            w.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - px.applyAsInt(32), px.applyAsInt(420)), -2);
+            w.setDimAmount(0.45f);
+            w.setWindowAnimations(android.R.style.Animation_Dialog);
+        }
+        dlg.show();
+        if (DesignConcept.motion()) {
+            card.setScaleX(0.92f); card.setScaleY(0.92f); card.setAlpha(0f);
+            card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(Motion.NORMAL)
+                    .setInterpolator(Motion.POP).start();
+        }
+    }
+
+    private void markChatUnread(Chat c) {
+        c.setMarkedUnread(true);
+        updateTiles();
+        applyFilter();
+        chatRepository.markUnread(c.getId(), true, new ChatRepository.ActionCallback() {
+            @Override public void onSuccess() { }
+            @Override public void onError(String message) {
+                c.setMarkedUnread(false);
+                updateTiles();
+                applyFilter();
+                Toast.makeText(MainActivity.this, L.t("Не вдалося позначити чат"), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    // Закріплення (як у Telegram)
 
     /** Закріплені йдуть першими; перетягувати можна в «Усі чати». */
     private boolean canDragPin(int pos) {
-        return filter == Filter.ALL && pos >= 0 && pos < shownChats.size() && shownChats.get(pos).isPinned();
+        return editSel == null && filter == Filter.ALL && pos >= 0 && pos < shownChats.size() && shownChats.get(pos).isPinned();
     }
 
     private boolean movePin(int from, int to) {
@@ -715,18 +1212,18 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private void showSettingsMenu(View gear) {
         SettingsMenu.show(this, gear, new SettingsMenu.Host() {
             @Override public void open(String page, View from, int[] cardRect) {
-                Intent i = new Intent(MainActivity.this, com.linkup.linkupmobile.ui.settings.SettingsActivity.class);
+                Intent i = new Intent(MainActivity.this, SettingsActivity.class);
                 i.putExtra("lu_open_page", page);
                 i.putExtra("lu_only_page", true);
                 int[] l = new int[2];
                 from.getLocationInWindow(l);
-                i.putExtra(com.linkup.linkupmobile.ui.settings.SettingsActivity.EXTRA_MORPH, cardRect);
+                i.putExtra(SettingsActivity.EXTRA_MORPH, cardRect);
                 startActivity(i);
                 //noinspection deprecation
                 overridePendingTransition(0, 0);
             }
             @Override public void logout() {
-                com.linkup.linkupmobile.utils.Glass.dialog(new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                Glass.dialog(new AlertDialog.Builder(MainActivity.this)
                         .setTitle(L.t("Вийти з акаунта?"))
                         .setMessage(L.t("Ви завжди зможете увійти знову за кодом із пошти."))
                         .setPositiveButton(L.t("Вийти"), (d, w) -> {
@@ -749,24 +1246,24 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         if (g == null || !g.isAttachedToWindow()) return;
         int[] l = new int[2];
         g.getLocationInWindow(l);
-        intent.putExtra(com.linkup.linkupmobile.ui.settings.SettingsActivity.EXTRA_REVEAL,
+        intent.putExtra(SettingsActivity.EXTRA_REVEAL,
                 new int[]{l[0] + g.getWidth() / 2, l[1] + g.getHeight() / 2, g.getWidth() / 2, 1});
-        g.animate().rotationBy(120f).setDuration(420).setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+        g.animate().rotationBy(120f).setDuration(420).setInterpolator(Motion.DECEL).start();
         gearOut = true;
     }
 
     private boolean gearOut;
 
     private void openProfile(View sharedAvatar) {
-        setExitSharedElementCallback((android.app.SharedElementCallback) null);
-        Intent intent = new Intent(this, com.linkup.linkupmobile.ui.settings.SettingsActivity.class);
+        setExitSharedElementCallback((SharedElementCallback) null);
+        Intent intent = new Intent(this, SettingsActivity.class);
         putRevealFrom(intent);
         startActivity(intent);
         //noinspection deprecation
         overridePendingTransition(0, 0);
     }
 
-    // ═════════════ Плитки ═════════════
+    // Плитки
 
     private TilePanels tilePanels;
 
@@ -825,12 +1322,12 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private void addPressScale(View v) {
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_DOWN:
                     view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(110).start();
                     break;
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start();
                     break;
             }
             return false;
@@ -839,7 +1336,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     /** Легке похитування — "тут нічого немає". */
     private void nudge(View v) {
-        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, dp(6), -dp(5), dp(3), -dp(2), 0).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, dp(6), -dp(5), dp(3), -dp(2), 0).setDuration(Motion.SLOW).start();
     }
 
     /** Перераховує плитки з поточних даних (після завантаження і кожного sync). */
@@ -850,12 +1347,16 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         pinnedChats.clear();
         int unreadMessages = 0;
         Set<String> seenPartners = new HashSet<>();
+        List<Chat> recentPeople = new ArrayList<>(); // редизайн: рядок «історій» — недавні співрозмовники
+        Set<String> seenRecent = new HashSet<>();
         for (Chat c : allChats) {
             if ("notes".equals(c.getType())) { notesChat = c; continue; }
+            if (conceptHome != null && !c.isArchived() && c.getPartnerId() != null && recentPeople.size() < 12
+                    && seenRecent.add(c.getPartnerId())) recentPeople.add(c);
             if (c.isArchived()) continue; // архів не рахується в плитках
-            if (c.getUnreadCount() > 0) {
+            if (c.looksUnread()) {
                 unreadChats.add(c);
-                unreadMessages += c.getUnreadCount();
+                unreadMessages += Math.max(1, c.getUnreadCount()); // позначений непрочитаним — як одне
             }
             if (c.isPinned()) pinnedChats.add(c);
             if (isOnline(c) && seenPartners.add(c.getPartnerId())) onlineChats.add(c);
@@ -891,6 +1392,16 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             if (!onlinePulse.isRunning()) onlinePulse.start();
         }
         fillStack(tileOnlineAvatars, onlineChats, 24, 3);
+        if (conceptHome != null) {
+            conceptHome.bindOnline(onlineChats, recentPeople);
+            int uPers = 0, uGroups = 0, uChannels = 0;
+            for (Chat c : unreadChats) {
+                if ("group".equals(c.getType())) uGroups++;
+                else if ("channel".equals(c.getType())) uChannels++;
+                else uPers++;
+            }
+            conceptHome.bindChipCounts(unreadChats.size(), uPers, uGroups, uChannels);
+        }
 
         // Закріплені
         StringBuilder ps = new StringBuilder();
@@ -912,8 +1423,8 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     /** Все, що видно в рядку чату: якщо не змінилось — рядок не перемальовуємо. */
     private String chatSig(Chat c) {
-        return com.linkup.linkupmobile.utils.Drafts.get(this, c.getId()) + '\u0001' + c.getId() + '\u0001' + c.getName() + '\u0001' + c.getLastMessage() + '\u0001' + c.getTimestamp()
-                + '\u0001' + c.getUnreadCount() + '\u0001' + c.getAvatarUrl() + '\u0001' + c.getType()
+        return Drafts.get(this, c.getId()) + '\u0001' + c.getId() + '\u0001' + c.getName() + '\u0001' + c.getLastMessage() + '\u0001' + c.getTimestamp()
+                + '\u0001' + c.getUnreadCount() + (c.isMarkedUnread() ? "*" : "") + '\u0001' + c.getAvatarUrl() + '\u0001' + c.getType()
                 + '\u0001' + c.getLastSenderId() + '\u0001' + c.isPinned() + '\u0001' + c.isMuted()
                 + '\u0001' + c.getUnreadMentions() + '\u0001' + (c.getStreak() != null ? c.getStreak().sig() : "-");
     }
@@ -941,9 +1452,9 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             iv.setPadding(p, p, p, p);
             iv.setTranslationZ(n - i); // перший — зверху
             if (c.getAvatarUrl() != null && !c.getAvatarUrl().isEmpty() && alive()) {
-                Glide.with(this).load(com.linkup.linkupmobile.utils.Img.avatar(c.getAvatarUrl())).circleCrop().placeholder(R.drawable.lu_avatar_placeholder).into(iv);
+                Glide.with(this).load(Img.avatar(c.getAvatarUrl())).transform(AvatarCrop.get()).placeholder(LetterAvatar.of(c.getName())).error(LetterAvatar.of(c.getName())).into(iv);
             } else {
-                iv.setImageResource(R.drawable.lu_avatar_placeholder);
+                iv.setImageDrawable(LetterAvatar.of(c.getName()));
             }
             box.addView(iv);
         }
@@ -961,9 +1472,9 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         a.addUpdateListener(an -> tv.setText(String.valueOf(an.getAnimatedValue())));
         a.start();
         if (to > from) { // нові повідомлення — плитка підстрибує
-            tv.animate().scaleX(1.15f).scaleY(1.15f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST)
-                    .withEndAction(() -> tv.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW)
-                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start()).start();
+            tv.animate().scaleX(1.15f).scaleY(1.15f).setDuration(Motion.FAST)
+                    .withEndAction(() -> tv.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW)
+                            .setInterpolator(Motion.POP).start()).start();
         }
     }
 
@@ -985,17 +1496,18 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         return i > 0 ? full.substring(0, i) : full;
     }
 
-    // ═════════════ Списки ═════════════
+    // Списки
 
     private void setupLists() {
         chatAdapter = new ChatAdapter(shownChats, this::openChat);
+        chatAdapter.setOnChatLongClickListener(this::chatRowMenu);
         chatAdapter.setMyUserId(currentUser.getId());
         chatRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         chatRecyclerView.setItemAnimator(null); // анімації рядків робимо самі; стандартна перериває їх на півдорозі
         chatRecyclerView.setAdapter(chatAdapter);
         chatRecyclerView.setNestedScrollingEnabled(false);
         // свайпи рядків: вправо — прочитано / закріпити, вліво — без звуку
-        new androidx.recyclerview.widget.ItemTouchHelper(new ChatRowSwipe(this, new ChatRowSwipe.Host() {
+        new ItemTouchHelper(new ChatRowSwipe(this, new ChatRowSwipe.Host() {
             @Override public ChatRowSwipe.Action action(int position, boolean right) { return rowAction(position, right); }
             @Override public boolean canDrag(int position) { return canDragPin(position); }
             @Override public boolean move(int from, int to) { return movePin(from, to); }
@@ -1015,24 +1527,24 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         long now = System.currentTimeMillis();
         if (now - decorLoadedAt < 60_000) return;
         decorLoadedAt = now;
-        com.linkup.linkupmobile.data.repository.SettingsRepository.profile("list", r -> {
+        SettingsRepository.profile("list", r -> {
             if (isFinishing() || isDestroyed()) return;
             decorFromNet = true;
-            com.linkup.linkupmobile.utils.LocalCache.put("decor_" + EdgeClient.getMyUserId(), r.toString());
+            LocalCache.put("decor_" + EdgeClient.getMyUserId(), r.toString());
             applyDecor(r);
         }, err -> decorLoadedAt = 0);
     }
 
-    private void applyDecor(com.google.gson.JsonObject r) {
+    private void applyDecor(JsonObject r) {
         {
             Map<String, ChatAdapter.Decor> m = new HashMap<>();
-            for (com.google.gson.JsonElement e : EdgeClient.arr(r, "users")) {
+            for (JsonElement e : EdgeClient.arr(r, "users")) {
                 if (!e.isJsonObject()) continue;
-                com.google.gson.JsonObject u = e.getAsJsonObject();
+                JsonObject u = e.getAsJsonObject();
                 if (!EdgeClient.bool(u, "premium")) continue;
                 String id = EdgeClient.str(u, "id");
                 if (id == null) continue;
-                m.put(id, new ChatAdapter.Decor(com.linkup.linkupmobile.data.model.ProfileStyle.from(u.get("profile_style")),
+                m.put(id, new ChatAdapter.Decor(ProfileStyle.from(u.get("profile_style")),
                         EdgeClient.str(u, "aura_color")));
             }
             chatAdapter.setDecor(m);
@@ -1042,11 +1554,11 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     /** Останнє повідомлення чату, з якого щойно вийшли, — у рядок списку без очікування сервера. */
     private void applyReturnPreview() {
-        String id = com.linkup.linkupmobile.ui.chat.ChatActivity.lastClosedChatId;
-        com.linkup.linkupmobile.ui.chat.ChatActivity.lastClosedChatId = null;
+        String id = ChatActivity.lastClosedChatId;
+        ChatActivity.lastClosedChatId = null;
         if (id == null || allChats.isEmpty()) return;
-        java.util.List<com.linkup.linkupmobile.data.model.Message> ms =
-                com.linkup.linkupmobile.data.repository.ChatRepository.memo(id);
+        List<Message> ms =
+                ChatRepository.memo(id);
         int idx = -1;
         for (int i = 0; i < allChats.size(); i++) if (id.equals(allChats.get(i).getId())) { idx = i; break; }
         if (idx < 0) return;
@@ -1054,14 +1566,14 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         boolean changed = c.getUnreadCount() != 0;
         c.setUnreadCount(0); // ми щойно все прочитали
         if (ms != null && !ms.isEmpty()) {
-            com.linkup.linkupmobile.data.model.Message m = ms.get(ms.size() - 1);
+            Message m = ms.get(ms.size() - 1);
             String src = m.getRaw() != null ? m.getRaw() : m.getContent();
-            String text = com.linkup.linkupmobile.data.api.ContentFormat.displayText(src);
+            String text = ContentFormat.displayText(src);
             if ((text == null || text.isEmpty()) && m.getImageUrl() != null)
-                text = com.linkup.linkupmobile.data.api.ContentFormat.PHOTO_PLACEHOLDER;
+                text = ContentFormat.PHOTO_PLACEHOLDER;
             String at = m.getCreatedAt() != null ? m.getCreatedAt() : m.getTimestamp();
             long mt = isoEpoch(at);
-            if (mt == 0) { at = java.time.Instant.now().toString(); mt = System.currentTimeMillis(); }
+            if (mt == 0) { at = Instant.now().toString(); mt = System.currentTimeMillis(); }
             long ct = isoEpoch(c.getTimestamp());
             if (text != null && !text.isEmpty() && mt >= ct) {
                 boolean mine = m.getSenderId() != null && m.getSenderId().equals(EdgeClient.getMyUserId());
@@ -1090,25 +1602,25 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     private static long isoEpoch(String iso) {
         if (iso == null) return 0;
-        try { return java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli(); }
+        try { return OffsetDateTime.parse(iso).toInstant().toEpochMilli(); }
         catch (Exception e) { return 0; }
     }
 
     /** Хто зі співрозмовників — бот (bots.info одним запитом; відповідь — у пам'яті): значок «БОТ» у списку. */
     private void lookupBots() {
-        java.util.List<String> ids = new java.util.ArrayList<>();
+        List<String> ids = new ArrayList<>();
         for (Chat c : allChats) {
             String t = c.getType();
             if (c.getPartnerId() != null && !"group".equals(t) && !"channel".equals(t) && !"notes".equals(t)) ids.add(c.getPartnerId());
         }
         final boolean[] asked = {false};
-        asked[0] = com.linkup.linkupmobile.data.repository.Bots.lookup(ids, false, () -> {
+        asked[0] = Bots.lookup(ids, false, () -> {
             if (!asked[0] || isFinishing() || isDestroyed() || chatAdapter == null) return;
             chatAdapter.notifyItemRangeChanged(0, chatAdapter.getItemCount(), "decor");
         });
     }
 
-    // ═════════════ «Чекають на тебе» ═════════════
+    // «Чекають на тебе»
 
     private WaitingForYou waiting;
     private View waitingStrip;
@@ -1122,7 +1634,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         ((TextView) findViewById(R.id.waitingTitle)).setText(L.t("Чекають на тебе"));
         waitingStrip.setOnClickListener(v -> panels().showWaiting(waiting.items(), new TilePanels.WaitingActions() {
             @Override public Chat chat(String chatId) { return waiting.chat(chatId); }
-            @Override public void dismiss(com.linkup.linkupmobile.utils.Waiting.Item item) {
+            @Override public void dismiss(Waiting.Item item) {
                 waiting.dismiss(item);
                 showWaiting(waiting.items());
             }
@@ -1132,21 +1644,24 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     /** Перерахувати «Чекають на тебе» (не частіше, ніж раз на хвилину, якщо не force). */
     private void refreshWaiting(boolean force) {
         if (waiting == null || currentUser == null) return;
-        java.util.List<String> handles = new java.util.ArrayList<>();
+        List<String> handles = new ArrayList<>();
         String name = currentUser.getFirstName() != null ? currentUser.getFirstName() : currentUser.getName();
         if (name != null && !name.trim().isEmpty()) handles.add(name.trim().split("\\s+")[0]);
         if (currentUser.getLinkTag() != null) handles.add("@" + currentUser.getLinkTag());
-        waiting.refresh(new java.util.ArrayList<>(allChats), currentUser.getId(), handles, force, items -> {
+        waiting.refresh(new ArrayList<>(allChats), currentUser.getId(), handles, force, items -> {
             if (!isFinishing() && !isDestroyed()) showWaiting(items);
         });
     }
 
     /** Смужка на головному: з'являється, коли є що чекає, і плавно ховається, коли все з відповіддю. */
-    private void showWaiting(java.util.List<com.linkup.linkupmobile.utils.Waiting.Item> items) {
+    private void showWaiting(List<Waiting.Item> items) {
         if (waitingStrip == null) return;
+        if (conceptHome != null) { // редизайн: тихий рядок замість зеленої картки
+            conceptHome.bindWaiting(items != null ? items.size() : 0);
+        }
         boolean show = items != null && !items.isEmpty();
         if (show) {
-            com.linkup.linkupmobile.utils.Waiting.Item first = items.get(0);
+            Waiting.Item first = items.get(0);
             Chat ch = waiting.chat(first.chatId);
             String who = first.group ? (first.msg.senderName != null ? first.msg.senderName : "")
                     : (ch != null && ch.getName() != null ? ch.getName() : "");
@@ -1158,11 +1673,11 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         if (show == visible) return;
         waitingStrip.animate().cancel();
         if (show) {
-            waitingStrip.setVisibility(View.VISIBLE);
+            waitingStrip.setVisibility(conceptHome != null ? View.GONE : View.VISIBLE); // редизайн: картки немає
             waitingStrip.setAlpha(0f);
             waitingStrip.setTranslationY(-dp(10));
             waitingStrip.animate().alpha(1f).translationY(0f).setDuration(380)
-                    .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                    .setInterpolator(Motion.POP).start();
         } else {
             waitingStrip.animate().alpha(0f).translationY(-dp(10)).setDuration(220)
                     .withEndAction(() -> waitingStrip.setVisibility(View.GONE)).start();
@@ -1186,10 +1701,10 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                 openPendingChat(true);
                 runPendingAction(true);
                 // перші чати — у ярлики іконки й «Поділитися»
-                java.util.List<Chat> top = new java.util.ArrayList<>();
+                List<Chat> top = new ArrayList<>();
                 if (notesChat != null) top.add(notesChat);
                 top.addAll(allChats);
-                com.linkup.linkupmobile.utils.ChatShortcuts.publish(MainActivity.this, top);
+                ChatShortcuts.publish(MainActivity.this, top);
                 lookupBots();
             }
 
@@ -1206,10 +1721,11 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         });
     }
 
-    // ═════════════ Фільтри ═════════════
+    // Фільтри
 
     private void setupFilters() {
         chipAll = findViewById(R.id.chipAll);
+        if (!"Усі".equals(L.t("Усі"))) chipAll.setText(L.t("Усе")); // «Усі» перекладено як «усі люди» (приватність)
         chipUnread = findViewById(R.id.chipUnread);
         chipPrivate = findViewById(R.id.chipPrivate);
         chipGroups = findViewById(R.id.chipGroups);
@@ -1230,15 +1746,173 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         updateChips();
     }
 
-    private void setFilter(Filter f) {
-        if (filter == f) return;
-        filter = f;
+    // Папки чатів
+
+    /** Відкрита папка (filter == FOLDER). */
+    private ChatFolders.Folder folder;
+    private final Map<String, TextView> folderChips = new LinkedHashMap<>();
+    private TextView chipNewFolder;
+    private String foldersSig;
+
+    private String uid() { return currentUser != null ? currentUser.getId() : null; }
+
+    private static boolean foldersOn() { return RemoteConfig.on(RemoteConfig.FOLDERS); }
+
+    /** Фільтри папок — після вбудованих, перед «Архівом»; «+» — останнім. */
+    private void bindFolders() {
+        String uid = uid();
+        if (uid == null || chipArchive == null) return;
+        boolean on = foldersOn();
+        List<ChatFolders.Folder> all = on ? ChatFolders.list(this, uid) : new ArrayList<>();
+        StringBuilder sig = new StringBuilder(uid).append(on);
+        for (ChatFolders.Folder f : all) sig.append('\n').append(f.id).append(f.name);
+        if (!sig.toString().equals(foldersSig)) {
+            foldersSig = sig.toString();
+            ViewGroup row = (ViewGroup) chipArchive.getParent();
+            for (TextView t : folderChips.values()) row.removeView(t);
+            folderChips.clear();
+            int at = row.indexOfChild(chipArchive);
+            for (ChatFolders.Folder f : all) {
+                TextView t = folderChip(f.name);
+                t.setOnClickListener(v -> openFolder(f.id));
+                t.setOnLongClickListener(v -> { editFolder(ChatFolders.find(this, uid(), f.id), null); return true; });
+                row.addView(t, at++);
+                if (conceptHome != null) conceptHome.styleChip(t, false);
+                folderChips.put(f.id, t);
+            }
+            if (chipNewFolder == null) {
+                chipNewFolder = folderChip("+");
+                chipNewFolder.setContentDescription(L.t("Нова папка"));
+                chipNewFolder.setOnClickListener(v -> editFolder(null, null));
+                row.addView(chipNewFolder);
+                if (conceptHome != null) conceptHome.styleChip(chipNewFolder, false);
+            }
+            chipNewFolder.setText(all.isEmpty() ? "+ " + L.t("Папка") : "+");
+            chipNewFolder.setVisibility(!on || all.size() >= ChatFolders.MAX ? View.GONE : View.VISIBLE);
+        }
+        for (ChatFolders.Folder f : all) {
+            int n = 0;
+            for (Chat c : unreadChats) if (f.matches(c)) n++;
+            TextView t = folderChips.get(f.id);
+            if (t != null && conceptHome != null) conceptHome.setCount(t, n);
+            if (t != null) t.setActivated(filter == Filter.FOLDER && folder != null && f.id.equals(folder.id));
+        }
+    }
+
+    private TextView folderChip(String text) {
+        TextView t = new TextView(this, null, 0, R.style.LuChip);
+        t.setText(text);
+        t.setSingleLine(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+        lp.setMarginStart(dp(8));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    /** Вибраний чип — цілком на екрані, разом із краєм наступного. */
+    private void revealChip(View chip) {
+        if (chip == null) return;
+        chip.post(() -> {
+            View row = (View) chip.getParent();
+            if (row == null || !(row.getParent() instanceof HorizontalScrollView)) return;
+            HorizontalScrollView sc = (HorizontalScrollView) row.getParent();
+            int left = row.getLeft() + chip.getLeft() - dp(48), right = row.getLeft() + chip.getRight() + dp(48) - sc.getWidth();
+            if (sc.getScrollX() < right) sc.smoothScrollTo(right, 0);
+            else if (sc.getScrollX() > left) sc.smoothScrollTo(Math.max(0, left), 0);
+        });
+    }
+
+    private void openFolder(String id) {
+        ChatFolders.Folder f = ChatFolders.find(this, uid(), id);
+        if (f != null) setFilter(Filter.FOLDER, f);
+    }
+
+    /** f == null — нова; preset — чат, що одразу в ній. */
+    private void editFolder(ChatFolders.Folder f, String preset) {
+        if (uid() == null) return;
+        FolderSheet.show(this, f, allChats, preset, new FolderSheet.Host() {
+            @Override public void saved(ChatFolders.Folder x) {
+                ChatFolders.save(MainActivity.this, uid(), x);
+                foldersChanged();
+                if (f == null && preset == null) openFolder(x.id); // щойно створена — одразу відкрита
+            }
+            @Override public void deleted(ChatFolders.Folder x) {
+                ChatFolders.remove(MainActivity.this, uid(), x.id);
+                foldersChanged();
+            }
+        });
+    }
+
+    /** Набір папок змінився (тут або на іншому пристрої): відкрита могла змінитись чи зникнути. */
+    private void foldersChanged() {
+        if (isFinishing() || isDestroyed()) return;
+        if (filter == Filter.FOLDER) {
+            folder = folder != null && foldersOn() ? ChatFolders.find(this, uid(), folder.id) : null;
+            if (folder == null) { bindFolders(); setFilter(Filter.ALL); return; }
+        }
         updateChips();
+        applyFilter();
+    }
+
+    /** Меню чату → «Додати до папки»: галочки в наявних або нова. */
+    private void pickFolders(Chat c) {
+        String uid = uid();
+        List<ChatFolders.Folder> all = ChatFolders.list(this, uid);
+        if (all.isEmpty()) { editFolder(null, c.getId()); return; }
+        CharSequence[] names = new CharSequence[all.size()];
+        boolean[] on = new boolean[all.size()];
+        for (int i = 0; i < names.length; i++) { names[i] = all.get(i).name; on[i] = all.get(i).chats.contains(c.getId()); }
+        boolean[] was = on.clone();
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(L.t("Додати до папки"))
+                .setMultiChoiceItems(names, on, (dlg, i, v) -> on[i] = v)
+                .setPositiveButton(L.t("Зберегти"), (dlg, w) -> {
+                    for (int i = 0; i < on.length; i++) {
+                        if (on[i] == was[i]) continue;
+                        ChatFolders.Folder f = all.get(i).copy();
+                        if (on[i]) f.chats.add(c.getId()); else f.chats.remove(c.getId());
+                        ChatFolders.save(this, uid, f);
+                    }
+                    foldersChanged();
+                })
+                .setNegativeButton(L.t("Скасувати"), null);
+        if (all.size() < ChatFolders.MAX) b.setNeutralButton(L.t("Нова папка"), (dlg, w) -> editFolder(null, c.getId()));
+        b.show();
+    }
+
+    /** Місце фільтра в ряду — щоб список їхав у бік натиснутого. */
+    private float chipPos(Filter f, ChatFolders.Folder x) {
+        if (f != Filter.FOLDER || x == null) return f.ordinal();
+        return f.ordinal() + new ArrayList<>(folderChips.keySet()).indexOf(x.id) / 100f;
+    }
+
+    private void setFilter(Filter f) { setFilter(f, null); }
+
+    private void setFilter(Filter f, ChatFolders.Folder in) {
+        if (filter == f && (f != Filter.FOLDER || (folder != null && in != null && folder.id.equals(in.id)))) return;
+        float from = chipPos(filter, folder), to = chipPos(f, in);
+        filter = f;
+        folder = in;
+        updateChips();
+        if (conceptHome != null && DesignConcept.motion()) {
+            // редизайн: список їде в бік вибраного фільтра (фільтри стоять рядком зліва направо)
+            float dir = to > from ? 1f : -1f;
+            chatRecyclerView.animate().cancel();
+            chatRecyclerView.setTranslationY(0f);
+            chatRecyclerView.animate().alpha(0f).translationX(-dir * dp(24)).setDuration(110)
+                    .setInterpolator(Motion.ACCEL).withEndAction(() -> {
+                        applyFilter();
+                        chatRecyclerView.setTranslationX(dir * dp(24));
+                        chatRecyclerView.animate().alpha(1f).translationX(0f).setDuration(Motion.SLOW)
+                                .setInterpolator(Motion.DECEL).start();
+                    }).start();
+            return;
+        }
         // М'яка зміна списку: згасання → новий вміст → поява (попередню анімацію гасимо, щоб не "застрягла")
         chatRecyclerView.animate().cancel();
         chatRecyclerView.animate().alpha(0f).translationY(dp(10)).setDuration(120).withEndAction(() -> {
             applyFilter();
-            chatRecyclerView.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+            chatRecyclerView.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
         }).start();
     }
 
@@ -1249,7 +1923,10 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         chipGroups.setActivated(filter == Filter.GROUPS);
         chipChannels.setActivated(filter == Filter.CHANNELS);
         if (chipArchive != null) chipArchive.setActivated(filter == Filter.ARCHIVE);
-        String title = titleFor(filter);
+        for (Map.Entry<String, TextView> e : folderChips.entrySet())
+            e.getValue().setActivated(filter == Filter.FOLDER && folder != null && e.getKey().equals(folder.id));
+        if (filter == Filter.FOLDER && folder != null) revealChip(folderChips.get(folder.id));
+        String title = filter == Filter.FOLDER && folder != null ? folder.name : titleFor(filter);
         textScreenTitle.setText(title);
         compactTitle.setText(title);
     }
@@ -1271,10 +1948,11 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         if (filter == Filter.ARCHIVE) return c.isArchived();
         if (c.isArchived()) return false;
         switch (filter) {
-            case UNREAD: return c.getUnreadCount() > 0;
+            case UNREAD: return c.looksUnread();
             case PRIVATE: return "private".equals(c.getType()) || "notes".equals(c.getType());
             case GROUPS: return "group".equals(c.getType());
             case CHANNELS: return "channel".equals(c.getType());
+            case FOLDER: return folder != null && folder.matches(c);
             case ONLINE: return isOnline(c);
             default: return true;
         }
@@ -1287,21 +1965,25 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private int listLimit;
     private boolean listHasMore;
 
-    private int listPage() { return com.linkup.linkupmobile.utils.Perf.isLowEnd(this) ? 25 : 50; }
+    private int listPage() { return Perf.isLowEnd(this) ? 25 : 50; }
 
     private void applyFilter() {
+        // той самий порядок — для «наступного непрочитаного» в чаті (жест «потягнути ще вгору»)
+        NextUnread.publish(allChats);
         if (listLimit == 0) listLimit = listPage();
+        bindFolders();
         shownChats.clear();
         int groups = 0, channels = 0, archived = 0, archivedUnread = 0;
         for (Chat c : allChats) {
-            if (c.isArchived()) { archived++; if (c.getUnreadCount() > 0) archivedUnread++; }
+            if (c.isArchived()) { archived++; if (c.looksUnread()) archivedUnread++; }
             if (matches(c)) shownChats.add(c);
             if ("group".equals(c.getType())) groups++;
             if ("channel".equals(c.getType())) channels++;
         }
         listHasMore = shownChats.size() > listLimit;
         if (listHasMore) shownChats.subList(listLimit, shownChats.size()).clear();
-        chipUnread.setText(unreadChats.isEmpty() ? L.t("Непрочитані") : L.t("Непрочитані  ") + unreadChats.size());
+        if (conceptHome != null) conceptHome.setCount(chipUnread, unreadChats.size());
+        else chipUnread.setText(unreadChats.isEmpty() ? L.t("Непрочитані") : L.t("Непрочитані  ") + unreadChats.size());
         chipUnread.setVisibility(!unreadChats.isEmpty() || filter == Filter.UNREAD ? View.VISIBLE : View.GONE);
         chipGroups.setVisibility(groups > 0 || filter == Filter.GROUPS ? View.VISIBLE : View.GONE);
         chipChannels.setVisibility(channels > 0 || filter == Filter.CHANNELS ? View.VISIBLE : View.GONE);
@@ -1312,11 +1994,14 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
         final List<String> oldKeys = shownKeys, oldSigs = shownSigs;
         final List<String> newKeys = new ArrayList<>(), newSigs = new ArrayList<>();
-        for (Chat c : shownChats) {
+        for (int i = 0; i < shownChats.size(); i++) {
+            Chat c = shownChats.get(i);
             newKeys.add(String.valueOf(c.getId()));
-            newSigs.add(chatSig(c));
+            // кути картки закріплених залежать від сусідів — інші сусіди теж «зміна»
+            newSigs.add(chatSig(c) + (!c.isPinned() ? "" : (i > 0 && shownChats.get(i - 1).isPinned() ? "^" : "")
+                    + (i + 1 < shownChats.size() && shownChats.get(i + 1).isPinned() ? "v" : "")));
         }
-        androidx.recyclerview.widget.DiffUtil.calculateDiff(new androidx.recyclerview.widget.DiffUtil.Callback() {
+        DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override public int getOldListSize() { return oldKeys.size(); }
             @Override public int getNewListSize() { return newKeys.size(); }
             @Override public boolean areItemsTheSame(int o, int n) { return oldKeys.get(o).equals(newKeys.get(n)); }
@@ -1342,6 +2027,10 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                     emptyTitle.setText(L.t("Архів порожній"));
                     emptySubtitle.setText(L.t("Свайпніть чат уліво, щоб сховати його сюди"));
                     break;
+                case FOLDER:
+                    emptyTitle.setText(L.t("У папці поки порожньо"));
+                    emptySubtitle.setText(L.t("Затисніть її назву вгорі, щоб змінити"));
+                    break;
                 default:
                     emptyTitle.setText(L.t("Нічого немає"));
                     emptySubtitle.setText(L.t("У цьому розділі ще немає чатів"));
@@ -1364,7 +2053,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                 View c = rv.getChildAt(i);
                 c.setAlpha(0f);
                 c.setTranslationY(dp(20));
-                c.animate().alpha(1f).translationY(0f).setStartDelay(i * 40L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+                c.animate().alpha(1f).translationY(0f).setStartDelay(i * 40L).setDuration(Motion.SLOW).setInterpolator(EASE).start();
             }
             // якщо анімацію перервало оновлення списку — гарантовано повертаємо повну видимість
             rv.postDelayed(this::restoreListAlpha, 12 * 40L + 500);
@@ -1377,6 +2066,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     /** Відкриття зі списку або закріплених: шукаємо рядок, з якого "виросте" чат. */
     private void openChat(Chat chat) {
+        chat.setMarkedUnread(false); // відкрили — прочитано (сервер знімає позначку в mark-read)
         openChat(chat, rowView(chat.getId()), getColor(R.color.lu_g_ff));
     }
 
@@ -1402,7 +2092,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     }
 
     /** Для закриття чату: де зараз рядок цього чату (якщо список прокрутили чи він зсунувся). */
-    private final com.linkup.linkupmobile.ui.chat.DepthTransition.RowLocator rowLocator = chatId -> {
+    private final DepthTransition.RowLocator rowLocator = chatId -> {
         View v = rowView(chatId);
         if (v == null) return null;
         int[] loc = new int[2];
@@ -1425,7 +2115,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                 if (ch.getAnimation() == null && ch.animate() != null) {
                     ch.setAlpha(1f);
                     ch.setTranslationY(0f);
-                    ch.setTransitionAlpha(1f);
+                    if (Build.VERSION.SDK_INT >= 29) ch.setTransitionAlpha(1f);
                     ch.setVisibility(View.VISIBLE);
                 }
             }
@@ -1438,6 +2128,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
      * Без джерела (пошук) — чат "виринає з глибини", а головний відступає назад.
      */
     private void openChat(Chat chat, View source, int startColor) {
+        if (conceptHome != null) source = null; // редизайн: звичайний push справа, без «глибини» й картки
         Intent intent = new Intent(this, ChatActivity.class);
         intent.putExtra("CHAT_ID", chat.getId());
         if (jumpOnOpen != null) { intent.putExtra("JUMP_TO", jumpOnOpen); jumpOnOpen = null; }
@@ -1446,6 +2137,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         intent.putExtra("CURRENT_USER_ID", currentUser.getId());
         intent.putExtra("CHAT_TYPE", chat.getType() != null ? chat.getType() : "private");
         intent.putExtra("CHAT_SYSTEM", chat.isSystem());
+        intent.putExtra("UNREAD", chat.getUnreadCount()); // відкрити з першого непрочитаного
         if (chat.getPartnerId() != null) intent.putExtra("OTHER_USER_ID", chat.getPartnerId());
 
         // "Глибина": головний відступає вглиб, чат виїжджає карткою, аватар летить у шапку
@@ -1458,19 +2150,37 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                 if (av != null && av.getParent() instanceof View) avatarSrc = (View) av.getParent();
             }
         }
-        com.linkup.linkupmobile.ui.chat.DepthTransition.launch(this, intent, avatarSrc, source);
+        if (conceptHome != null) {
+            View tab = conceptHome.tabBar() != null ? conceptHome.tabBar().view() : null;
+            if (tab != null && tab.isShown() && tab.getWidth() > 0) { // поле вводу чату при свайпі назад перетікає в цю панель
+                int[] l = new int[2];
+                tab.getLocationInWindow(l);
+                intent.putExtra("lu_tab_rect", new int[]{l[0], l[1], tab.getWidth(), tab.getHeight()});
+            }
+            // знімок головного — під чат (свайп назад і «живе» відкриття), чат стартує, щойно знімок готовий
+            DepthTransition.snapshotForSwipe(this, () -> {
+                if (isFinishing() || isDestroyed()) return;
+                startActivity(intent);
+                // знімок є — чат сам виїде над ним, поле вводу виросте з панелі; інакше звичайний push
+                if (DepthTransition.hasBackdrop() && intent.hasExtra("lu_tab_rect")
+                        && DesignConcept.motion()) overridePendingTransition(0, 0);
+                else ConceptTabBar.push(this);
+            });
+            return;
+        }
+        DepthTransition.launch(this, intent, avatarSrc, source);
     }
 
-    // ═════════════ Компактна шапка ═════════════
+    // Компактна шапка
 
-    // ═════════════ Закріплена шапка ═════════════
+    // Закріплена шапка
     // Аватар, привітання й налаштування лишаються вгорі при прокрутці. Шапка живе у прокрутці (ніяких
     // перенесень розмітки), але щокадру зсувається на scrollY — тож стоїть на місці; під нею — м'яке тло,
     // що проявляється, щойно вміст поїхав під неї. Кнопки "пошук" і "вгору" з колишньої компактної
     // панелі тепер у цій же шапці й зʼявляються, коли доїхали до списку.
 
     private View stickyHeader, stickySearch, stickyUp;
-    private android.graphics.drawable.Drawable stickyBg;
+    private Drawable stickyBg;
     private int stickyTop = -1;
     private int[] stickyPad;
 
@@ -1491,8 +2201,8 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         stickyHeader.setTranslationZ(dp(2));       // над плитками і списком, що їдуть під неї
         stickyHeader.setOutlineProvider(null);      // без тіні
         // матове скло під шапкою (якщо ввімкнене в Оформленні) — інакше м'яка непрозора вуаль
-        com.linkup.linkupmobile.utils.Glass.attach(stickyHeader, findViewById(R.id.mainRootLayout),
-                new com.linkup.linkupmobile.utils.Glass.Style(getColor(R.color.lu_glass_bar), getColor(R.color.lu_bg_solid))
+        Glass.attach(stickyHeader, findViewById(R.id.mainRootLayout),
+                new Glass.Style(getColor(R.color.lu_glass_bar), getColor(R.color.lu_bg_solid))
                         .blur(26).hairline(getColor(R.color.lu_card_edge)),
                 on -> updateStickyBg());
         updateStickyBg();
@@ -1501,11 +2211,11 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private void updateStickyBg() {
         if (stickyHeader == null) return;
         int top = Math.max(0, stickyTop);
-        com.linkup.linkupmobile.utils.Glass.Handle glass = com.linkup.linkupmobile.utils.Glass.of(stickyHeader);
+        Glass.Handle glass = Glass.of(stickyHeader);
         boolean frosted = glass != null && glass.on();
         // тло ширше й вище за саму шапку: до країв екрана й під статус-бар; вуаль знизу м'яко тане, скло — з тонкою лінією
-        stickyBg = new android.graphics.drawable.InsetDrawable(
-                frosted ? glass.drawable() : com.linkup.linkupmobile.utils.SoftEdges.scrim(getColor(R.color.lu_bg_solid)),
+        stickyBg = new InsetDrawable(
+                frosted ? glass.drawable() : SoftEdges.scrim(getColor(R.color.lu_bg_solid)),
                 -dp(16), -(top + dp(2)), -dp(20), frosted ? -dp(6) : -dp(18));
         // зі склом статус-бар накриває сама шапка — окрема вуаль під годинником лише б затуляла скло
         View statusScrim = ((ViewGroup) findViewById(android.R.id.content)).findViewWithTag("lu_status_scrim");
@@ -1551,18 +2261,18 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
                     b.setVisibility(View.VISIBLE);
                     b.setScaleX(0.6f);
                     b.setScaleY(0.6f);
-                    b.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+                    b.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL)
+                            .setInterpolator(Motion.DECEL).start();
                 } else {
-                    b.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST)
-                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.ACCEL)
+                    b.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(Motion.FAST)
+                            .setInterpolator(Motion.ACCEL)
                             .withEndAction(() -> { if (!compactShown) b.setVisibility(View.GONE); }).start();
                 }
             }
         });
     }
 
-    // ═════════════ Живе оновлення ═════════════
+    // Живе оновлення
 
     private void onLive(String sig, Map<String, Boolean> p) {
         if (isFinishing() || isDestroyed()) return;
@@ -1584,29 +2294,31 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     protected void onResume() {
         super.onResume();
         resumedNow = true;
-        if (appliedNight == -1) appliedNight = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        if (conceptHome != null) conceptHome.onResume(searchOverlay != null && searchOverlay.getVisibility() == View.VISIBLE);
+        if (conceptHome != null) { pushStories(); refreshStories(false); }
+        if (appliedNight == -1) appliedNight = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         if (!sessionManager.isLoggedIn()) {
             goToLogin();
             return;
         }
-        com.linkup.linkupmobile.utils.AppPrefs.applyDoodles(findViewById(R.id.mainRootLayout));
-        com.linkup.linkupmobile.utils.Celebrations.onMainResumed(this);   // сніг на Новий рік, конфеті в день народження
-        com.linkup.linkupmobile.utils.CrashLog.offer(this);
-        com.linkup.linkupmobile.service.NotifCenter.syncIfChanged(this);
-        com.linkup.linkupmobile.mesh.MeshKeys.prepare(this); // ключі «Поруч» — поки є інтернет
-        com.linkup.linkupmobile.mesh.MeshSync.flush(this);   // зібране без інтернету — на сервер
+        if (foldersOn()) ChatFolders.sync(this, uid(), this::foldersChanged);
+        if (notice != null) notice.check();
+        AppPrefs.applyDoodles(findViewById(R.id.mainRootLayout));
+        Celebrations.onMainResumed(this);   // сніг на Новий рік, конфеті в день народження
+        CrashLog.offer(this);
+        NotifCenter.syncIfChanged(this);
+        if (nearbyOn()) MeshKeys.prepare(this); // ключі «Поруч» — поки є інтернет
+        MeshSync.flush(this);   // зібране без інтернету — на сервер
         watchNetwork(true);
         if (gearOut) { // повернулись із налаштувань — шестерня докручується назад
             gearOut = false;
             View g = findViewById(R.id.btnHeaderSettings);
-            if (g != null) g.animate().rotationBy(-120f).setDuration(380).setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+            if (g != null) g.animate().rotationBy(-120f).setDuration(380).setInterpolator(Motion.DECEL).start();
         }
         // не поверх системного запиту дозволу (тоді вікно без фокусу) і не одразу на старті
         getWindow().getDecorView().postDelayed(() -> {
-            if (!isFinishing() && hasWindowFocus()) com.linkup.linkupmobile.utils.PushHealth.check(this, false);
+            if (!isFinishing() && hasWindowFocus()) PushHealth.check(this, false);
         }, 2500);
-        loadMyStyle();
-        if (!firstLoad) refreshProfile(); // могли змінити профіль у налаштуваннях
         // Після повернення знімаємо ім'я спільного елемента, щоб його не "успадкував" інший рядок
         handler.postDelayed(() -> {
             if (lastSharedView != null) { lastSharedView.setTransitionName(null); lastSharedView = null; }
@@ -1614,16 +2326,28 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         }, 700);
         // Повернулись із чату — прев'ю одразу з того, що бачили в чаті, а сервер лише підтверджує
         applyReturnPreview();
-        if (!allChats.isEmpty()) applyFilter(); // чернетки могли з'явитись чи зникнути
-        if (!firstLoad || !allChats.isEmpty()) handler.postDelayed(this::loadChats, 60);
-        com.linkup.linkupmobile.data.repository.LiveSync.addListener(live);
+        LiveSync.addListener(live);
         handler.removeCallbacks(syncLoop);
-        handler.postDelayed(syncLoop, firstLoad ? 1200 : 0); // на старті спершу — список чатів
+        handler.removeCallbacks(resumeWork);
+        // Повернення з іншого екрана: важке (перемальовка всього списку, мережа, стиль профілю) —
+        // після анімації повернення (~380 мс), інакше вона смикається на перших кадрах
+        if (firstLoad) resumeWork.run();
+        else handler.postDelayed(resumeWork, 420);
         if (onlinePulse != null && onlinePulse.isPaused()) onlinePulse.resume();
-        com.linkup.linkupmobile.utils.SignInAlerts.start(this); // «Новий вхід в акаунт» з інших пристроїв
+        SignInAlerts.start(this); // «Новий вхід в акаунт» з інших пристроїв
     }
 
-    // ═════════════ Зміна теми ═════════════
+    private final Runnable resumeWork = () -> {
+        if (isFinishing() || isDestroyed()) return;
+        loadMyStyle();
+        if (!firstLoad) refreshProfile(); // могли змінити профіль у налаштуваннях
+        if (!allChats.isEmpty()) applyFilter(); // чернетки могли з'явитись чи зникнути
+        if (!firstLoad || !allChats.isEmpty()) handler.postDelayed(this::loadChats, 60);
+        handler.removeCallbacks(syncLoop);
+        handler.postDelayed(syncLoop, firstLoad ? 1200 : 0); // на старті спершу — список чатів
+    };
+
+    // Зміна теми
     // Головний екран найважчий, і його перестворення раніше стояло на шляху анімації зміни теми.
     // Тепер Android не перестворює його сам (configChanges="uiMode"): якщо зверху налаштування —
     // оновлюємось тихо, коли коло нової теми вже пробігло; якщо головний на екрані — одразу.
@@ -1632,9 +2356,9 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     private boolean resumedNow;
 
     @Override
-    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration cfg) {
+    public void onConfigurationChanged(@NonNull Configuration cfg) {
         super.onConfigurationChanged(cfg);
-        int night = cfg.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        int night = cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK;
         if (night == appliedNight) return;
         appliedNight = night;
         if (resumedNow) recreate();
@@ -1646,20 +2370,21 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         super.onPause();
         resumedNow = false;
         handler.removeCallbacks(syncLoop);
-        com.linkup.linkupmobile.data.repository.LiveSync.removeListener(live);
+        handler.removeCallbacks(resumeWork);
+        LiveSync.removeListener(live);
         if (onlinePulse != null && onlinePulse.isRunning()) onlinePulse.pause();
         watchNetwork(false);
-        com.linkup.linkupmobile.utils.SignInAlerts.stop(this);
+        SignInAlerts.stop(this);
     }
 
-    // ───────── немає інтернету → підказка «Поруч» ─────────
+    // немає інтернету → підказка «Поруч»
 
-    private android.net.ConnectivityManager.NetworkCallback netWatch;
+    private ConnectivityManager.NetworkCallback netWatch;
     private View offlinePill;
     private final Runnable showOffline = this::showOfflinePill;
 
     private void watchNetwork(boolean on) {
-        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         if (cm == null) return;
         if (!on) {
             if (netWatch != null) try { cm.unregisterNetworkCallback(netWatch); } catch (Exception ignored) { }
@@ -1668,10 +2393,10 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             return;
         }
         if (netWatch != null) return;
-        netWatch = new android.net.ConnectivityManager.NetworkCallback() {
-            @Override public void onCapabilitiesChanged(@androidx.annotation.NonNull android.net.Network n, @androidx.annotation.NonNull android.net.NetworkCapabilities c) { runOnUiThread(MainActivity.this::checkOffline); }
-            @Override public void onLost(@androidx.annotation.NonNull android.net.Network n) { runOnUiThread(MainActivity.this::checkOffline); }
-            @Override public void onAvailable(@androidx.annotation.NonNull android.net.Network n) { runOnUiThread(MainActivity.this::checkOffline); }
+        netWatch = new ConnectivityManager.NetworkCallback() {
+            @Override public void onCapabilitiesChanged(@NonNull Network n, @NonNull NetworkCapabilities c) { runOnUiThread(MainActivity.this::checkOffline); }
+            @Override public void onLost(@NonNull Network n) { runOnUiThread(MainActivity.this::checkOffline); }
+            @Override public void onAvailable(@NonNull Network n) { runOnUiThread(MainActivity.this::checkOffline); }
         };
         try { cm.registerDefaultNetworkCallback(netWatch); } catch (Exception e) { netWatch = null; }
         checkOffline();
@@ -1679,7 +2404,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     private void checkOffline() {
         handler.removeCallbacks(showOffline);
-        if (com.linkup.linkupmobile.mesh.MeshSync.online(this)) {
+        if (MeshSync.online(this)) {
             if (offlinePill != null) offlinePill.animate().alpha(0f).translationY(20 * getResources().getDisplayMetrics().density)
                     .setDuration(200).withEndAction(() -> { if (offlinePill != null) offlinePill.setVisibility(View.GONE); }).start();
         } else {
@@ -1687,46 +2412,51 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         }
     }
 
+    private static boolean nearbyOn() { return RemoteConfig.on(RemoteConfig.NEARBY); }
+
     private void showOfflinePill() {
-        if (isFinishing() || com.linkup.linkupmobile.mesh.MeshSync.online(this)) return;
+        if (isFinishing() || MeshSync.online(this)) return;
         float d = getResources().getDisplayMetrics().density;
         if (offlinePill == null) {
             TextView pill = new TextView(this);
-            pill.setText(L.t("Немає інтернету  ·  Відкрити «Поруч»"));
             pill.setTextSize(14);
-            pill.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
-            pill.setTextColor(android.graphics.Color.WHITE);
-            pill.setGravity(android.view.Gravity.CENTER);
-            pill.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.lu_ic_nearby, 0, 0, 0);
+            pill.setTypeface(LuFont.bold());
+            pill.setTextColor(Color.WHITE);
+            pill.setGravity(Gravity.CENTER);
             pill.setCompoundDrawablePadding(Math.round(8 * d));
-            if (pill.getCompoundDrawablesRelative()[0] != null) pill.getCompoundDrawablesRelative()[0].setTint(android.graphics.Color.WHITE);
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(24 * d);
             g.setColor(0xF02B2A3A);
             pill.setBackground(g);
             pill.setElevation(10 * d);
             pill.setPadding(Math.round(18 * d), Math.round(11 * d), Math.round(20 * d), Math.round(11 * d));
-            pill.setOnClickListener(v -> com.linkup.linkupmobile.ui.nearby.NearbyActivity.open(this));
-            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2,
-                    android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2,
+                    Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
             lp.bottomMargin = Math.round(112 * d);
-            ((android.view.ViewGroup) getWindow().getDecorView()).addView(pill, lp);
+            ((ViewGroup) getWindow().getDecorView()).addView(pill, lp);
             offlinePill = pill;
         }
+        boolean nearby = nearbyOn(); // «Поруч» можуть вимкнути — тоді лише кажемо, що інтернету немає
+        TextView text = (TextView) offlinePill;
+        text.setText(nearby ? L.t("Немає інтернету  ·  Відкрити «Поруч»") : L.t("Немає інтернету"));
+        text.setCompoundDrawablesRelativeWithIntrinsicBounds(nearby ? R.drawable.lu_ic_nearby : 0, 0, 0, 0);
+        if (nearby && text.getCompoundDrawablesRelative()[0] != null) text.getCompoundDrawablesRelative()[0].setTint(Color.WHITE);
+        text.setOnClickListener(nearby ? v -> NearbyActivity.open(this) : null);
+        text.setClickable(nearby);
         offlinePill.setVisibility(View.VISIBLE);
         offlinePill.setAlpha(0f);
         offlinePill.setTranslationY(20 * d);
         offlinePill.animate().alpha(1f).translationY(0f).setDuration(260).start();
     }
 
-    // ═════════════ Пошук ═════════════
+    // Пошук
 
     private void setupSearch() {
         searchOverlay = findViewById(R.id.searchOverlay);
         // зі склом головний екран під пошуком розмивається, а саме тло пошуку напівпрозоре
-        if (com.linkup.linkupmobile.utils.Glass.backdropIn(searchOverlay, (ViewGroup) searchOverlay.getParent(), 1f)) {
+        if (Glass.backdropIn(searchOverlay, (ViewGroup) searchOverlay.getParent(), 1f)) {
             searchOverlay.setBackgroundColor((getColor(R.color.lu_bg_solid) & 0x00FFFFFF)
-                    | (com.linkup.linkupmobile.utils.LuTheme.isDark(this) ? 0xB8000000 : 0xA8000000));
+                    | (LuTheme.isDark(this) ? 0xB8000000 : 0xA8000000));
         }
         inputGlobalSearch = findViewById(R.id.inputGlobalSearch);
         searchProgressBar = findViewById(R.id.searchProgressBar);
@@ -1757,19 +2487,34 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             @Override public List<Chat> chats() { return allChats; }
             @Override public Map<String, Boolean> presence() { return presence; }
             @Override public String myEmail() { return currentUser != null ? currentUser.getEmail() : null; }
+            @Override public void openMessage(Chat chat, String messageId) {
+                closeSearchNow();
+                jumpOnOpen = messageId; // ChatActivity прокрутить (і довантажить історію, якщо треба)
+                MainActivity.this.openChat(chat);
+            }
         }, chatRepository, rv, searchProgressBar, findViewById(R.id.searchChipRow));
 
         inputGlobalSearch.setOnFocusChangeListener((v, f) -> field.setActivated(f));
         inputGlobalSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void afterTextChanged(Editable s) { spotlight.onQuery(s.toString()); }
+            @Override public void afterTextChanged(Editable s) {
+                String invite = Invites.parse(s.toString());
+                if (invite != null) { // вставили посилання-запрошення — одразу показуємо групу
+                    s.clear();
+                    closeSearch();
+                    JoinSheet.show(MainActivity.this, invite, MainActivity.this::openJoined);
+                    return;
+                }
+                spotlight.onQuery(s.toString());
+            }
         });
         findViewById(R.id.btnCancelSearch).setOnClickListener(v -> closeSearch());
-        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (searchOverlay.getVisibility() == View.VISIBLE) closeSearch();
+                else if (editSel != null) endEdit();
                 else if (filter != Filter.ALL) setFilter(Filter.ALL);
                 else if (mainScroll.getScrollY() > 0) mainScroll.smoothScrollTo(0, 0);
                 else finish();
@@ -1781,12 +2526,12 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     private View searchSource;
 
-    // ═════════════ ✎ Створення групи / каналу ═════════════
+    // ✎ Створення групи / каналу
 
     private CreateChatFlow createFlow;
     private CreateChatFlow.UriCallback pendingPick;
-    private final androidx.activity.result.ActivityResultLauncher<String> pickChatImage = registerForActivityResult(
-            new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
+    private final ActivityResultLauncher<String> pickChatImage = registerForActivityResult(
+            new ActivityResultContracts.GetContent(), uri -> {
                 CreateChatFlow.UriCallback cb = pendingPick;
                 pendingPick = null;
                 if (cb != null && uri != null) cb.on(uri);
@@ -1814,8 +2559,10 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     /** Відкриття пошуку: плитка/кнопка-джерело "перетікає" в поле (SearchMorph), далі — чипи й результати. */
     private void openSearch(String title, View source) {
+        if (conceptHome != null) conceptHome.onSearchShown(true);
         boolean newChat = L.t("Кому написати?").equals(title);
-        inputGlobalSearch.setHint(newChat ? L.t("Кому написати? Ім'я, пошта або ~тег") : L.t("Пошук чатів, людей і каналів"));
+        inputGlobalSearch.setHint(newChat ? L.t("Ім'я, пошта або ~тег") : L.t("Пошук чатів, людей і каналів"));
+        inputGlobalSearch.setEllipsize(TextUtils.TruncateAt.END); // довга підказка — з «…», а не обрізана на півслові
         searchEmptyState.setVisibility(View.GONE);
         inputGlobalSearch.setText("");
         searchScope = newChat ? SpotlightSearch.Scope.PEOPLE : SpotlightSearch.Scope.ALL;
@@ -1829,15 +2576,20 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         searchOverlay.setVisibility(View.VISIBLE);
         searchOverlay.setTranslationY(0f);
         searchOverlay.setAlpha(0f);
-        searchOverlay.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+        boolean slide = overlaySlide != 0 && DesignConcept.motion();
+        searchOverlay.setTranslationX(slide ? overlaySlide * dp(28) : 0f);
+        overlaySlidOut = slide ? overlaySlide : 0;
+        overlaySlide = 0;
+        searchOverlay.animate().alpha(1f).translationX(0f).setDuration(slide ? Motion.SLOW + 40 : Motion.NORMAL)
+                .setInterpolator(slide ? Motion.DECEL : EASE).start();
         for (View v : new View[]{field, cancel, chips, list}) { v.animate().cancel(); v.setAlpha(0f); }
-        androidx.core.view.OneShotPreDrawListener.add(searchOverlay, () -> {
+        OneShotPreDrawListener.add(searchOverlay, () -> {
             if (!SearchMorph.open(this, source, field, findViewById(R.id.searchFieldIcon), this::afterSearchOpened)) {
                 field.setScaleX(0.94f);
                 field.setScaleY(0.94f);
                 field.setTranslationY(-dp(10));
-                field.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW)
-                        .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                field.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(Motion.SLOW)
+                        .setInterpolator(Motion.POP).start();
                 afterSearchOpened();
             }
         });
@@ -1848,11 +2600,14 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         View chips = findViewById(R.id.searchChipsScroll);
         View list = findViewById(R.id.searchRecyclerView);
         cancel.setTranslationX(dp(18));
-        cancel.animate().alpha(1f).translationX(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+        cancel.animate().alpha(1f).translationX(0f).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
         chips.setTranslationY(-dp(8));
-        chips.animate().alpha(1f).translationY(0f).setStartDelay(40).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+        chips.animate().alpha(1f).translationY(0f).setStartDelay(40).setDuration(Motion.SLOW).setInterpolator(EASE).start();
         list.setAlpha(1f);
         spotlight.open(searchScope); // результати з'являються каскадом
+        boolean browse = browseContacts;
+        browseContacts = false;
+        if (browse) return;
         inputGlobalSearch.requestFocus();
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.showSoftInput(inputGlobalSearch, InputMethodManager.SHOW_IMPLICIT);
@@ -1860,6 +2615,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     /** Скасування / "назад": поле згортається назад у плитку. */
     private void closeSearch() {
+        if (conceptHome != null) conceptHome.onSearchShown(false);
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(inputGlobalSearch.getWindowToken(), 0);
         inputGlobalSearch.clearFocus();
@@ -1868,22 +2624,27 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             findViewById(id).animate().alpha(0f).setStartDelay(0).setDuration(120).start();
         }
         final View src = searchSource;
-        Runnable gone = () -> { searchOverlay.setVisibility(View.GONE); SearchMorph.restore(src); };
+        final int out = overlaySlidOut;
+        overlaySlidOut = 0;
+        Runnable gone = () -> { searchOverlay.setVisibility(View.GONE); searchOverlay.setTranslationX(0f); SearchMorph.restore(src); };
         // клавіатура ховається — чекаємо мить, щоб поле стояло на місці, і згортаємо в джерело
         searchOverlay.postDelayed(() -> {
             boolean morph = SearchMorph.close(this, searchSource, field, findViewById(R.id.searchFieldIcon), null);
-            searchOverlay.animate().alpha(0f).setStartDelay(morph ? 60 : 0).setDuration(morph ? 300 : 200)
+            searchOverlay.animate().alpha(0f).translationX(out * dp(28)).setStartDelay(morph ? 60 : 0).setDuration(morph ? 300 : 200)
                     .setInterpolator(EASE).withEndAction(gone).start();
         }, 60);
     }
 
     /** Відкрили результат: пошук зникає одразу (далі — перехід у чат). */
     private void closeSearchNow() {
+        if (conceptHome != null) conceptHome.onSearchShown(false);
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(inputGlobalSearch.getWindowToken(), 0);
         inputGlobalSearch.clearFocus();
         searchOverlay.animate().cancel();
         searchOverlay.setVisibility(View.GONE);
+        searchOverlay.setTranslationX(0f);
+        overlaySlidOut = 0;
         SearchMorph.restore(searchSource);
     }
 
@@ -1936,10 +2697,11 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         });
     }
 
-    // ═════════════ Поява ═════════════
+    // Поява
 
     /** Шапка спускається, плитки "розкладаються" по черзі, список виїжджає знизу. */
     private void playEntrance() {
+        if (conceptHome != null) return; // редизайн: старої появи плиток і шапки немає
         View header = findViewById(R.id.headerBlock);
         header.setAlpha(0f);
         header.setTranslationY(-dp(14));
@@ -1954,7 +2716,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
             t.setTranslationY(dp(18));
             t.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
                     .setStartDelay(90 + i * 70L).setDuration(520)
-                    .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                    .setInterpolator(Motion.POP).start();
         }
 
         View list = findViewById(R.id.listSheet);
@@ -1967,7 +2729,7 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
-    // ───────── запрошення за посиланням ─────────
+    // запрошення за посиланням
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
@@ -1978,9 +2740,9 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
     /** Запрошення після встановлення / реєстрації або скопійоване в буфер. */
     private void checkInvites() {
         if (isFinishing() || isDestroyed() || !hasWindowFocus() || !sessionManager.isLoggedIn()) return;
-        String code = com.linkup.linkupmobile.utils.Invites.takePending(this);
-        if (code == null) code = com.linkup.linkupmobile.utils.Invites.fromClipboard(this);
-        if (code != null) com.linkup.linkupmobile.ui.chat.JoinSheet.show(this, code, this::openJoined);
+        String code = Invites.takePending(this);
+        if (code == null) code = Invites.fromClipboard(this);
+        if (code != null) JoinSheet.show(this, code, this::openJoined);
     }
 
     private void openJoined(String chatId) {
@@ -1990,18 +2752,20 @@ public class MainActivity extends AppCompatActivity implements com.linkup.linkup
 
     /** Посилання-запрошення LinkUp (у профілях, прев'ю) відкриваємо тут, а не в Google Play. */
     @Override
-    public void startActivity(Intent intent, android.os.Bundle options) {
+    public void startActivity(Intent intent, Bundle options) {
         String code = intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null
-                ? com.linkup.linkupmobile.utils.Invites.parse(intent.getData().toString()) : null;
-        if (code != null) { com.linkup.linkupmobile.ui.chat.JoinSheet.show(this, code, this::openJoined); return; }
+                ? Invites.parse(intent.getData().toString()) : null;
+        if (code != null) { JoinSheet.show(this, code, this::openJoined); return; }
         super.startActivity(intent, options);
     }
 
     @Override
     protected void onDestroy() {
-        if (com.linkup.linkupmobile.ui.chat.DepthTransition.locator == rowLocator)
-            com.linkup.linkupmobile.ui.chat.DepthTransition.locator = null;
+        if (DepthTransition.locator == rowLocator)
+            DepthTransition.locator = null;
         handler.removeCallbacksAndMessages(null);
+        RemoteConfig.unlisten(remoteChanged);
+        if (notice != null) notice.destroy();
         if (onlinePulse != null) onlinePulse.cancel();
         super.onDestroy();
     }

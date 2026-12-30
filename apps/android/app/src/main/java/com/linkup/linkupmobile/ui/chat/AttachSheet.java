@@ -5,10 +5,14 @@ import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ContentUris;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -16,7 +20,11 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.text.TextUtils;
+import android.util.LruCache;
+import android.util.Size;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
@@ -25,18 +33,21 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -45,7 +56,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.MediaInfo;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
 import com.linkup.linkupmobile.utils.Motion;
 
@@ -74,8 +87,8 @@ public final class AttachSheet {
         public final Uri uri;
         public final String kind;
         /** Звідки летить мініатюра (координати вікна) і сама мініатюра — для польоту в чат; можуть бути null. */
-        public android.graphics.RectF from;
-        public android.graphics.Bitmap thumb;
+        public RectF from;
+        public Bitmap thumb;
 
         public Pick(Uri uri, String kind) {
             this.uri = uri;
@@ -87,7 +100,7 @@ public final class AttachSheet {
         /** Вибране у шторці — у порядку вибору. */
         void send(@NonNull List<Pick> items);
         /** Те саме з підписом до фото/відео (null — без підпису). */
-        default void send(@NonNull List<Pick> items, @androidx.annotation.Nullable String caption) { send(items); }
+        default void send(@NonNull List<Pick> items, @Nullable String caption) { send(items); }
         /** Системний вибір файлів; kind — як надсилати (FILE чи AUDIO). */
         void pickFiles(@NonNull String[] mimes, @NonNull String kind);
         void openCamera();
@@ -96,6 +109,8 @@ public final class AttachSheet {
         /** Капсула часу (null-реалізація — кнопки немає). */
         default boolean canCapsule() { return false; }
         default void openCapsule() { }
+        default boolean canPoll() { return false; }
+        default void openPoll() { }
     }
 
     private static final int MAX = 10;
@@ -144,7 +159,7 @@ public final class AttachSheet {
     private LinearLayout[] tabViews;
     private TextView title, subtitle, sendText, emptyText, emptyBtn, emptyAlt, bannerText, bannerBtn;
     private LinearLayout dock;
-    private android.widget.EditText captionField;
+    private EditText captionField;
     private View captionBox;
     private float imeShift;
     private RecyclerView grid, audioList;
@@ -186,11 +201,11 @@ public final class AttachSheet {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        if (bold) t.setTypeface(LuFont.bold());
         return t;
     }
 
-    // ═════════════ Побудова ═════════════
+    // Побудова
 
     @SuppressLint("ClickableViewAccessibility")
     private void open() {
@@ -211,14 +226,14 @@ public final class AttachSheet {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.42f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.42f); // під шторкою — розмитий екран
 
         sheet = new DragSheet();
         GradientDrawable sbg = new GradientDrawable();
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(a.getColor(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClipToOutline(true);
         sheet.setClickable(true);
@@ -262,9 +277,21 @@ public final class AttachSheet {
             capl.setMarginEnd(dp(8));
             head.addView(cap, capl);
         }
+        final boolean poll = host.canPoll(); // разом з опитуванням камера — лише значком, щоб назва вміщалась
+        if (poll) {
+            TextView pl = text("📊", 18, a.getColor(R.color.lu_text_primary), false);
+            pl.setGravity(Gravity.CENTER);
+            pl.setBackground(round(tint(accent, 0x1F), dp(22)));
+            pl.setContentDescription(L.t("Опитування"));
+            pl.setOnClickListener(v -> { press(v); host.openPoll(); });
+            LinearLayout.LayoutParams pll = new LinearLayout.LayoutParams(dp(44), dp(44));
+            pll.setMarginEnd(dp(8));
+            head.addView(pl, pll);
+        }
         LinearLayout cam = new LinearLayout(a);
         cam.setGravity(Gravity.CENTER_VERTICAL);
-        cam.setPadding(dp(14), 0, dp(18), 0);
+        cam.setContentDescription(L.t("Камера"));
+        cam.setPadding(dp(poll ? 11 : 14), 0, dp(poll ? 11 : 18), 0);
         cam.setBackground(round(tint(accent, 0x1F), dp(22)));
         ImageView ci = new ImageView(a);
         ci.setImageResource(R.drawable.lu_ic_camera);
@@ -272,7 +299,7 @@ public final class AttachSheet {
         cam.addView(ci, new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView ct = text(L.t("Камера"), 14.5f, accent, true);
         ct.setPadding(dp(8), 0, 0, 0);
-        cam.addView(ct);
+        if (!poll) cam.addView(ct);
         cam.setOnClickListener(v -> { press(v); host.openCamera(); });
         head.addView(cam, new LinearLayout.LayoutParams(-2, dp(44)));
         col.addView(head);
@@ -425,17 +452,17 @@ public final class AttachSheet {
         int edge = a.getColor(R.color.lu_card_edge);
 
         // підпис до фото/відео — з'являється, коли щось вибрано
-        android.widget.EditText cf = new android.widget.EditText(a);
+        EditText cf = new EditText(a);
         cf.setHint(L.t("Додати підпис…"));
         cf.setTextSize(15.5f);
         cf.setTextColor(a.getColor(R.color.lu_text_primary));
         cf.setHintTextColor(a.getColor(R.color.lu_text_hint));
-        cf.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+        cf.setTypeface(LuFont.semibold());
         cf.setBackground(null);
         cf.setMaxLines(4);
-        cf.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        cf.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+        cf.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        cf.setFilters(new InputFilter[]{new InputFilter.LengthFilter(1000)});
         cf.setPadding(dp(18), dp(12), dp(18), dp(12));
         FrameLayout cbx = new FrameLayout(a);
         GradientDrawable cbg = round(card, dp(24));
@@ -537,11 +564,11 @@ public final class AttachSheet {
             setIme(ins.getInsets(WindowInsetsCompat.Type.ime()).bottom);
             return ins;
         });
-        ViewCompat.setWindowInsetsAnimationCallback(dk, new androidx.core.view.WindowInsetsAnimationCompat.Callback(
-                androidx.core.view.WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_STOP) {
+        ViewCompat.setWindowInsetsAnimationCallback(dk, new WindowInsetsAnimationCompat.Callback(
+                WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_STOP) {
             @NonNull @Override
             public WindowInsetsCompat onProgress(@NonNull WindowInsetsCompat ins,
-                                                 @NonNull List<androidx.core.view.WindowInsetsAnimationCompat> running) {
+                                                 @NonNull List<WindowInsetsAnimationCompat> running) {
                 setIme(ins.getInsets(WindowInsetsCompat.Type.ime()).bottom);
                 return ins;
             }
@@ -566,7 +593,7 @@ public final class AttachSheet {
             captionBox.animate().alpha(1f).translationY(0f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
         } else {
             if (captionField.hasFocus()) {
-                android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+                InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) imm.hideSoftInputFromWindow(captionField.getWindowToken(), 0);
                 captionField.clearFocus();
             }
@@ -579,7 +606,7 @@ public final class AttachSheet {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
         p.setPadding(dp(14), dp(4), dp(14), 0);
-        p.addView(fileCard(R.drawable.lu_ic_file, L.t("Файл з телефона"), L.t("Документи, архіви, будь-що до 100 МБ"),
+        p.addView(fileCard(R.drawable.lu_ic_file, L.t("Файл з телефона"), L.t("Документи, архіви, будь-що до 20 МБ"),
                 () -> host.pickFiles(new String[]{"*/*"}, "FILE")));
         p.addView(fileCard(R.drawable.lu_ic_gallery, L.t("Фото чи відео без стиснення"), L.t("Оригінал прийде файлом"),
                 () -> host.pickFiles(new String[]{"image/*", "video/*"}, "FILE")));
@@ -632,7 +659,7 @@ public final class AttachSheet {
         dock.setTranslationY(Math.max(0f, sheet.getTranslationY() - peekY) - imeShift);
     }
 
-    // ═════════════ Вкладки ═════════════
+    // Вкладки
 
     private void selectTab(int k) {
         if (k == tab || closing) return;
@@ -713,7 +740,7 @@ public final class AttachSheet {
                 showEmpty = ids.isEmpty();
             }
         } else if (tab == TAB_FILES) {
-            subtitle.setText(L.t("Будь-які файли до 100 МБ"));
+            subtitle.setText(L.t("Будь-які файли до 20 МБ"));
         } else {
             if (!hasAudio()) {
                 subtitle.setText(L.t("Немає доступу до аудіо"));
@@ -736,7 +763,7 @@ public final class AttachSheet {
         emptyBox.setVisibility(showEmpty ? View.VISIBLE : View.GONE);
     }
 
-    // ═════════════ Галерея: фото та відео ═════════════
+    // Галерея: фото та відео
 
     private boolean granted(String p) {
         return ContextCompat.checkSelfPermission(a, p) == PackageManager.PERMISSION_GRANTED;
@@ -815,7 +842,7 @@ public final class AttachSheet {
         return ContentUris.withAppendedId(videos.contains(id) ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
     }
 
-    // ═════════════ Аудіо ═════════════
+    // Аудіо
 
     private void loadAudio() {
         if (!hasAudio()) {
@@ -880,19 +907,19 @@ public final class AttachSheet {
         updateSend();
     }
 
-    // ═════════════ Мініатюри ═════════════
+    // Мініатюри
     // Системні мініатюри (ContentResolver.loadThumbnail) рівно під розмір клітинки: швидко, чітко,
     // система сама їх кешує. Плюс свій кеш у пам'яті — повторна прокрутка миттєва.
 
-    private static final android.util.LruCache<Long, android.graphics.Bitmap> THUMBS =
-            new android.util.LruCache<Long, android.graphics.Bitmap>((int) Math.min(48L * 1024, Runtime.getRuntime().maxMemory() / 1024 / 8)) {
-                @Override protected int sizeOf(Long key, android.graphics.Bitmap b) { return Math.max(1, b.getByteCount() / 1024); }
+    private static final LruCache<Long, Bitmap> THUMBS =
+            new LruCache<Long, Bitmap>((int) Math.min(48L * 1024, Runtime.getRuntime().maxMemory() / 1024 / 8)) {
+                @Override protected int sizeOf(Long key, Bitmap b) { return Math.max(1, b.getByteCount() / 1024); }
             };
     private static final ExecutorService DECODE = Executors.newFixedThreadPool(3);
 
     private void bindThumb(ImageView img, long id, int size) {
         img.setTag(R.id.lu_depth_radius, id);
-        android.graphics.Bitmap b = THUMBS.get(id);
+        Bitmap b = THUMBS.get(id);
         if (b != null) { img.setImageBitmap(b); img.setAlpha(1f); return; }
         img.setImageDrawable(null);
         final int px = Math.max(160, size);
@@ -900,10 +927,10 @@ public final class AttachSheet {
         final Uri u = uri(id);
         DECODE.execute(() -> {
             if (!Long.valueOf(id).equals(img.getTag(R.id.lu_depth_radius))) return; // клітинку вже перевикористали
-            android.graphics.Bitmap bm = null;
+            Bitmap bm = null;
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
-                    bm = a.getContentResolver().loadThumbnail(u, new android.util.Size(px, px), null);
+                    bm = a.getContentResolver().loadThumbnail(u, new Size(px, px), null);
                 } else if (video) {
                     //noinspection deprecation
                     bm = MediaStore.Video.Thumbnails.getThumbnail(a.getContentResolver(), id, MediaStore.Video.Thumbnails.MINI_KIND, null);
@@ -914,7 +941,7 @@ public final class AttachSheet {
             } catch (Throwable ignored) { }
             if (bm == null) return;
             THUMBS.put(id, bm);
-            final android.graphics.Bitmap fb = bm;
+            final Bitmap fb = bm;
             main.post(() -> {
                 if (!Long.valueOf(id).equals(img.getTag(R.id.lu_depth_radius))) return;
                 img.setImageBitmap(fb);
@@ -1006,7 +1033,7 @@ public final class AttachSheet {
         picked.clear();
         pickedAud.clear();
         if (captionField != null) {
-            android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.hideSoftInputFromWindow(captionField.getWindowToken(), 0);
         }
         close();
@@ -1015,15 +1042,15 @@ public final class AttachSheet {
 
     /** Звідки злетить мініатюра: клітинка в сітці (якщо видно), інакше — кнопка «Надіслати». */
     private void flightFrom(Pick p, long id) {
-        android.graphics.Bitmap bm = THUMBS.get(id);
+        Bitmap bm = THUMBS.get(id);
         RecyclerView.ViewHolder vh = grid != null ? grid.findViewHolderForItemId(id) : null;
         View src = null;
         if (vh instanceof Grid.H) {
             ImageView img = ((Grid.H) vh).img;
             Rect vis = new Rect();
             if (img.isShown() && img.getGlobalVisibleRect(vis) && vis.height() > img.getHeight() / 3) src = img;
-            if (bm == null && img.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)
-                bm = ((android.graphics.drawable.BitmapDrawable) img.getDrawable()).getBitmap();
+            if (bm == null && img.getDrawable() instanceof BitmapDrawable)
+                bm = ((BitmapDrawable) img.getDrawable()).getBitmap();
         }
         if (src == null) src = sendBar;
         if (src != null && src.getWidth() > 0) {
@@ -1032,13 +1059,13 @@ public final class AttachSheet {
             float w = src.getWidth() * src.getScaleX(), h = src.getHeight() * src.getScaleY();
             if (src == sendBar) { // з кнопки — маленький квадратик по центру
                 float cx = l[0] + w / 2f, cy = l[1] + h / 2f, s = dp(44);
-                p.from = new android.graphics.RectF(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2);
-            } else p.from = new android.graphics.RectF(l[0], l[1], l[0] + w, l[1] + h);
+                p.from = new RectF(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2);
+            } else p.from = new RectF(l[0], l[1], l[0] + w, l[1] + h);
         }
         p.thumb = bm;
     }
 
-    // ═════════════ Сітка ═════════════
+    // Сітка
 
     private final class Grid extends RecyclerView.Adapter<Grid.H> {
         int cell;
@@ -1069,7 +1096,7 @@ public final class AttachSheet {
             // відео: ▶ і тривалість у кутку
             TextView dur = new TextView(a);
             dur.setTextSize(11.5f);
-            dur.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            dur.setTypeface(LuFont.bold());
             dur.setTextColor(Color.WHITE);
             dur.setGravity(Gravity.CENTER_VERTICAL);
             dur.setPadding(dp(6), dp(2), dp(7), dp(2));
@@ -1088,7 +1115,7 @@ public final class AttachSheet {
             TextView badge = new TextView(a);
             badge.setGravity(Gravity.CENTER);
             badge.setTextSize(12.5f);
-            badge.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            badge.setTypeface(LuFont.bold());
             badge.setTextColor(Color.WHITE);
             FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.TOP | Gravity.END);
             bl.setMargins(0, dp(6), dp(6), 0);
@@ -1166,7 +1193,7 @@ public final class AttachSheet {
         }
     }
 
-    // ═════════════ Список аудіо ═════════════
+    // Список аудіо
 
     private final class AudList extends RecyclerView.Adapter<AudList.H> {
 
@@ -1259,7 +1286,7 @@ public final class AttachSheet {
         }
     }
 
-    // ═════════════ Перегляд (довге натискання) ═════════════
+    // Перегляд (довге натискання)
 
     private void openViewer(long id, View src) {
         if (viewer != null) return;
@@ -1319,7 +1346,7 @@ public final class AttachSheet {
         v.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(() -> root.removeView(v)).start();
     }
 
-    // ═════════════ Перетягування й закриття ═════════════
+    // Перетягування й закриття
 
     private void settle(float to) {
         sheet.animate().cancel();

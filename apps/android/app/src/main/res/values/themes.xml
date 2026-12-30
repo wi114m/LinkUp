@@ -40,10 +40,126 @@
         <!-- Шрифт застосунку: Manrope -->
         <item name="android:fontFamily">@font/onest</item>
         <item name="fontFamily">@font/onest</item>
+
+        <!-- Вікна-запитання й шторки — в одному стилі: круглі кути, свої кольори, кнопки без КАПСУ -->
+        <item name="alertDialogTheme">@style/ThemeOverlay.Lu.Alert</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Lu.MaterialAlert</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Lu.BottomSheet</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.Lu.Picker</item>
+        <item name="android:timePickerDialogTheme">@style/ThemeOverlay.Lu.Picker</item>
+    </style>
+
+    <style name="ThemeOverlay.Lu.Alert" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/lu_dialog_bg</item>
+        <item name="android:windowTitleStyle">@style/LuDialogTitle</item>
+        <item name="buttonBarPositiveButtonStyle">@style/LuDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/LuDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/LuDialogButton</item>
+    </style>
+
+    <style name="ThemeOverlay.Lu.MaterialAlert" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/lu_card</item>
+        <item name="shapeAppearanceMediumComponent">@style/LuDialogShape</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/LuDialogTitle</item>
+        <item name="buttonBarPositiveButtonStyle">@style/LuDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/LuDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/LuDialogButton</item>
+    </style>
+
+    <style name="LuDialogShape" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="LuDialogTitle" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textSize">19sp</item>
+        <item name="android:textColor">@color/lu_text_primary</item>
+        <item name="android:fontFamily">@font/onest_bold</item>
+        <item name="fontFamily">@font/onest_bold</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:maxLines">4</item>
+    </style>
+
+    <style name="LuDialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textColor">?attr/luAccent</item>
+    </style>
+
+    <!-- Шторка доходить до самого низу екрана, без темної смуги під нею -->
+    <style name="ThemeOverlay.Lu.BottomSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="enableEdgeToEdge">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="bottomSheetStyle">@style/LuBottomSheet</item>
+    </style>
+
+    <!-- Відступ над жестовою смугою робить вміст шторки, щоб її тло доходило до краю -->
+    <style name="LuBottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="paddingBottomSystemWindowInsets">false</item>
+    </style>
+
+    <!-- Вибір дати й часу -->
+    <style name="ThemeOverlay.Lu.Picker" parent="ThemeOverlay.MaterialComponents.Dialog">
+        <item name="android:windowBackground">@drawable/lu_dialog_bg</item>
+        <item name="android:windowClipToOutline">true</item>
+        <item name="colorAccent">?attr/luAccent</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/LuDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/LuDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/LuDialogButton</item>
     </style>
 
     <style name="Theme.LinkUpMobile" parent="Base.Theme.LinkUpMobile">
         <item name="android:windowContentTransitions">true</item>
+    </style>
+
+    <!-- Чат: без білого «вікна-заглушки» на старті — до першого кадру видно головний, далі чат виїжджає сам -->
+    <style name="Theme.LinkUpMobile.Chat">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <!-- Стартові вікна (до запуску коду) для тем з файлу: LuActivity обирає найближчий до фону теми тон -->
+    <style name="Theme.LinkUpMobile.StartBlack" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_black</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_black</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartInk" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_ink</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_ink</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartGraphite" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_graphite</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_graphite</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartNavy" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_navy</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_navy</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartCocoa" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_cocoa</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_cocoa</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartWhite" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_white</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_white</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartMist" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_mist</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_mist</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartCeramic" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_ceramic</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_ceramic</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartSage" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_sage</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_sage</item>
+    </style>
+    <style name="Theme.LinkUpMobile.StartSky" parent="Theme.LinkUpMobile">
+        <item name="android:windowBackground">@color/lu_start_sky</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/lu_start_sky</item>
     </style>
 
     <style name="Theme.Camera" parent="Theme.MaterialComponents.DayNight.NoActionBar">

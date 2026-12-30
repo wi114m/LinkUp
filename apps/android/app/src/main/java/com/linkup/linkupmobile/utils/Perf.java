@@ -1,11 +1,20 @@
 package com.linkup.linkupmobile.utils;
 
 import android.app.ActivityManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import androidx.core.content.ContextCompat;
 
+import java.io.IOException;
 import java.io.InputStream;
 
 /**
@@ -38,7 +47,7 @@ public final class Perf {
             v = am.isLowRamDevice()
                     || mi.totalMem < 2560L * 1024 * 1024
                     || am.getMemoryClass() < 128
-                    || android.os.Build.VERSION.SDK_INT < 28;
+                    || Build.VERSION.SDK_INT < 28;
         } catch (Exception ignored) { }
         veryLow = v;
         return v;
@@ -47,14 +56,14 @@ public final class Perf {
     /** Стежимо за режимом енергозбереження: поки він увімкнений, застосунок поводиться як на слабкому телефоні. */
     public static void watchPowerSave(Context app) {
         try {
-            android.os.PowerManager pm = (android.os.PowerManager) app.getSystemService(Context.POWER_SERVICE);
+            PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
             if (pm == null) return;
             powerSave = pm.isPowerSaveMode();
-            androidx.core.content.ContextCompat.registerReceiver(app, new android.content.BroadcastReceiver() {
+            ContextCompat.registerReceiver(app, new BroadcastReceiver() {
                 @Override
-                public void onReceive(Context c, android.content.Intent i) { powerSave = pm.isPowerSaveMode(); }
-            }, new android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+                public void onReceive(Context c, Intent i) { powerSave = pm.isPowerSaveMode(); }
+            }, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
         } catch (Exception ignored) { }
     }
 
@@ -79,7 +88,7 @@ public final class Perf {
     public static long frameMs(Context c) { return isVeryLow(c) ? 33 : isLowEnd(c) ? 16 : 0; }
 
     /** Декодування з Uri, зменшене так, щоб більша сторона була не більша за maxDim. */
-    public static Bitmap decode(Context c, Uri uri, int maxDim) throws java.io.IOException {
+    public static Bitmap decode(Context c, Uri uri, int maxDim) throws IOException {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         try (InputStream in = c.getContentResolver().openInputStream(uri)) {
@@ -91,7 +100,29 @@ public final class Perf {
         try (InputStream in = c.getContentResolver().openInputStream(uri)) {
             b = BitmapFactory.decodeStream(in, null, o);
         }
-        return fit(b, maxDim);
+        return upright(c, uri, fit(b, maxDim));
+    }
+
+    /** Камера часто пише кадр боком і лишає позначку повороту в EXIF; перетиснуте фото її губить — повертаємо самі пікселі. */
+    private static Bitmap upright(Context c, Uri uri, Bitmap b) {
+        if (b == null) return null;
+        Matrix m = new Matrix();
+        try (InputStream in = c.getContentResolver().openInputStream(uri)) {
+            if (in == null) return b;
+            switch (new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) {
+                case 2: m.setScale(-1, 1); break;
+                case 3: m.setRotate(180); break;
+                case 4: m.setScale(1, -1); break;
+                case 5: m.setRotate(90); m.postScale(-1, 1); break;
+                case 6: m.setRotate(90); break;
+                case 7: m.setRotate(-90); m.postScale(-1, 1); break;
+                case 8: m.setRotate(-90); break;
+                default: return b;
+            }
+            return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+        } catch (Exception | OutOfMemoryError e) {
+            return b; // не JPEG чи без EXIF — як є
+        }
     }
 
     /** Те саме для файлу. */

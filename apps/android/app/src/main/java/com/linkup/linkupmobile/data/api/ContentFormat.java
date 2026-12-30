@@ -1,13 +1,19 @@
 package com.linkup.linkupmobile.data.api;
 
-import com.linkup.linkupmobile.utils.L;
-
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.data.model.Message;
+import com.linkup.linkupmobile.data.model.Poll;
+import com.linkup.linkupmobile.mesh.Envelope;
+import com.linkup.linkupmobile.utils.AutoDelete;
+import com.linkup.linkupmobile.utils.L;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Формат вмісту повідомлень, спільний з десктопом.
@@ -72,11 +78,16 @@ public final class ContentFormat {
             return "💌 " + (t.isEmpty() ? L.t("Капсула часу") : t);
         }
         if (content.startsWith("CAPSULE:")) return L.t("💌 Капсула часу");
+        if (content.startsWith("POLL:")) {
+            Poll p = Poll.parse(content);
+            return "📊 " + (p != null ? p.question : L.t("Опитування"));
+        }
         if (content.startsWith("CALL:")) return L.t("📞 Дзвінок");
         if (content.startsWith("SECRET_TTL:")) return L.t("⏱ Змінено таймер самознищення");
+        if (content.startsWith(AutoDelete.PREFIX)) return AutoDelete.serviceText(content);
         if (content.startsWith("E2E:")) return L.t("🔒 Секретне повідомлення");
         if (content.startsWith("MESH:")) { // особисте з «Поруч», яке хтось доніс на сервер — розшифровуємо на телефоні
-            String t = com.linkup.linkupmobile.mesh.Envelope.openStored(EdgeClient.context(), content);
+            String t = Envelope.openStored(EdgeClient.context(), content);
             return t != null ? "📡 " + t : L.t("📡 Повідомлення з «Поруч»");
         }
         return content;
@@ -117,8 +128,15 @@ public final class ContentFormat {
         msg.setRaw(content);
         msg.setReactions(parseReactions(m.get("reactions")));
         msg.setReplyToId(EdgeClient.str(m, "reply_to_message_id"));
+        JsonElement rids = m.get("reply_to_message_ids"); // кілька цитат (новий сервер)
+        if (rids != null && rids.isJsonArray()) {
+            List<String> ids = new ArrayList<>();
+            for (JsonElement e : rids.getAsJsonArray())
+                if (e != null && e.isJsonPrimitive()) ids.add(e.getAsString());
+            msg.setReplyToIds(ids);
+        }
         msg.setMentionsMe(EdgeClient.bool(m, "mentions_me"));
-        com.google.gson.JsonElement fw = m.get("forwarded_from");
+        JsonElement fw = m.get("forwarded_from");
         if (fw != null && fw.isJsonObject()) {
             JsonObject f = fw.getAsJsonObject();
             msg.setForwardFrom(EdgeClient.str(f, "id"), EdgeClient.str(f, "name"));
@@ -127,17 +145,17 @@ public final class ContentFormat {
     }
 
     /** reactions: [{ emoji, count, mine, who[] }] */
-    public static java.util.List<Message.Reaction> parseReactions(com.google.gson.JsonElement e) {
-        if (e == null || !e.isJsonArray()) return java.util.Collections.emptyList();
-        java.util.List<Message.Reaction> out = new java.util.ArrayList<>();
-        for (com.google.gson.JsonElement x : e.getAsJsonArray()) {
+    public static List<Message.Reaction> parseReactions(JsonElement e) {
+        if (e == null || !e.isJsonArray()) return Collections.emptyList();
+        List<Message.Reaction> out = new ArrayList<>();
+        for (JsonElement x : e.getAsJsonArray()) {
             if (!x.isJsonObject()) continue;
             JsonObject o = x.getAsJsonObject();
             String emoji = EdgeClient.str(o, "emoji");
             if (emoji == null) continue;
-            java.util.List<String> who = new java.util.ArrayList<>();
-            com.google.gson.JsonElement w = o.get("who");
-            if (w != null && w.isJsonArray()) for (com.google.gson.JsonElement n : w.getAsJsonArray()) if (!n.isJsonNull()) who.add(n.getAsString());
+            List<String> who = new ArrayList<>();
+            JsonElement w = o.get("who");
+            if (w != null && w.isJsonArray()) for (JsonElement n : w.getAsJsonArray()) if (!n.isJsonNull()) who.add(n.getAsString());
             out.add(new Message.Reaction(emoji, Math.max(1, EdgeClient.integer(o, "count")), EdgeClient.bool(o, "mine"), who));
         }
         return out;

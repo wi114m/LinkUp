@@ -5,11 +5,13 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-
 import androidx.constraintlayout.widget.ConstraintLayout;
 
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.utils.Motion;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Тимчасовий рядок у шапці чату (пошук, вибір повідомлень): з'являється на місці «назад · аватар · ім'я · кнопки»,
@@ -55,7 +57,7 @@ final class HeaderBar {
         int[] ids = {R.id.btnBack, R.id.avatarWrapper, R.id.chatHeaderTitleBlock, R.id.chatCallButtons};
         float d = header.getResources().getDisplayMetrics().density;
         @SuppressWarnings("unchecked")
-        java.util.List<View> hidden = bar.getTag() instanceof java.util.List ? (java.util.List<View>) bar.getTag() : new java.util.ArrayList<>();
+        List<View> hidden = bar.getTag() instanceof List ? (List<View>) bar.getTag() : new ArrayList<>();
         bar.setTag(hidden);
         if (show) {
             for (int id : ids) {

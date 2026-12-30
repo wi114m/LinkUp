@@ -8,7 +8,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-
 import org.webrtc.AudioSource;
 import org.webrtc.AudioTrack;
 import org.webrtc.Camera1Enumerator;
@@ -30,6 +29,7 @@ import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 import org.webrtc.SurfaceTextureHelper;
+import org.webrtc.ThreadUtils;
 import org.webrtc.VideoSink;
 import org.webrtc.VideoSource;
 import org.webrtc.VideoTrack;
@@ -38,6 +38,7 @@ import org.webrtc.audio.JavaAudioDeviceModule;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -130,7 +131,7 @@ public final class CallEngine {
         });
     }
 
-    // ═════════════ Переговори ═════════════
+    // Переговори
 
     /** Той, хто дзвонить: повний SDP-offer. */
     public void createOffer(JsonArray ice, boolean withVideo, Result<String> r) {
@@ -174,7 +175,7 @@ public final class CallEngine {
         });
     }
 
-    // ═════════════ Керування ═════════════
+    // Керування
 
     public void setMic(boolean on) {
         micOn = on;
@@ -251,7 +252,7 @@ public final class CallEngine {
         rtc.shutdown();
     }
 
-    // ═════════════ Нутрощі ═════════════
+    // Нутрощі
 
     private void setup(JsonArray ice, boolean withVideo) {
         if (pc != null) throw new IllegalStateException("already set up");
@@ -282,7 +283,7 @@ public final class CallEngine {
             servers.add(b.createIceServer());
         }
         if (servers.isEmpty()) {
-            servers.add(PeerConnection.IceServer.builder(java.util.Arrays.asList(
+            servers.add(PeerConnection.IceServer.builder(Arrays.asList(
                     "stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302")).createIceServer());
         }
         PeerConnection.RTCConfiguration cfg = new PeerConnection.RTCConfiguration(servers);
@@ -456,7 +457,7 @@ public final class CallEngine {
         try {
             if (masks != null && textureHelper != null) {
                 MaskProcessor mp = masks;
-                org.webrtc.ThreadUtils.invokeAtFrontUninterruptibly(textureHelper.getHandler(), mp::releaseGl);
+                ThreadUtils.invokeAtFrontUninterruptibly(textureHelper.getHandler(), mp::releaseGl);
             }
         } catch (Throwable ignored) { }
         masks = null;

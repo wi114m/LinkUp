@@ -16,13 +16,15 @@ import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
-
 import androidx.annotation.NonNull;
 import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.linkup.linkupmobile.R;
+
 import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 
 /**
@@ -69,7 +71,7 @@ public final class PressFeedback {
                     }
                     try {
                         return m.invoke(orig, args);
-                    } catch (java.lang.reflect.InvocationTargetException e) {
+                    } catch (InvocationTargetException e) {
                         throw e.getCause();
                     }
                 });
@@ -121,7 +123,7 @@ public final class PressFeedback {
                     pending = () -> {
                         pending = null;
                         if (pressed == null || pressed.get() != target) return;
-                        if (target.getScaleX() != 1f && target.getTag(com.linkup.linkupmobile.R.id.lu_spring_sx) == null) {
+                        if (target.getScaleX() != 1f && target.getTag(R.id.lu_spring_sx) == null) {
                             pressed = null; // своя анімація
                             return;
                         }
@@ -171,7 +173,7 @@ public final class PressFeedback {
                 if (p != null) t.removeCallbacks(p);
                 Activity a = act.get();
                 if (a != null) a.getWindow().getDecorView().removeCallbacks(p);
-                if (!bounce || (t.getScaleX() != 1f && t.getTag(com.linkup.linkupmobile.R.id.lu_spring_sx) == null)) return;
+                if (!bounce || (t.getScaleX() != 1f && t.getTag(R.id.lu_spring_sx) == null)) return;
                 press(t, Math.max(depth(t), 0.95f));
                 t.postDelayed(() -> settle(t, true), 70);
                 return;
@@ -189,12 +191,12 @@ public final class PressFeedback {
         private View find(View root, int rx, int ry) {
             View hit = deepest(root, rx, ry);
             for (View v = hit; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
-                if (Boolean.TRUE.equals(v.getTag(com.linkup.linkupmobile.R.id.lu_no_press))) return null;
+                if (Boolean.TRUE.equals(v.getTag(R.id.lu_no_press))) return null;
                 if (v instanceof EditText || v instanceof RecyclerView || v instanceof AbsListView
                         || v instanceof ScrollView || v instanceof HorizontalScrollView) return null;
                 if ((v.isClickable() || v.isLongClickable()) && v.isEnabled() && v.getVisibility() == View.VISIBLE) {
                     // у нього своя анімація масштабу (не наша пружина, що ще дозатухає) — не втручаємось
-                    if ((v.getScaleX() != 1f || v.getScaleY() != 1f) && v.getTag(com.linkup.linkupmobile.R.id.lu_spring_sx) == null) return null;
+                    if ((v.getScaleX() != 1f || v.getScaleY() != 1f) && v.getTag(R.id.lu_spring_sx) == null) return null;
                     if (v.getWidth() >= screenW * 0.98f && v.getHeight() > v.getResources().getDisplayMetrics().heightPixels * 0.5f) return null;
                     return v;
                 }
@@ -215,7 +217,7 @@ public final class PressFeedback {
         }
     }
 
-    // ═════════════ Пружини ═════════════
+    // Пружини
 
     private static void press(View v, float to) {
         spring(v, DynamicAnimation.SCALE_X, to, 2200f, SpringForce.DAMPING_RATIO_NO_BOUNCY);

@@ -1,7 +1,9 @@
 package com.linkup.linkupmobile.utils;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.format.DateUtils;
@@ -10,7 +12,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -20,6 +21,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.ui.settings.SettingsActivity;
+
+import java.time.OffsetDateTime;
 
 /**
  * Нові правила імені й тегу: якщо в людини ім'я з емодзі / ієрогліфами чи тег не латиницею, сервер дає 12 годин
@@ -42,7 +46,7 @@ public final class NameFix {
         if (key == null || key.equals(shownKey)) return;
         boolean name = EdgeClient.bool(fix, "name"), tag = EdgeClient.bool(fix, "tag");
         JsonObject u = EdgeClient.obj(me, "user");
-        android.content.SharedPreferences sp = a.getSharedPreferences("lu_namefix", android.content.Context.MODE_PRIVATE);
+        SharedPreferences sp = a.getSharedPreferences("lu_namefix", Context.MODE_PRIVATE);
         if (auto) {
             // відповідь могла прийти з кешу — про автозаміну кажемо один раз
             String uid = u != null ? EdgeClient.str(u, "id") : null;
@@ -75,7 +79,7 @@ public final class NameFix {
 
     private static String when(Activity a, String iso) {
         try {
-            long t = java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli();
+            long t = OffsetDateTime.parse(iso).toInstant().toEpochMilli();
             return DateUtils.formatDateTime(a, t, DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
         } catch (Throwable e) {
             return L.t("12 годин");
@@ -141,7 +145,7 @@ public final class NameFix {
         root.addView(change, cl);
         change.setOnClickListener(v -> {
             d.dismiss();
-            a.startActivity(new Intent(a, com.linkup.linkupmobile.ui.settings.SettingsActivity.class)
+            a.startActivity(new Intent(a, SettingsActivity.class)
                     .putExtra("lu_open_page", "edit").putExtra("lu_only_page", true));
         });
         TextView later = button(a, laterText, false);
@@ -171,6 +175,13 @@ public final class NameFix {
             t.setBackgroundResource(R.drawable.lu_btn_cta);
         } else {
             t.setTextColor(a.getColor(R.color.lu_text_secondary));
+        }
+        if (DesignConcept.enabled(a)) { // тестовий редизайн: основна — синя, другорядна — текстова синя
+            DesignConcept.Role role = primary ? DesignConcept.Role.PRIMARY : DesignConcept.Role.TERTIARY;
+            t.setBackground(DesignConcept.button(a.getResources(), role));
+            t.setTextColor(DesignConcept.buttonText(a.getResources(), role));
+            t.setTypeface(LuFont.semibold());
+            t.setMinHeight(Math.round(DesignConcept.dp(a, DesignConcept.H_BUTTON)));
         }
         return t;
     }

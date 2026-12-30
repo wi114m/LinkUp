@@ -4,11 +4,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateUtils;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -16,7 +18,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -25,13 +27,19 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.ui.settings.SettingsActivity;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -41,16 +49,19 @@ import java.util.Set;
  * Сервер пише подію на кожну нову сесію (auth → security-events; свою сесію він не повертає).
  * Перевіряємо, поки головний екран відкритий: одразу (не частіше ніж раз на хвилину) і далі раз на 90 с.
  * Показане запам'ятовується часом сервера окремо для кожного акаунта, тож одна подія не з'являється двічі.
+ *
+ * Щоб не набридати: після входу на цьому телефоні відлік починається з нуля (входи, що були до нього, видно
+ * в «Активних сеансах»); кілька входів з одного пристрою — одна шторка; пристрій, про який уже сказали «Це я»,
+ * далі згадується лише коротким повідомленням унизу.
  */
 public final class SignInAlerts {
 
     private static final long PERIOD_MS = 90_000;
     private static final long MIN_GAP_MS = 60_000;
-    private static final long FIRST_LOOKBACK_MS = 24 * 3_600_000L; // перший запуск: входи за останню добу
     private static final String PREFS = "lu_signin";
 
     private static final Handler H = new Handler(Looper.getMainLooper());
-    private static final ArrayDeque<JsonObject> QUEUE = new ArrayDeque<>();
+    private static final ArrayDeque<SignInEvents.Device> QUEUE = new ArrayDeque<>();
     private static final Set<String> SHOWN = new HashSet<>();
 
     private static Activity host;
@@ -78,6 +89,7 @@ public final class SignInAlerts {
         }
         host = a;
         userId = uid;
+        PendingLogout.flush(a);
         H.removeCallbacks(LOOP);
         H.postDelayed(LOOP, 1500); // не одразу на старті — спершу список чатів
     }
@@ -93,6 +105,28 @@ public final class SignInAlerts {
     }
 
     private static String sinceKey(String uid) { return "since_" + uid; }
+    /** Відбиток сеансу, для якого діє since: змінився — на цьому телефоні щойно увійшли знову. */
+    private static String sessionKey(String uid) { return "session_" + uid; }
+    private static String knownKey(String uid) { return "known_" + uid; }
+
+    private static String fingerprint(String token) {
+        try {
+            byte[] h = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return Base64.encodeToString(h, 0, 9, Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static Set<String> known(Context c, String uid) {
+        return new HashSet<>(prefs(c).getStringSet(knownKey(uid), new HashSet<>()));
+    }
+
+    private static void setKnown(Context c, String uid, String device, boolean on) {
+        if (device == null || uid == null) return;
+        Set<String> s = known(c, uid);
+        if (on ? s.add(device) : s.remove(device)) prefs(c).edit().putStringSet(knownKey(uid), s).apply();
+    }
 
     private static void check(boolean force) {
         Activity a = host;
@@ -101,23 +135,20 @@ public final class SignInAlerts {
         long now = System.currentTimeMillis();
         if (!force && now - lastCheck < MIN_GAP_MS) { showNext(); return; }
         lastCheck = now;
-        String since = prefs(a).getString(sinceKey(uid), null);
-        if (since == null) since = java.time.Instant.ofEpochMilli(now - FIRST_LOOKBACK_MS).toString();
+        final String session = fingerprint(EdgeClient.getSessionToken());
+        String since = prefs(a).getString(sinceKey(uid), null), was = prefs(a).getString(sessionKey(uid), null);
+        // щойно увійшли: усе, що було раніше (зокрема власні попередні входи звідси ж), — не новина
+        final boolean fresh = since == null || was != null && !was.equals(session);
+        if (fresh) since = Instant.ofEpochMilli(now).toString();
         busy = true;
         Context app = a.getApplicationContext();
         EdgeClient.action(EdgeClient.FN_AUTH, "security-events", new EdgeClient.ResultCallback() {
             @Override public void onSuccess(@NonNull JsonObject r) {
                 busy = false;
                 if (!uid.equals(userId)) return; // за цей час перемкнули акаунт
-                JsonArray events = EdgeClient.arr(r, "events");
-                if (events != null) for (JsonElement e : events) {
-                    if (!e.isJsonObject()) continue;
-                    JsonObject ev = e.getAsJsonObject();
-                    String id = EdgeClient.str(ev, "id");
-                    if (id != null && SHOWN.add(id)) QUEUE.add(ev);
-                }
+                if (!fresh) enqueue(app, uid, EdgeClient.arr(r, "events"));
                 String serverNow = EdgeClient.str(r, "now");
-                if (serverNow != null) prefs(app).edit().putString(sinceKey(uid), serverNow).apply();
+                if (serverNow != null) prefs(app).edit().putString(sinceKey(uid), serverNow).putString(sessionKey(uid), session).apply();
                 showNext();
             }
 
@@ -127,13 +158,29 @@ public final class SignInAlerts {
         }, "since", since);
     }
 
-    // ═════════════ Шторка ═════════════
+    /** Нові входи — у чергу по пристроях; знайомі пристрої — лише коротке повідомлення. */
+    private static void enqueue(Context app, String uid, JsonArray events) {
+        Set<String> known = known(app, uid);
+        StringBuilder quiet = new StringBuilder();
+        for (SignInEvents.Device d : SignInEvents.byDevice(events, SHOWN)) {
+            if (d.name != null && known.contains(d.name)) {
+                quiet.append(quiet.length() == 0 ? "\n" : ", ").append(d.name.substring(d.name.indexOf(" · ") < 0 ? 0 : d.name.indexOf(" · ") + 3)); // без «LinkUp Android»
+                continue;
+            }
+            SignInEvents.Device same = null;
+            for (SignInEvents.Device q : QUEUE) if (Objects.equals(q.name, d.name)) same = q;
+            if (same != null) same.merge(d); else QUEUE.add(d);
+        }
+        if (quiet.length() > 0) Toast.makeText(app, L.t("Новий вхід в акаунт") + quiet, Toast.LENGTH_LONG).show();
+    }
+
+    // Шторка
 
     /** По одній шторці за раз: наступна — після закриття попередньої. */
     private static void showNext() {
         Activity a = host;
         if (a == null || sheetOpen || QUEUE.isEmpty() || a.isFinishing() || a.isDestroyed() || !a.hasWindowFocus()) return;
-        JsonObject ev = QUEUE.poll();
+        SignInEvents.Device ev = QUEUE.poll();
         if (ev == null) return;
         sheetOpen = true;
         try {
@@ -145,12 +192,12 @@ public final class SignInAlerts {
 
     private static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    private static void show(Activity a, JsonObject ev) {
-        String device = EdgeClient.str(ev, "deviceInfo");
-        if (device == null || device.trim().isEmpty()) device = L.t("Невідомий пристрій");
+    private static void show(Activity a, SignInEvents.Device from) {
+        JsonObject ev = from.last;
+        final String uid = userId;
+        String device = from.name != null ? from.name : L.t("Невідомий пристрій");
         String kind = EdgeClient.str(ev, "kind");
-        String sessionId = EdgeClient.str(ev, "sessionId");
-        boolean active = EdgeClient.bool(ev, "active") && sessionId != null;
+        boolean active = !from.live.isEmpty();
 
         BottomSheetDialog d = Glass.dialog(new BottomSheetDialog(a));
         boolean frosted = Glass.canBlurDialogs(a);
@@ -205,7 +252,7 @@ public final class SignInAlerts {
         cg.setColor(a.getColor(R.color.lu_glass_field));
         card.setBackground(cg);
         TextView where = new TextView(a);
-        where.setText(device);
+        where.setText(from.count > 1 ? device + "  ×" + from.count : device);
         where.setTextSize(15.5f);
         where.setTypeface(LuFont.semibold());
         where.setTextColor(a.getColor(R.color.lu_text_primary));
@@ -236,13 +283,19 @@ public final class SignInAlerts {
             LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, dp(a, 54));
             nl.topMargin = dp(a, 18);
             root.addView(notMe, nl);
-            notMe.getChildAt(0).setOnClickListener(v -> revoke(a, d, notMe, hint, sessionId, root));
+            notMe.getChildAt(0).setOnClickListener(v -> {
+                setKnown(a, uid, from.name, false);
+                revoke(a, d, notMe, hint, new ArrayDeque<>(from.live), root);
+            });
         }
         FrameLayout me = button(a, active ? L.t("Це я") : L.t("Зрозуміло"), false);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, dp(a, 54));
         ml.topMargin = dp(a, active ? 10 : 18);
         root.addView(me, ml);
-        me.getChildAt(0).setOnClickListener(v -> d.dismiss());
+        me.getChildAt(0).setOnClickListener(v -> {
+            if (active) setKnown(a, uid, from.name, true);
+            d.dismiss();
+        });
 
         d.setContentView(root);
         d.getBehavior().setSkipCollapsed(true);
@@ -258,15 +311,17 @@ public final class SignInAlerts {
         d.show();
     }
 
-    private static void revoke(Activity a, BottomSheetDialog d, FrameLayout btn, TextView hint, String sessionId, LinearLayout root) {
+    private static void revoke(Activity a, BottomSheetDialog d, FrameLayout btn, TextView hint, ArrayDeque<String> sessions, LinearLayout root) {
         TextView label = (TextView) btn.getChildAt(0);
         ProgressBar pb = (ProgressBar) btn.getChildAt(1);
         label.setEnabled(false);
-        String text = label.getText().toString();
+        String text = L.t("Це не я — завершити сеанс");
         label.setText("");
         pb.setVisibility(View.VISIBLE);
         EdgeClient.action(EdgeClient.FN_AUTH, "revoke-session", new EdgeClient.ResultCallback() {
             @Override public void onSuccess(@NonNull JsonObject r) {
+                sessions.poll();
+                if (!sessions.isEmpty()) { revoke(a, d, btn, hint, sessions, root); return; } // решта сеансів цього пристрою
                 if (a.isFinishing() || a.isDestroyed()) return;
                 pb.setVisibility(View.GONE);
                 btn.setVisibility(View.GONE);
@@ -278,20 +333,21 @@ public final class SignInAlerts {
                     t.setText(L.t("Відкрити «Безпека»"));
                     t.setOnClickListener(v -> {
                         d.dismiss();
-                        a.startActivity(new Intent(a, com.linkup.linkupmobile.ui.settings.SettingsActivity.class)
+                        a.startActivity(new Intent(a, SettingsActivity.class)
                                 .putExtra("lu_open_page", "security").putExtra("lu_only_page", true));
                     });
                 }
             }
 
             @Override public void onError(int status, @NonNull String error) {
+                if (status == 404) { onSuccess(new JsonObject()); return; } // той сеанс уже завершено
                 if (a.isFinishing() || a.isDestroyed()) return;
                 pb.setVisibility(View.GONE);
                 label.setText(text);
                 label.setEnabled(true);
                 hint.setText(L.t("Не вдалося завершити сеанс — спробуйте в «Активні сеанси»."));
             }
-        }, "sessionId", sessionId);
+        }, "sessionId", sessions.peek());
     }
 
     private static FrameLayout button(Activity a, String text, boolean danger) {
@@ -305,14 +361,14 @@ public final class SignInAlerts {
         t.setBackgroundResource(danger ? R.drawable.lu_btn_danger_glass : R.drawable.lu_btn_cta);
         f.addView(t, new FrameLayout.LayoutParams(-1, -1));
         ProgressBar pb = new ProgressBar(a);
-        pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(danger ? 0xFFFF5F57 : Color.WHITE));
+        pb.setIndeterminateTintList(ColorStateList.valueOf(danger ? 0xFFFF5F57 : Color.WHITE));
         pb.setVisibility(View.GONE);
         f.addView(pb, new FrameLayout.LayoutParams(dp(a, 26), dp(a, 26), Gravity.CENTER));
         return f;
     }
 
     private static boolean isPhone(String device) {
-        String d = device.toLowerCase(java.util.Locale.ROOT);
+        String d = device.toLowerCase(Locale.ROOT);
         return d.contains("android") || d.contains("iphone") || d.contains("ios");
     }
 
@@ -325,7 +381,7 @@ public final class SignInAlerts {
     private static String formatTime(Context c, String iso) {
         try {
             // Postgres віддає «+00:00», JS — «Z»: OffsetDateTime розбирає обидва
-            long t = java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli();
+            long t = OffsetDateTime.parse(iso).toInstant().toEpochMilli();
             return DateUtils.formatDateTime(c, t, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH);
         } catch (Throwable e) {
             return "";

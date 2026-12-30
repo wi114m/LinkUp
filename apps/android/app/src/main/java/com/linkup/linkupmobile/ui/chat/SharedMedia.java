@@ -1,5 +1,7 @@
 package com.linkup.linkupmobile.ui.chat;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -7,6 +9,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -16,24 +19,32 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.webkit.URLUtil;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
 import com.bumptech.glide.Glide;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.api.MediaInfo;
 import com.linkup.linkupmobile.data.model.Message;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
 
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -56,7 +67,7 @@ public final class SharedMedia {
     private static final int TAB_MEDIA = 0, TAB_AUDIO = 1, TAB_FILES = 2;
     private static final int PAGE = 45;
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static final Interpolator GLIDE = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator GLIDE = Motion.POP;
 
     private static final class Item {
         final Message m;
@@ -159,7 +170,7 @@ public final class SharedMedia {
         }
     }
 
-    // ═════════════ Дані ═════════════
+    // Дані
 
     private void split(List<Message> list) {
         media.clear();
@@ -214,7 +225,7 @@ public final class SharedMedia {
         });
     }
 
-    // ═════════════ Перемикач ═════════════
+    // Перемикач
 
     private void buildTabs() {
         tabRow.removeAllViews();
@@ -235,7 +246,7 @@ public final class SharedMedia {
         tv.setText(label);
         tv.setTextSize(13.5f);
         tv.setSingleLine(true);
-        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.setMarginStart(dp(6));
         t.addView(tv, tl);
@@ -270,7 +281,7 @@ public final class SharedMedia {
                 c.setTextColor(on ? tone(i)[1] : a.getColor(R.color.lu_text_secondary));
                 GradientDrawable g = new GradientDrawable();
                 g.setCornerRadius(dp(9));
-                g.setColor(on ? ColorUtils.setAlphaComponent(Color.WHITE, 0xB3) : a.getColor(R.color.lu_k_0a));
+                g.setColor(on ? ColorUtils.setAlphaComponent(tone(i)[1], 0x2E) : a.getColor(R.color.lu_k_0a));
                 c.setBackground(g);
             }
         }
@@ -297,7 +308,7 @@ public final class SharedMedia {
         int fromC = puckColor, toC = tone(t)[0];
         ArgbEvaluator ev = new ArgbEvaluator();
         puckAnim = ValueAnimator.ofFloat(0f, 1f);
-        puckAnim.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
+        puckAnim.setDuration(Motion.SLOW);
         puckAnim.setInterpolator(GLIDE);
         puckAnim.addUpdateListener(an -> {
             float f = (float) an.getAnimatedValue();
@@ -326,7 +337,7 @@ public final class SharedMedia {
         swap(content(t), dir);
     }
 
-    // ═════════════ Перехід вмісту ═════════════
+    // Перехід вмісту
 
     /** dir: 1 — новий вміст заходить справа, −1 — зліва, 0 — лише перехресне згасання. Висота картки тече плавно. */
     private void swap(View next, int dir) {
@@ -356,7 +367,7 @@ public final class SharedMedia {
         if (fromH <= 0 || fromH == toH) return;
         ViewGroup.LayoutParams lp = stage.getLayoutParams();
         heightAnim = ValueAnimator.ofInt(fromH, toH);
-        heightAnim.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
+        heightAnim.setDuration(Motion.SLOW);
         heightAnim.setInterpolator(EASE);
         // висота — кроками по 2px (на око не видно, а перерахунків розмітки вдвічі менше)
         heightAnim.addUpdateListener(an -> {
@@ -365,8 +376,8 @@ public final class SharedMedia {
             lp.height = hh;
             stage.setLayoutParams(lp);
         });
-        heightAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator an) {
+        heightAnim.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
                 lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                 stage.setLayoutParams(lp);
             }
@@ -410,7 +421,7 @@ public final class SharedMedia {
         }
     }
 
-    // ═════════════ Вміст вкладки ═════════════
+    // Вміст вкладки
 
     private View content(int t) {
         LinearLayout box = new LinearLayout(a);
@@ -488,7 +499,7 @@ public final class SharedMedia {
             iv.setBackgroundColor(a.getColor(R.color.lu_tile_lilac));
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
             String thumb = video ? MediaInfo.videoThumb(it.mi.url) : it.mi.url;
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.photo(thumb)).centerCrop().into(iv);
+            Glide.with(a).load(Img.photo(thumb)).error(R.drawable.lu_media_gone).centerCrop().into(iv);
             if (video) {
                 ImageView play = new ImageView(a);
                 play.setImageResource(R.drawable.lu_ic_play);
@@ -508,7 +519,7 @@ public final class SharedMedia {
             f.setClipToOutline(true);
             f.setOnClickListener(v -> {
                 v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(70)
-                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start()).start();
+                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.FAST).start()).start();
                 if (video) op.video(it.mi.url); else op.photo(it.mi.url, iv);
             });
             GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
@@ -557,7 +568,7 @@ public final class SharedMedia {
     private View fileRow(Item it) {
         LinearLayout r = row();
         TextView ext = new TextView(a);
-        String name = nz(it.mi.name, android.webkit.URLUtil.guessFileName(it.mi.url, null, null));
+        String name = nz(it.mi.name, URLUtil.guessFileName(it.mi.url, null, null));
         int dot = name.lastIndexOf('.');
         String e = dot > 0 && name.length() - dot <= 5 ? name.substring(dot + 1).toLowerCase(Locale.ROOT) : "file";
         ext.setText(e);
@@ -592,7 +603,7 @@ public final class SharedMedia {
         GradientDrawable press = new GradientDrawable();
         press.setCornerRadius(dp(18));
         press.setColor(a.getColor(R.color.lu_bg_solid));
-        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        StateListDrawable sl = new StateListDrawable();
         sl.addState(new int[]{android.R.attr.state_pressed}, press);
         r.setBackground(sl);
         return r;
@@ -634,7 +645,7 @@ public final class SharedMedia {
         r.addView(t, lp);
     }
 
-    // ═════════════ Плеєр ═════════════
+    // Плеєр
 
     private void watchPlayer() {
         if (listener != null) return;
@@ -658,12 +669,12 @@ public final class SharedMedia {
         }
     }
 
-    // ═════════════ Текст ═════════════
+    // Текст
 
     private static String nz(String s, String def) { return s != null && !s.trim().isEmpty() ? s.trim() : def; }
 
     private String who(Message m) {
-        String me = com.linkup.linkupmobile.data.api.EdgeClient.getMyUserId();
+        String me = EdgeClient.getMyUserId();
         if (me != null && me.equals(m.getSenderId())) return L.t("Ви");
         return nz(m.getSenderName(), L.t("Користувач"));
     }
@@ -672,9 +683,9 @@ public final class SharedMedia {
         String iso = m.getCreatedAt() != null ? m.getCreatedAt() : m.getTimestamp();
         if (iso == null) return "";
         try {
-            java.time.ZonedDateTime t = java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault());
-            boolean thisYear = t.getYear() == java.time.LocalDate.now().getYear();
-            return t.format(java.time.format.DateTimeFormatter.ofPattern(thisYear ? "d MMM" : "d MMM yyyy", L.locale()));
+            ZonedDateTime t = OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault());
+            boolean thisYear = t.getYear() == LocalDate.now().getYear();
+            return t.format(DateTimeFormatter.ofPattern(thisYear ? "d MMM" : "d MMM yyyy", L.locale()));
         } catch (Exception e) {
             return "";
         }

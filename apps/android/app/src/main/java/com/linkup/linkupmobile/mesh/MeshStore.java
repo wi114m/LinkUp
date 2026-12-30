@@ -7,7 +7,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -45,8 +47,8 @@ final class MeshStore {
         if (!file.exists()) return;
         try {
             byte[] b;
-            try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            try (FileInputStream in = new FileInputStream(file)) {
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
                 while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);

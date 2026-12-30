@@ -3,7 +3,6 @@ package com.linkup.linkupmobile.data.repository;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-
 import androidx.annotation.NonNull;
 
 import com.google.gson.JsonElement;
@@ -12,7 +11,12 @@ import com.linkup.linkupmobile.data.api.ContentFormat;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.Message;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -29,7 +33,7 @@ public class RealtimeManager {
     /** Часте опитування після надсилання ботові чи натискання його кнопки — відповідь з'являється майже одразу. */
     private static final long FAST_MS = 300;
     /** Чат, відкритий зараз (для миттєвої перевірки, коли приходить пуш). */
-    private static java.lang.ref.WeakReference<RealtimeManager> active;
+    private static WeakReference<RealtimeManager> active;
     private static final long HEARTBEAT_MS = 20_000;
     /** Новий режим: зміни підказують пульс / Realtime; повний «хвіст» — раз на 30 с (реакції, правки старих). */
     private static final long SAFETY_MS = 30_000;
@@ -49,7 +53,7 @@ public class RealtimeManager {
     private int round = 0;
 
     /** Нові повідомлення перед показом (напр., дочекатися кнопок бота); release — показати. */
-    public interface Gate { void hold(java.util.List<Message> fresh, Runnable release); }
+    public interface Gate { void hold(List<Message> fresh, Runnable release); }
     /** Кожне успішне коло опитування (round — номер кола). */
     public interface Tick { void onRound(int round); }
     /** Власне повідомлення повернулося із сервера (з серверним id і часом). */
@@ -88,8 +92,8 @@ public class RealtimeManager {
 
     private ChangeListener changes;
     /** Попереднє коло: id → «підпис» вмісту і час створення — щоб помітити правку чи зникнення. */
-    private java.util.Map<String, String> tailSigs = new java.util.HashMap<>();
-    private java.util.Map<String, String> tailCreated = new java.util.HashMap<>();
+    private Map<String, String> tailSigs = new HashMap<>();
+    private Map<String, String> tailCreated = new HashMap<>();
 
     public void setChangeListener(ChangeListener l) { this.changes = l; }
 
@@ -113,12 +117,12 @@ public class RealtimeManager {
         if (!chatId.equals(currentChatId)) {
             seenIds.clear();
             primed = false;
-            tailSigs = new java.util.HashMap<>();
-            tailCreated = new java.util.HashMap<>();
+            tailSigs = new HashMap<>();
+            tailCreated = new HashMap<>();
         }
         currentChatId = chatId;
         running = true;
-        active = new java.lang.ref.WeakReference<>(this);
+        active = new WeakReference<>(this);
         handler.removeCallbacks(pollRunnable);
         handler.postDelayed(pollRunnable, POLL_MS); // історію щойно вантажить ChatActivity
     }
@@ -158,7 +162,7 @@ public class RealtimeManager {
                 if (!running || !chatId.equals(currentChatId)) return;
 
                 boolean firstRound = !primed;
-                java.util.List<Message> fresh = new java.util.ArrayList<>();
+                List<Message> fresh = new ArrayList<>();
                 for (JsonElement e : EdgeClient.arr(r, "messages")) {
                     if (!e.isJsonObject()) continue;
                     JsonObject m = e.getAsJsonObject();
@@ -189,7 +193,7 @@ public class RealtimeManager {
         }, "chatId", chatId, "tail", TAIL, "light", true);
     }
 
-    private void deliver(String chatId, java.util.List<Message> fresh) {
+    private void deliver(String chatId, List<Message> fresh) {
         if (fresh.isEmpty()) return;
         LiveSync.activity(); // розмова жива — пульс частіше
         Runnable go = () -> {
@@ -206,8 +210,8 @@ public class RealtimeManager {
      * (а не просто витіснили новими повідомленнями).
      */
     private void detectChanges(Iterable<JsonElement> arr, boolean firstRound) {
-        java.util.Map<String, String> sigs = new java.util.HashMap<>(), created = new java.util.HashMap<>();
-        java.util.Map<String, JsonObject> byId = new java.util.HashMap<>();
+        Map<String, String> sigs = new HashMap<>(), created = new HashMap<>();
+        Map<String, JsonObject> byId = new HashMap<>();
         String oldest = null;
         for (JsonElement e : arr) {
             if (!e.isJsonObject()) continue;
@@ -223,7 +227,7 @@ public class RealtimeManager {
             byId.put(id, m);
         }
         if (!firstRound && changes != null) {
-            for (java.util.Map.Entry<String, String> en : tailSigs.entrySet()) {
+            for (Map.Entry<String, String> en : tailSigs.entrySet()) {
                 String id = en.getKey(), now = sigs.get(id);
                 if (now == null) {
                     String c = tailCreated.get(id);

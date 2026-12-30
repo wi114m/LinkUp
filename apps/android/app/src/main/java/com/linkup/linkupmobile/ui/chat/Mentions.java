@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.Editable;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -22,16 +23,20 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import androidx.core.graphics.ColorUtils;
 
 import com.bumptech.glide.Glide;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
 
 import java.util.ArrayList;
@@ -119,7 +124,7 @@ public final class Mentions {
 
     public boolean isShowing() { return overlay != null && overlay.getParent() != null; }
 
-    // ═════════════ Тригер ═════════════
+    // Тригер
 
     private void onText() {
         String text = input.getText() != null ? input.getText().toString() : "";
@@ -182,7 +187,7 @@ public final class Mentions {
         dismissOverlay();
     }
 
-    // ═════════════ Список підказок ═════════════
+    // Список підказок
 
     private void show(List<Person> list) {
         boolean fresh = !isShowing();
@@ -196,7 +201,7 @@ public final class Mentions {
             card.setTranslationY(dp(14));
             card.setScaleX(0.96f);
             card.setScaleY(0.96f);
-            card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
+            card.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL)
                     .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f)).start();
         }
     }
@@ -211,11 +216,11 @@ public final class Mentions {
         bg.setStroke(Math.max(1, dp(1)), a.getColor(R.color.lu_card_edge));
         card.setBackground(bg);
         card.setElevation(dp(10));
-        com.linkup.linkupmobile.utils.Glass.attach(card, null,
-                new com.linkup.linkupmobile.utils.Glass.Style(a.getColor(R.color.lu_glass_field), a.getColor(R.color.lu_card))
+        Glass.attach(card, null,
+                new Glass.Style(a.getColor(R.color.lu_glass_field), a.getColor(R.color.lu_card))
                         .blur(20).corners(dp(20)).edge(a.getColor(R.color.lu_card_edge), 0),
                 on -> {
-                    card.setBackground(on ? com.linkup.linkupmobile.utils.Glass.of(card).drawable() : bg);
+                    card.setBackground(on ? Glass.of(card).drawable() : bg);
                     card.setElevation(on ? 0 : dp(10)); // крізь скло тінь виглядала б плямою
                 });
         card.setClipToOutline(true);
@@ -257,17 +262,17 @@ public final class Mentions {
         GradientDrawable press = new GradientDrawable();
         press.setColor(ColorUtils.setAlphaComponent(LuTheme.accent(a), 0x1A));
         press.setCornerRadius(dp(14));
-        android.graphics.drawable.StateListDrawable sld = new android.graphics.drawable.StateListDrawable();
+        StateListDrawable sld = new StateListDrawable();
         sld.addState(new int[]{android.R.attr.state_pressed}, press);
         r.setBackground(sld);
         r.setOnClickListener(v -> insert(p));
 
         ImageView av = new ImageView(a);
         if (!p.avatar.isEmpty()) {
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar(p.avatar))
-                    .placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(av);
+            Glide.with(a).load(Img.avatar(p.avatar))
+                    .placeholder(LetterAvatar.of(p.fullName())).error(LetterAvatar.of(p.fullName())).transform(AvatarCrop.get()).into(av);
         } else {
-            av.setImageResource(R.drawable.lu_avatar_placeholder);
+            av.setImageDrawable(LetterAvatar.of(p.fullName()));
         }
         r.addView(av, new LinearLayout.LayoutParams(dp(30), dp(30)));
 
@@ -322,10 +327,10 @@ public final class Mentions {
         if (p == null) return;
         View card = o.getChildAt(0);
         if (Perf.isLowEnd(a)) { p.removeView(o); return; }
-        card.animate().alpha(0f).translationY(dp(10)).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).withEndAction(() -> p.removeView(o)).start();
+        card.animate().alpha(0f).translationY(dp(10)).setDuration(Motion.FAST).withEndAction(() -> p.removeView(o)).start();
     }
 
-    // ═════════════ ~теги в повідомленнях ═════════════
+    // ~теги в повідомленнях
 
     /** Підсвічений ~тег; tag — без тильди. */
     public static final class MentionSpan extends CharacterStyle {

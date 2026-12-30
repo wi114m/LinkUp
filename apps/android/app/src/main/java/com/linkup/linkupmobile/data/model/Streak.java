@@ -1,5 +1,8 @@
 package com.linkup.linkupmobile.data.model;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
 /**
  * Ланцюжок особистого чату і спільний тотем пари (як на десктопі).
  * streak — днів поспіль, коли написали обидва (видно від 3); best — рекорд; xp — усього спільних днів.
@@ -57,23 +60,23 @@ public final class Streak {
     }
 
     /** З відповіді sidebar / totem (поля streak, streak_best, …). */
-    public static Streak from(com.google.gson.JsonObject o) {
+    public static Streak from(JsonObject o) {
         if (o == null || !o.has("streak")) return null;
-        com.google.gson.JsonElement sp = o.get("totem_species");
+        JsonElement sp = o.get("totem_species");
         Integer species = sp != null && !sp.isJsonNull() ? sp.getAsInt() : null;
-        com.google.gson.JsonElement nm = o.get("totem_name");
+        JsonElement nm = o.get("totem_name");
         String name = nm != null && !nm.isJsonNull() ? nm.getAsString() : null;
         return new Streak(i(o, "streak"), i(o, "streak_best"), i(o, "streak_xp"),
                 b(o, "streak_today_me"), b(o, "streak_today_other"), species, name);
     }
 
-    private static int i(com.google.gson.JsonObject o, String k) {
-        com.google.gson.JsonElement e = o.get(k);
+    private static int i(JsonObject o, String k) {
+        JsonElement e = o.get(k);
         try { return e != null && !e.isJsonNull() ? e.getAsInt() : 0; } catch (Exception ex) { return 0; }
     }
 
-    private static boolean b(com.google.gson.JsonObject o, String k) {
-        com.google.gson.JsonElement e = o.get(k);
+    private static boolean b(JsonObject o, String k) {
+        JsonElement e = o.get(k);
         try { return e != null && !e.isJsonNull() && e.getAsBoolean(); } catch (Exception ex) { return false; }
     }
 

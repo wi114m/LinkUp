@@ -2,6 +2,7 @@ package com.linkup.linkupmobile.ui.settings;
 
 import android.Manifest;
 import android.animation.ValueAnimator;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
@@ -21,13 +22,14 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
@@ -50,8 +52,10 @@ import com.google.mlkit.vision.barcode.BarcodeScanning;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.ui.LuActivity;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -62,7 +66,7 @@ import java.util.regex.Pattern;
  * дужки по кутах і світна лінія, що ходить у вікні. Розпізнає ML Kit на пристрої (через Play-сервіси),
  * приймає лише коди входу LinkUp (з токеном-UUID), решту ігнорує. Результат — EXTRA_QR.
  */
-public class QrScanActivity extends AppCompatActivity {
+public class QrScanActivity extends LuActivity {
 
     public static final String EXTRA_QR = "qr";
     private static final Pattern QR_UUID = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
@@ -192,7 +196,7 @@ public class QrScanActivity extends AppCompatActivity {
         }, ContextCompat.getMainExecutor(this));
     }
 
-    @androidx.annotation.OptIn(markerClass = ExperimentalGetImage.class)
+    @OptIn(markerClass = ExperimentalGetImage.class)
     private void analyze(ImageProxy proxy) {
         Image img = proxy.getImage();
         if (img == null || done) { proxy.close(); return; }
@@ -255,7 +259,7 @@ public class QrScanActivity extends AppCompatActivity {
         private int accent = 0xFF8B7CF6;
         private final ValueAnimator scanAnim;
 
-        Overlay(android.content.Context c) {
+        Overlay(Context c) {
             super(c);
             d = c.getResources().getDisplayMetrics().density;
             scrim.setColor(0xA614121F);
@@ -264,12 +268,12 @@ public class QrScanActivity extends AppCompatActivity {
             corner.setStrokeCap(Paint.Cap.ROUND);
             corner.setStrokeJoin(Paint.Join.ROUND);
             corner.setColor(Color.WHITE);
-            try { accent = com.linkup.linkupmobile.utils.LuTheme.accent(c); } catch (Exception ignored) { }
+            try { accent = LuTheme.accent(c); } catch (Exception ignored) { }
             scanAnim = ValueAnimator.ofFloat(0f, 1f);
             scanAnim.setDuration(2200);
             scanAnim.setRepeatCount(ValueAnimator.INFINITE);
             scanAnim.setRepeatMode(ValueAnimator.REVERSE);
-            scanAnim.setInterpolator(new android.view.animation.PathInterpolator(0.45f, 0f, 0.55f, 1f));
+            scanAnim.setInterpolator(new PathInterpolator(0.45f, 0f, 0.55f, 1f));
             scanAnim.addUpdateListener(a -> { scan = (float) a.getAnimatedValue(); invalidate(); });
         }
 

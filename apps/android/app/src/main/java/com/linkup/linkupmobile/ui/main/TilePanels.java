@@ -1,5 +1,7 @@
 package com.linkup.linkupmobile.ui.main;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -26,7 +28,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -38,16 +39,24 @@ import com.bumptech.glide.Glide;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.ContentFormat;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
 import com.linkup.linkupmobile.data.repository.SettingsRepository;
+import com.linkup.linkupmobile.ui.custom.Skeleton;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
+import com.linkup.linkupmobile.utils.Waiting;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -79,7 +88,7 @@ final class TilePanels {
         void refresh();
     }
 
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
     private static final Interpolator SOFT = new PathInterpolator(0.25f, 1.1f, 0.35f, 1f);
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private static final int GREEN = 0xFF2ECC71;
@@ -105,7 +114,7 @@ final class TilePanels {
 
     private int col(int r) { return a.getColor(r); }
 
-    // ═════════════════════════ Каркас шторки ═════════════════════════
+    // Каркас шторки
 
     private FrameLayout root;
     private FrameLayout sheet;
@@ -124,17 +133,17 @@ final class TilePanels {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close(null));
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.42f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.42f); // під шторкою — розмитий екран
 
         WindowInsetsCompat wi = ViewCompat.getRootWindowInsets(decor);
-        int nav = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+        int nav = SafeArea.of(wi).bottom;
 
         sheet = new FrameLayout(a);
         GradientDrawable sbg = new GradientDrawable();
         float r = dp(32);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(col(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClipToOutline(true);
         sheet.setClickable(true);
@@ -177,7 +186,7 @@ final class TilePanels {
         LinearLayout tt = new LinearLayout(a);
         tt.setOrientation(LinearLayout.VERTICAL);
         TextView t = text(title, 20, R.color.lu_text_primary, false);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        t.setTypeface(LuFont.extrabold());
         tt.addView(t);
         TextView st = text(subtitle, 12.5f, R.color.lu_text_secondary, false);
         tt.addView(st);
@@ -205,7 +214,7 @@ final class TilePanels {
         };
         if (a instanceof ComponentActivity) ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback(backCb);
 
-        dim.animate().alpha(0.42f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(0.42f).setDuration(Motion.NORMAL).start();
         sheet.setTranslationY(h);
         sheet.animate().translationY(0f).setDuration(Perf.isLowEnd(a) ? 320 : 480).setInterpolator(SOFT).start();
         View tileV = hdr.getChildAt(0);
@@ -235,8 +244,8 @@ final class TilePanels {
                 case MotionEvent.ACTION_CANCEL:
                     if (sheet.getTranslationY() > sheet.getHeight() * 0.22f) close(null);
                     else {
-                        sheet.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
-                        dim.animate().alpha(0.42f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                        sheet.animate().translationY(0f).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
+                        dim.animate().alpha(0.42f).setDuration(Motion.NORMAL).start();
                     }
                     return true;
             }
@@ -249,8 +258,8 @@ final class TilePanels {
         closing = true;
         if (backCb != null) { backCb.remove(); backCb = null; }
         FrameLayout r = root;
-        dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE)
+        dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
+        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(Motion.SLOW).setInterpolator(EASE)
                 .withEndAction(() -> {
                     ViewGroup p = (ViewGroup) r.getParent();
                     if (p != null) p.removeView(r);
@@ -261,7 +270,7 @@ final class TilePanels {
 
     boolean isOpen() { return root != null && !closing; }
 
-    // ═════════════════════════ ОНЛАЙН ═════════════════════════
+    // ОНЛАЙН
 
     private static final String[] VIS_KEYS = {"everybody", "contacts", "nobody"};
     private String visibility = "everybody";
@@ -425,10 +434,10 @@ final class TilePanels {
         if (animate) {
             myDot.setScaleX(0.4f);
             myDot.setScaleY(0.4f);
-            myDot.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+            myDot.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
             visDesc.setAlpha(0f);
             visDesc.setTranslationY(dp(6));
-            visDesc.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+            visDesc.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
         }
     }
 
@@ -482,7 +491,7 @@ final class TilePanels {
         return row;
     }
 
-    // ═════════════════════════ ІСТОРІЯ ПОВІДОМЛЕНЬ ═════════════════════════
+    // ІСТОРІЯ ПОВІДОМЛЕНЬ
 
     private LinearLayout histBox;
     private TextView histSub;
@@ -569,7 +578,7 @@ final class TilePanels {
     /** Непрочитані: картки по чатах, у кожній — останні повідомлення. */
     private void renderUnread() {
         if (unread == null) {
-            histBox.addView(com.linkup.linkupmobile.ui.custom.Skeleton.cards(a, 150, 170, 130));
+            histBox.addView(Skeleton.cards(a, 150, 170, 130));
             return;
         }
         Map<String, Chat> byId = new HashMap<>();
@@ -680,20 +689,20 @@ final class TilePanels {
         }
     }
 
-    // ═════════════════════════ ЧЕКАЮТЬ НА ТЕБЕ ═════════════════════════
+    // ЧЕКАЮТЬ НА ТЕБЕ
 
     /** Що панелі «Чекають на тебе» потрібно від головного екрана. */
     interface WaitingActions {
         Chat chat(String chatId);
         /** Людина прибрала рядок («Готово»), не відповідаючи. */
-        void dismiss(com.linkup.linkupmobile.utils.Waiting.Item item);
+        void dismiss(Waiting.Item item);
     }
 
     private LinearLayout waitBox;
     private TextView waitSub;
 
     /** Шторка «Чекають на тебе»: питання, прохання, дедлайни й згадки, на які я ще не відповів. */
-    void showWaiting(List<com.linkup.linkupmobile.utils.Waiting.Item> items, WaitingActions act) {
+    void showWaiting(List<Waiting.Item> items, WaitingActions act) {
         if (root != null) return;
         TextView[] sub = new TextView[1];
         LinearLayout body = open(R.drawable.lu_ic_hourglass, col(R.color.lu_tile_mint_ink), accent,
@@ -708,12 +717,12 @@ final class TilePanels {
         sv.addView(waitBox, new ScrollView.LayoutParams(-1, -2));
         body.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        List<com.linkup.linkupmobile.utils.Waiting.Item> list = new ArrayList<>(items);
+        List<Waiting.Item> list = new ArrayList<>(items);
         renderWaiting(list, act);
         cascade(waitBox, 120);
     }
 
-    private void renderWaiting(List<com.linkup.linkupmobile.utils.Waiting.Item> list, WaitingActions act) {
+    private void renderWaiting(List<Waiting.Item> list, WaitingActions act) {
         waitBox.removeAllViews();
         updateWaitSub(list.size());
         if (list.isEmpty()) {
@@ -724,7 +733,7 @@ final class TilePanels {
         TextView hint = text(L.t("Рядок зникне, щойно ти відпишеш у чаті"), 12.5f, R.color.lu_text_muted, false);
         hint.setPadding(dp(4), 0, dp(4), dp(10));
         waitBox.addView(hint);
-        for (com.linkup.linkupmobile.utils.Waiting.Item it : list) {
+        for (Waiting.Item it : list) {
             Chat ch = act.chat(it.chatId);
             if (ch == null) continue;
             View card = waitingCard(ch, it, () -> {
@@ -744,7 +753,7 @@ final class TilePanels {
         waitSub.setText(n == 0 ? L.t("Усе з відповіддю") : L.t("Чатів, де чекають відповіді") + ": " + n);
     }
 
-    private View waitingCard(Chat ch, com.linkup.linkupmobile.utils.Waiting.Item it, Runnable onDone) {
+    private View waitingCard(Chat ch, Waiting.Item it, Runnable onDone) {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(14), dp(10));
@@ -762,9 +771,9 @@ final class TilePanels {
         ht.addView(hn);
         LinearLayout chips = new LinearLayout(a);
         chips.setPadding(0, dp(4), 0, 0);
-        for (com.linkup.linkupmobile.utils.Waiting.Kind k : it.kinds) {
+        for (Waiting.Kind k : it.kinds) {
             TextView chip = text(kindLabel(k), 11, R.color.lu_text_primary, true);
-            int c = k == com.linkup.linkupmobile.utils.Waiting.Kind.DEADLINE ? 0xFFE17055 : accent;
+            int c = k == Waiting.Kind.DEADLINE ? 0xFFE17055 : accent;
             chip.setTextColor(c);
             chip.setPadding(dp(7), dp(3), dp(7), dp(4));
             chip.setBackground(round(ColorUtils.setAlphaComponent(c, 0x22), dp(10)));
@@ -828,12 +837,12 @@ final class TilePanels {
         card.setOnClickListener(v -> openIt.run());
         doneBtn.setOnClickListener(v -> {
             doneBtn.setEnabled(false);
-            card.animate().alpha(0f).translationX(dp(60)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+            card.animate().alpha(0f).translationX(dp(60)).setDuration(Motion.NORMAL).setInterpolator(EASE)
                     .withEndAction(() -> {
                         // Плавно стискаємо місце картки, щоб решта під'їхала, а не стрибнула
                         int h0 = card.getHeight();
-                        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(h0, 0);
-                        va.setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL);
+                        ValueAnimator va = ValueAnimator.ofInt(h0, 0);
+                        va.setDuration(Motion.NORMAL);
                         va.setInterpolator(EASE);
                         ViewGroup.LayoutParams lp = card.getLayoutParams();
                         va.addUpdateListener(an -> {
@@ -841,8 +850,8 @@ final class TilePanels {
                             if (lp instanceof ViewGroup.MarginLayoutParams mlp) mlp.bottomMargin = Math.round(dp(12) * an.getAnimatedFraction() * -1 + dp(12));
                             card.setLayoutParams(lp);
                         });
-                        va.addListener(new android.animation.AnimatorListenerAdapter() {
-                            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                        va.addListener(new AnimatorListenerAdapter() {
+                            @Override public void onAnimationEnd(Animator animation) {
                                 if (card.getParent() instanceof ViewGroup g) g.removeView(card);
                             }
                         });
@@ -853,7 +862,7 @@ final class TilePanels {
         return card;
     }
 
-    private static String kindLabel(com.linkup.linkupmobile.utils.Waiting.Kind k) {
+    private static String kindLabel(Waiting.Kind k) {
         switch (k) {
             case DEADLINE: return L.t("⏰ Дедлайн");
             case MENTION: return L.t("@ Згадка");
@@ -866,11 +875,11 @@ final class TilePanels {
         for (String id : chatIds) repo.markMessagesAsRead(id, EdgeClient.getMyUserId());
         unread = new JsonArray();
         if (readAllBtn != null) {
-            readAllBtn.animate().scaleX(0.9f).scaleY(0.9f).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+            readAllBtn.animate().scaleX(0.9f).scaleY(0.9f).alpha(0f).setDuration(Motion.FAST).start();
         }
         for (int i = 0; i < histBox.getChildCount(); i++) {
             View v = histBox.getChildAt(i);
-            v.animate().alpha(0f).translationX(dp(40)).setStartDelay(i * 40L).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+            v.animate().alpha(0f).translationX(dp(40)).setStartDelay(i * 40L).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
         }
         ui.postDelayed(() -> {
             if (root == null || histBox == null) return;
@@ -957,7 +966,7 @@ final class TilePanels {
         return L.t("Особистий чат");
     }
 
-    // ═════════════════════════ Сегментний перемикач ═════════════════════════
+    // Сегментний перемикач
 
     private interface OnPick { void on(int i); }
 
@@ -1024,14 +1033,14 @@ final class TilePanels {
             float x = sel * w;
             if (animate) {
                 thumb.setScaleY(0.86f);
-                thumb.animate().translationX(x).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
+                thumb.animate().translationX(x).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
             } else {
                 thumb.setTranslationX(x);
             }
         }
     }
 
-    // ═════════════════════════ Дрібниці ═════════════════════════
+    // Дрібниці
 
     private LinearLayout listCard() {
         LinearLayout l = new LinearLayout(a);
@@ -1066,7 +1075,7 @@ final class TilePanels {
             View c = g.getChildAt(i);
             c.setAlpha(0f);
             c.setTranslationY(dp(16));
-            c.animate().alpha(1f).translationY(0f).translationX(0f).setStartDelay(base + i * 40L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+            c.animate().alpha(1f).translationY(0f).translationX(0f).setStartDelay(base + i * 40L).setDuration(Motion.SLOW).setInterpolator(EASE).start();
         }
     }
 
@@ -1088,7 +1097,7 @@ final class TilePanels {
         if (url != null && !url.isEmpty()) {
             ImageView iv = new ImageView(a);
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            Glide.with(iv).load(Img.avatar(url)).placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(iv);
+            Glide.with(iv).load(Img.avatar(url)).placeholder(LetterAvatar.of(name)).error(LetterAvatar.of(name)).transform(AvatarCrop.get()).into(iv);
         } else {
             String n = name != null ? name : "?";
             float[] hsv = new float[3];
@@ -1155,7 +1164,7 @@ final class TilePanels {
         t.setTextColor(col(color));
         t.setIncludeFontPadding(false);
         t.setLineSpacing(dp(2), 1f);
-        if (bold) t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        if (bold) t.setTypeface(LuFont.bold());
         return t;
     }
 
@@ -1200,7 +1209,7 @@ final class TilePanels {
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
                     break;
             }
             return false;
@@ -1209,6 +1218,6 @@ final class TilePanels {
 
     private void shake(View v) {
         v.setTranslationX(0f);
-        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, -dp(9), dp(9), -dp(6), dp(6), -dp(3), 0).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, -dp(9), dp(9), -dp(6), dp(6), -dp(3), 0).setDuration(Motion.SLOW).start();
     }
 }

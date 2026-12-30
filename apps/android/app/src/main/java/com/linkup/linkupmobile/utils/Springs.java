@@ -1,10 +1,11 @@
 package com.linkup.linkupmobile.utils;
 
 import android.view.View;
-
 import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
+
+import com.linkup.linkupmobile.R;
 
 /**
  * Пружини для view (як рух в iOS / Telegram): анімація з фізикою замість фіксованої тривалості.
@@ -23,9 +24,9 @@ public final class Springs {
             DynamicAnimation.ROTATION, DynamicAnimation.ALPHA,
     };
     private static final int[] KEYS = {
-            com.linkup.linkupmobile.R.id.lu_spring_tx, com.linkup.linkupmobile.R.id.lu_spring_ty,
-            com.linkup.linkupmobile.R.id.lu_spring_sx, com.linkup.linkupmobile.R.id.lu_spring_sy,
-            com.linkup.linkupmobile.R.id.lu_spring_rot, com.linkup.linkupmobile.R.id.lu_spring_alpha,
+            R.id.lu_spring_tx, R.id.lu_spring_ty,
+            R.id.lu_spring_sx, R.id.lu_spring_sy,
+            R.id.lu_spring_rot, R.id.lu_spring_alpha,
     };
 
     private static int key(DynamicAnimation.ViewProperty p) {

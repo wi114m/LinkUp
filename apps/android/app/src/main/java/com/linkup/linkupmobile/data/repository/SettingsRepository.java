@@ -1,15 +1,26 @@
 package com.linkup.linkupmobile.data.repository;
 
-import com.linkup.linkupmobile.utils.L;
-
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.net.Uri;
-
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 
 import com.google.gson.JsonObject;
-import com.linkup.linkupmobile.data.api.CloudinaryUploader;
+import com.google.gson.JsonParser;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.api.MediaUploader;
+import com.linkup.linkupmobile.utils.GifShrink;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LocalCache;
+import com.linkup.linkupmobile.utils.Perf;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Налаштування акаунта через Edge Functions — ті самі дії, що й у десктопі (SupabaseService):
@@ -44,15 +55,15 @@ public final class SettingsRepository {
      * Помилку мережі показуємо лише тоді, коли збереженого не було.
      */
     public static void cached(String fn, String action, Ok ok, Err err, Object... kv) {
-        final String key = "api_" + EdgeClient.getMyUserId() + "_" + fn + "_" + action + "_"
-                + Integer.toHexString(java.util.Arrays.deepToString(kv).hashCode());
+        final String key = cacheKey(fn, action, kv);
+        final int edits = profileEdits;
         final boolean[] net = {false};
         final String[] shown = {null};
-        com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-            String raw = com.linkup.linkupmobile.utils.LocalCache.read(key);
+        LocalCache.IO.execute(() -> {
+            String raw = LocalCache.read(key);
             if (raw == null) return;
             try {
-                JsonObject o = com.google.gson.JsonParser.parseString(raw).getAsJsonObject();
+                JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
                 EdgeClient.main(() -> {
                     if (net[0]) return;
                     shown[0] = raw;
@@ -62,8 +73,12 @@ public final class SettingsRepository {
         });
         call(fn, action, r -> {
             net[0] = true;
+            if (EdgeClient.FN_PROFILE.equals(fn) && edits != profileEdits) { // відповідь старіша за збережену зміну
+                cached(fn, action, ok, err, kv);
+                return;
+            }
             String fresh = r.toString();
-            com.linkup.linkupmobile.utils.LocalCache.put(key, fresh);
+            LocalCache.put(key, fresh);
             if (fresh.equals(shown[0])) return;
             if (ok != null) ok.run(r);
         }, e -> {
@@ -77,7 +92,36 @@ public final class SettingsRepository {
     }
 
     public static void profile(String action, Ok ok, Err err, Object... kv) {
-        call(EdgeClient.FN_PROFILE, action, ok, err, kv);
+        call(EdgeClient.FN_PROFILE, action, r -> {
+            if (action.startsWith("update")) {
+                profileEdits++;
+                if ("update-style".equals(action) && kv.length == 2) cacheStyle(kv[1]);
+            }
+            if (ok != null) ok.run(r);
+        }, err, kv);
+    }
+
+    /** Скільки разів профіль змінено: запит, відправлений до зміни, не має повернути старий вигляд. */
+    private static volatile int profileEdits;
+
+    private static String cacheKey(String fn, String action, Object... kv) {
+        return "api_" + EdgeClient.getMyUserId() + "_" + fn + "_" + action + "_"
+                + Integer.toHexString(Arrays.deepToString(kv).hashCode());
+    }
+
+    /** Нове оформлення — одразу й у збережену копію профілю, інакше наступний екран на мить показав би старе. */
+    private static void cacheStyle(Object style) {
+        final String key = cacheKey(EdgeClient.FN_PROFILE, "me");
+        final String json = String.valueOf(style); // JsonObject або JsonNull
+        LocalCache.IO.execute(() -> {
+            String raw = LocalCache.read(key);
+            if (raw == null) return;
+            try {
+                JsonObject o = JsonParser.parseString(raw).getAsJsonObject();
+                o.getAsJsonObject("user").add("profile_style", JsonParser.parseString(json));
+                LocalCache.write(key, o.toString());
+            } catch (Exception ignored) { }
+        });
     }
 
     /** Коди помилок сервера → зрозумілий текст. */
@@ -91,11 +135,12 @@ public final class SettingsRepository {
         if (e.contains("WRONG_PIN")) return L.t("Невірний код-пароль");
         if (e.contains("PIN_REQUIRED")) return L.t("Введіть поточний код-пароль");
         if (e.contains("PIN must be")) return L.t("Код-пароль — від 4 до 8 цифр");
+        if (e.contains("DECOR_LOCKED")) return L.t("Цю прикрасу ще треба вибити з боксу за серію");
         if (e.contains("PREMIUM_REQUIRED")) return L.t("Потрібен LinkUp Premium");
         if (e.contains("Invalid tag")) return L.t("Тег: латинські літери, цифри, _ . - (2–32 символи)");
         if (e.contains("INVALID_NAME")) return L.t("Ім'я: літери, цифри й знаки _ . ' ! ? ( ) -");
         if (e.contains("PROFANITY")) return L.t("Без нецензурних слів, будь ласка");
-        if (e.toLowerCase().contains("taken") || e.contains("TAG_TAKEN")) return L.t("Цей тег уже зайнятий");
+        if (e.toLowerCase(Locale.ROOT).contains("taken") || e.contains("TAG_TAKEN")) return L.t("Цей тег уже зайнятий");
         return e;
     }
 
@@ -109,13 +154,13 @@ public final class SettingsRepository {
                 bytes = null;
             }
             final byte[] data = bytes;
-            android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            Handler main = new Handler(Looper.getMainLooper());
             if (data == null) {
                 main.post(() -> err.run(L.t("Не вдалося обробити зображення")));
                 return;
             }
-            main.post(() -> CloudinaryUploader.upload(data, "image.jpg", "image/jpeg", CloudinaryUploader.FOLDER_AVATARS,
-                    new CloudinaryUploader.UploadCallback() {
+            main.post(() -> MediaUploader.upload(data, "image.jpg", "image/jpeg", MediaUploader.FOLDER_AVATARS,
+                    new MediaUploader.UploadCallback() {
                         @Override public void onSuccess(@NonNull String url) { ok.run(url); }
                         @Override public void onError(@NonNull String message) { err.run(message); }
                     }));
@@ -123,15 +168,15 @@ public final class SettingsRepository {
     }
 
     /** Файл як є (GIF для Premium-аватара/банера), до 15 МБ. */
-    /** Cloudinary Free: картинки до 10 МБ (з невеликим запасом). */
-    private static final int GIF_LIMIT = 9_700_000;
+    /** Сховище приймає GIF до 5 МБ (місця — 1 ГБ на всіх). */
+    private static final int GIF_LIMIT = 5_000_000;
 
     public static void uploadRaw(Context context, Uri uri, String mime, String name, UrlOk ok, Err err) {
         new Thread(() -> {
             byte[] data = null;
             String problem = null;
-            try (java.io.InputStream in = context.getContentResolver().openInputStream(uri)) {
-                java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 byte[] buf = new byte[16384];
                 int n;
                 while (in != null && (n = in.read(buf)) > 0) {
@@ -142,31 +187,31 @@ public final class SettingsRepository {
             } catch (Exception e) {
                 problem = L.t("Не вдалося прочитати файл");
             }
-            // GIF більший за ліміт Cloudinary (10 МБ) — зменшуємо тут, у фоні (аватар ~480 px, банер ~960 px)
+            // GIF більший за ліміт сховища (5 МБ) — зменшуємо тут, у фоні (аватар ~480 px, банер ~960 px)
             if (data != null && "image/gif".equals(mime) && data.length > GIF_LIMIT) {
-                byte[] small = com.linkup.linkupmobile.utils.GifShrink.fit(context, data,
+                byte[] small = GifShrink.fit(context, data,
                         name != null && name.startsWith("banner") ? 960 : 480, GIF_LIMIT);
-                if (small == null) problem = L.t("GIF завеликий: не вдалося стиснути до 10 МБ. Спробуйте коротший");
+                if (small == null) problem = L.t("GIF завеликий: не вдалося стиснути до 5 МБ. Спробуйте коротший");
                 data = small;
             }
             final byte[] bytes = data;
             final String pr = problem;
-            android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            Handler main = new Handler(Looper.getMainLooper());
             if (bytes == null) {
                 main.post(() -> err.run(pr != null ? pr : L.t("Порожній файл")));
                 return;
             }
-            CloudinaryUploader.UploadCallback cb = new CloudinaryUploader.UploadCallback() {
+            MediaUploader.UploadCallback cb = new MediaUploader.UploadCallback() {
                 @Override public void onSuccess(@NonNull String url) { ok.run(url); }
                 @Override public void onError(@NonNull String message) { err.run(message); }
             };
-            if ("image/gif".equals(mime)) main.post(() -> CloudinaryUploader.uploadAnimated(bytes, name, CloudinaryUploader.FOLDER_AVATARS, cb));
-            else main.post(() -> CloudinaryUploader.upload(bytes, name, mime, CloudinaryUploader.FOLDER_AVATARS, cb));
+            if ("image/gif".equals(mime)) main.post(() -> MediaUploader.uploadAnimated(bytes, name, MediaUploader.FOLDER_AVATARS, cb));
+            else main.post(() -> MediaUploader.upload(bytes, name, mime, MediaUploader.FOLDER_AVATARS, cb));
         }).start();
     }
 
-    private static byte[] compress(Context context, Uri uri, int maxDim) throws java.io.IOException {
-        android.graphics.Bitmap src = com.linkup.linkupmobile.utils.Perf.decode(context, uri, maxDim);
+    private static byte[] compress(Context context, Uri uri, int maxDim) throws IOException {
+        Bitmap src = Perf.decode(context, uri, maxDim);
         if (src == null) return null;
         int w = src.getWidth(), h = src.getHeight();
         if (w > maxDim || h > maxDim) {
@@ -174,9 +219,9 @@ public final class SettingsRepository {
             w = Math.round(w * r);
             h = Math.round(h * r);
         }
-        android.graphics.Bitmap out = android.graphics.Bitmap.createScaledBitmap(src, w, h, true);
-        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-        out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, bos);
+        Bitmap out = Bitmap.createScaledBitmap(src, w, h, true);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        out.compress(Bitmap.CompressFormat.JPEG, 82, bos);
         return bos.toByteArray();
     }
 }

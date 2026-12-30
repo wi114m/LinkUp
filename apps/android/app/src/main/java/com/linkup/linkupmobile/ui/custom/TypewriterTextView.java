@@ -2,6 +2,7 @@ package com.linkup.linkupmobile.ui.custom;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.SpannableStringBuilder;
@@ -9,11 +10,11 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.util.AttributeSet;
-
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatTextView;
 
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.LuTheme;
 
 /**
  * Текст, що "друкується": по черзі набирає й стирає цитати з акцентним курсором,
@@ -39,7 +40,7 @@ public class TypewriterTextView extends AppCompatTextView {
 
     public TypewriterTextView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        caretColor = com.linkup.linkupmobile.utils.LuTheme.accent(context);
+        caretColor = LuTheme.accent(context);
         quotes = context.getResources().getStringArray(R.array.lu_quotes);
         if (quotes.length > 0) quoteIndex = (int) (System.currentTimeMillis() / 1000 % quotes.length);
     }
@@ -91,7 +92,7 @@ public class TypewriterTextView extends AppCompatTextView {
         int start = sb.length();
         sb.append('▍');
         sb.setSpan(new ForegroundColorSpan(caretVisible ? caretColor : Color.TRANSPARENT), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new StyleSpan(android.graphics.Typeface.BOLD), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         setText(sb);
     }
 

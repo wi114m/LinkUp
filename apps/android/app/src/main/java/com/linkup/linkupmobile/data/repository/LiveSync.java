@@ -6,16 +6,17 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.gson.JsonObject;
+import com.linkup.linkupmobile.call.CallManager;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -87,6 +88,7 @@ public final class LiveSync {
                     started = 0;
                     H.removeCallbacks(loop);
                     LiveSocket.stop();
+                    EdgeClient.closeIdle();
                 }
             }
             @Override public void onActivityCreated(@NonNull Activity a, @Nullable Bundle b) { }
@@ -181,7 +183,7 @@ public final class LiveSync {
                 pulseOk = true;
                 if (beat) lastBeat = SystemClock.elapsedRealtime();
                 done();
-                com.linkup.linkupmobile.call.CallManager.handleSync(r); // вхідний дзвінок
+                CallManager.handleSync(r); // вхідний дзвінок
                 String box = EdgeClient.str(r, "inbox");
                 if (box != null && !box.equals(inbox)) inbox = box;
                 if (inbox != null && started > 0) LiveSocket.start(inbox);
@@ -208,7 +210,7 @@ public final class LiveSync {
 
             @Override public void onError(int status, @NonNull String message) {
                 done();
-                String m = message.toLowerCase(java.util.Locale.ROOT);
+                String m = message.toLowerCase(Locale.ROOT);
                 if (pulseOk == null && (status == 400 || status == 404) && (m.contains("action") || m.contains("pulse"))) {
                     pulseOk = false; // старий сервер — далі по-старому
                     schedule(0);
@@ -239,7 +241,7 @@ public final class LiveSync {
         if (again) { again = false; H.post(LiveSync::syncOnce); }
     }
 
-    // ═════════════ Підказки з Realtime ═════════════
+    // Підказки з Realtime
 
     private static long kickAt;
 

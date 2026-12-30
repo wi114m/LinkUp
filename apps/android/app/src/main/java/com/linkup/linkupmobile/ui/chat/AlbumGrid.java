@@ -2,18 +2,30 @@ package com.linkup.linkupmobile.ui.chat;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.api.MediaInfo;
 import com.linkup.linkupmobile.data.model.Message;
+import com.linkup.linkupmobile.utils.AutoDownload;
+import com.linkup.linkupmobile.utils.Img;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Альбом у чаті: кілька фото/відео, надісланих разом, однією карткою-мозаїкою (як у Telegram).
@@ -51,7 +63,7 @@ public final class AlbumGrid extends ViewGroup {
         return perRow == 1 ? dp(172) : perRow == 2 ? dp(130) : dp(88);
     }
 
-    public void bind(List<Message> items, java.util.function.Predicate<Message> flying, Tap tap) {
+    public void bind(List<Message> items, Predicate<Message> flying, Tap tap) {
         n = Math.min(items.size(), ROWS.length);
         rows = ROWS[Math.max(0, n - 1)];
         while (getChildCount() < n) addView(makeTile());
@@ -73,14 +85,57 @@ public final class AlbumGrid extends ViewGroup {
                 Glide.with(getContext()).clear(img);
                 img.setImageDrawable(null);
             } else {
-                Object src = MediaInfo.isLocal(url) ? android.net.Uri.parse(url)
-                        : (video ? url : com.linkup.linkupmobile.utils.Img.photo(url));
-                Glide.with(getContext()).load(src).placeholder(R.drawable.lu_skeleton_bubble).centerCrop().into(img);
+                Object src = MediaInfo.isLocal(url) ? Uri.parse(url)
+                        : (video ? url : Img.photo(url));
+                loadTile(img, m, src, video);
             }
-            t.setOnClickListener(v -> tap.open(m, img));
+            t.setOnClickListener(v -> {
+                // автозавантаження вимкнено й файлу ще немає — перший дотик завантажує
+                if (Boolean.TRUE.equals(img.getTag(R.id.lu_deferred_tag)) && img.getTag(R.id.lu_restore_tag) instanceof String) {
+                    String u = (String) img.getTag(R.id.lu_restore_tag);
+                    AutoDownload.allow(u);
+                    img.setTag(R.id.lu_deferred_tag, null);
+                    Glide.with(getContext()).load(u).placeholder(R.drawable.lu_skeleton_bubble).centerCrop().into(img);
+                    return;
+                }
+                tap.open(m, img);
+            });
             t.setOnLongClickListener(v -> { tap.menu(m, v); return true; });
         }
         requestLayout();
+    }
+
+    /** Мініатюра плитки з урахуванням автозавантаження (Wi-Fi / мобільна мережа). */
+    private void loadTile(ImageView img, Message m, Object src, boolean video) {
+        img.setTag(R.id.lu_deferred_tag, null);
+        img.setTag(R.id.lu_restore_tag, null);
+        if (src instanceof String) {
+            String u = (String) src;
+            boolean mine = m.getSenderId() != null && m.getSenderId().equals(EdgeClient.getMyUserId());
+            AutoDownload.Kind k = video
+                    ? AutoDownload.Kind.VIDEO : AutoDownload.Kind.PHOTO;
+            if (!AutoDownload.shouldLoad(getContext(), k, u, mine)) {
+                img.setTag(R.id.lu_deferred_tag, Boolean.TRUE);
+                img.setTag(R.id.lu_restore_tag, u);
+                Glide.with(getContext()).load(u).onlyRetrieveFromCache(true).centerCrop()
+                        .placeholder(R.drawable.lu_media_tap_download).error(R.drawable.lu_media_tap_download)
+                        .listener(new RequestListener<Drawable>() {
+                            @Override public boolean onLoadFailed(@Nullable GlideException e, Object model,
+                                                                  @NonNull Target<Drawable> t, boolean first) {
+                                return false;
+                            }
+                            @Override public boolean onResourceReady(@NonNull Drawable r, @NonNull Object model,
+                                                                     Target<Drawable> t,
+                                                                     @NonNull DataSource ds, boolean first) {
+                                img.setTag(R.id.lu_deferred_tag, null); // уже в кеші
+                                return false;
+                            }
+                        })
+                        .into(img);
+                return;
+            }
+        }
+        Glide.with(getContext()).load(src).placeholder(R.drawable.lu_skeleton_bubble).centerCrop().into(img);
     }
 
     /** Плитка повідомлення з таким id (або null). */

@@ -1,9 +1,11 @@
 package com.linkup.linkupmobile.ui.main;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,7 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.ViewCompat;
@@ -23,26 +24,30 @@ import androidx.core.view.ViewCompat;
 import com.bumptech.glide.Glide;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.utils.Accounts;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
 import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 import java.util.List;
 
 /**
- * Перемикач акаунтів (затиснути свою аватарку на головному екрані):
+ * Перемикач акаунтів (затиснути вкладку «Профіль» або «Акаунти» в Налаштуваннях):
  * список акаунтів цього телефона, активний — з галочкою; «Додати акаунт», поки їх менше {@link Accounts#MAX}.
  */
-final class AccountsSheet {
+public final class AccountsSheet {
 
     private static final Interpolator SOFT = new PathInterpolator(0.16f, 1f, 0.3f, 1f);
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static boolean showing;
+    private static final String TAG = "lu_accounts";
 
-    static void show(Activity a, View anchor) {
-        if (showing || a.isFinishing()) return;
-        showing = true;
+    public static void show(Activity a) {
+        if (a.isFinishing() || a.getWindow().getDecorView().findViewWithTag(TAG) != null) return;
         new AccountsSheet(a).open();
     }
 
@@ -75,12 +80,13 @@ final class AccountsSheet {
         int H = decor.getHeight() > 0 ? decor.getHeight() : a.getResources().getDisplayMetrics().heightPixels;
         root = new FrameLayout(a);
         root.setClickable(true);
+        root.setTag(TAG);
         dim = new View(a);
         dim.setBackgroundColor(Color.BLACK);
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.45f);
+        Glass.backdrop(dim, 0.45f);
 
         sheet = new LinearLayout(a);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -88,7 +94,7 @@ final class AccountsSheet {
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(a.getColor(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         sheet.setPadding(dp(16), 0, dp(16), dp(14));
@@ -130,7 +136,7 @@ final class AccountsSheet {
         sheet.addView(hint);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
-            int nav = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+            int nav = SafeArea.of(wi).bottom;
             sheet.setPadding(dp(16), 0, dp(16), dp(14) + nav);
             return wi;
         });
@@ -144,7 +150,7 @@ final class AccountsSheet {
         }
         dim.animate().alpha(0.45f).setDuration(Motion.NORMAL).start();
         sheet.setTranslationY(H);
-        sheet.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Perf.isLowEnd(a) ? 300 : 440).setInterpolator(SOFT).start();
+        sheet.animate().translationY(0f).setDuration(Perf.isLowEnd(a) ? 300 : 440).setInterpolator(SOFT).start();
     }
 
     private LinearLayout baseRow() {
@@ -152,7 +158,7 @@ final class AccountsSheet {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), dp(10), dp(14), dp(10));
         row.setMinimumHeight(dp(66));
-        android.util.TypedValue tv = new android.util.TypedValue();
+        TypedValue tv = new TypedValue();
         a.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
         row.setForeground(a.getDrawable(tv.resourceId));
         return row;
@@ -163,7 +169,7 @@ final class AccountsSheet {
         String name = acc.name != null && !acc.name.trim().isEmpty() ? acc.name.trim() : L.t("Користувач");
 
         FrameLayout ava = new FrameLayout(a);
-        ava.setBackground(round((accent & 0x00FFFFFF) | 0x26000000, dp(23)));
+        ava.setBackground(round((accent & 0x00FFFFFF) | 0x26000000, dp(14)));
         ava.setClipToOutline(true);
         TextView letter = new TextView(a);
         letter.setText(name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase());
@@ -176,11 +182,11 @@ final class AccountsSheet {
             ImageView iv = new ImageView(a);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             ava.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar(acc.avatar)).circleCrop().into(iv);
+            Glide.with(a).load(Img.avatar(acc.avatar)).transform(AvatarCrop.square()).into(iv);
         }
         if (isActive) { // кільце акценту навколо активного
             GradientDrawable ring = new GradientDrawable();
-            ring.setShape(GradientDrawable.OVAL);
+            ring.setCornerRadius(dp(14));
             ring.setStroke(dp(2), accent);
             ava.setForeground(ring);
         }
@@ -218,7 +224,7 @@ final class AccountsSheet {
                 if (busy) return;
                 busy = true;
                 ProgressBar pb = new ProgressBar(a);
-                pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
+                pb.setIndeterminateTintList(ColorStateList.valueOf(accent));
                 row.addView(pb, new LinearLayout.LayoutParams(dp(22), dp(22)));
                 sub.setText(L.t("перемикаємось…"));
                 // невелика пауза — щоб людина побачила відгук, а не «блимання» перезапуску
@@ -231,7 +237,7 @@ final class AccountsSheet {
     private View addRow() {
         LinearLayout row = baseRow();
         FrameLayout ic = new FrameLayout(a);
-        ic.setBackground(round((accent & 0x00FFFFFF) | 0x1F000000, dp(23)));
+        ic.setBackground(round((accent & 0x00FFFFFF) | 0x1F000000, dp(14)));
         ImageView plus = new ImageView(a);
         plus.setImageResource(R.drawable.lu_ic_plus);
         plus.setColorFilter(accent);
@@ -260,7 +266,6 @@ final class AccountsSheet {
     private void close() {
         if (closing || root == null) return;
         closing = true;
-        showing = false;
         if (back != null) back.remove();
         dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
         sheet.animate().translationY(sheet.getHeight()).setDuration(Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {

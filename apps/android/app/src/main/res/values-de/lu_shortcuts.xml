@@ -5,4 +5,6 @@
     <string name="sc_notes_long">Meine Notizen</string>
     <string name="sc_desktop">PC verbinden</string>
     <string name="sc_desktop_long">Computer verbinden</string>
+    <string name="sc_widget">Chats</string>
+    <string name="sc_widget_long">Letzte Chats und schneller Zugriff auf Meine Notizen</string>
 </resources>

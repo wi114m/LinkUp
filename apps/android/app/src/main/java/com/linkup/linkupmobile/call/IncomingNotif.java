@@ -8,9 +8,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-
+import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
 
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.utils.L;
@@ -70,7 +71,7 @@ public final class IncomingNotif {
                 .setContentIntent(full)
                 .setFullScreenIntent(full, true);
         try {
-            androidx.core.app.Person person = new androidx.core.app.Person.Builder().setName(name).setImportant(true).build();
+            Person person = new Person.Builder().setName(name).setImportant(true).build();
             b.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer));
         } catch (Throwable t) {
             b.addAction(R.drawable.lu_ic_call_end, L.t("Відхилити"), decline);
@@ -91,7 +92,7 @@ public final class IncomingNotif {
         if (nm == null) return;
         nm.cancel(ID);
         if (Build.VERSION.SDK_INT >= 23) {
-            for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications()) {
+            for (StatusBarNotification s : nm.getActiveNotifications()) {
                 if (s.getTag() != null && s.getTag().startsWith("call_")) nm.cancel(s.getTag(), s.getId());
             }
         }

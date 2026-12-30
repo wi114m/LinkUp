@@ -1,6 +1,9 @@
 package com.linkup.linkupmobile.utils;
 
+import android.animation.ValueAnimator;
+import android.app.Dialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.ColorMatrix;
@@ -10,18 +13,27 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowManager;
 
+import com.linkup.linkupmobile.R;
+
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -51,7 +63,10 @@ public final class Glass {
     /** Увімкнено в налаштуваннях (за замовчуванням — так, окрім зовсім слабких телефонів). */
     public static boolean wanted(Context c) { return AppPrefs.bool(c, PREF, !Perf.isVeryLow(c)); }
 
-    public static boolean enabled(Context c) { return supported() && wanted(c); }
+    public static boolean enabled(Context c) {
+        // тестовий редизайн — без скла: суцільні панелі й шторки
+        return supported() && wanted(c) && !DesignConcept.enabled(c);
+    }
 
     /** Перемикач з Оформлення: усі панелі перемикаються на наступному кадрі свого вікна. */
     public static void setEnabled(Context c, boolean on) {
@@ -62,13 +77,13 @@ public final class Glass {
         }
     }
 
-    // ═════════════ Діалоги й шторки ═════════════
+    // Діалоги й шторки
 
     /**
      * Скло для діалогу/шторки: усе під вікном розмивається (системне розмиття за вікном, Android 12+),
      * затемнення легше. Розмиття наростає разом із появою вікна. Повертає той самий діалог.
      */
-    public static <T extends android.app.Dialog> T dialog(T d) {
+    public static <T extends Dialog> T dialog(T d) {
         if (dialogBlur(d)) d.getWindow().getDecorView().post(() -> animateBlur(d.getWindow(), 0f, 1f));
         return d;
     }
@@ -77,19 +92,19 @@ public final class Glass {
     public static boolean canBlurDialogs(Context c) {
         if (!enabled(c)) return false;
         try {
-            android.view.WindowManager wm = c.getSystemService(android.view.WindowManager.class);
+            WindowManager wm = c.getSystemService(WindowManager.class);
             return wm != null && wm.isCrossWindowBlurEnabled();
         } catch (Throwable t) {
             return false;
         }
     }
 
-    private static boolean dialogBlur(android.app.Dialog d) {
+    private static boolean dialogBlur(Dialog d) {
         if (d == null || d.getWindow() == null || !canBlurDialogs(d.getContext())) return false;
         try {
-            android.view.Window w = d.getWindow();
-            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND | android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            android.view.WindowManager.LayoutParams lp = w.getAttributes();
+            Window w = d.getWindow();
+            w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND | WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams lp = w.getAttributes();
             lp.setBlurBehindRadius(0);
             lp.dimAmount = LuTheme.isDark(d.getContext()) ? 0.34f : 0.16f;
             w.setAttributes(lp);
@@ -99,14 +114,14 @@ public final class Glass {
         }
     }
 
-    private static void animateBlur(android.view.Window w, float from, float to) {
+    private static void animateBlur(Window w, float from, float to) {
         float full = 26f * w.getContext().getResources().getDisplayMetrics().density;
-        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(from, to);
+        ValueAnimator va = ValueAnimator.ofFloat(from, to);
         va.setDuration(Motion.NORMAL);
         va.setInterpolator(Motion.DECEL);
         va.addUpdateListener(an -> {
             try {
-                android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                WindowManager.LayoutParams lp = w.getAttributes();
                 lp.setBlurBehindRadius(Math.round(full * (float) an.getAnimatedValue()));
                 w.setAttributes(lp);
             } catch (Throwable ignored) { }
@@ -116,21 +131,21 @@ public final class Glass {
 
     /** Тло шторки: напівпрозоре, бо під нею вже розмитий екран; без скла — звичайне непрозоре. */
     public static Drawable sheetBackground(Context c, boolean frosted, float radiusPx) {
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        int base = c.getColor(com.linkup.linkupmobile.R.color.lu_card);
+        GradientDrawable g = new GradientDrawable();
+        int base = c.getColor(R.color.lu_card);
         g.setColor(frosted ? ((base & 0x00FFFFFF) | (LuTheme.isDark(c) ? 0xC7000000 : 0xBF000000)) : base);
         g.setCornerRadii(new float[]{radiusPx, radiusPx, radiusPx, radiusPx, 0, 0, 0, 0});
         g.setStroke(Math.max(1, Math.round(c.getResources().getDisplayMetrics().density)),
-                c.getColor(com.linkup.linkupmobile.R.color.lu_card_edge));
+                c.getColor(R.color.lu_card_edge));
         return g;
     }
 
-    // ═════════════ Шторки й меню всередині вікна ═════════════
+    // Шторки й меню всередині вікна
 
     /** Розмиття під шторками/меню: потрібен Android 12+, увімкнене скло й не слабкий телефон (розмиття всього екрана). */
     public static boolean canBackdrop(Context c) { return enabled(c) && !Perf.isLowEnd(c); }
 
-    private static final java.util.List<Backdrop> BACKDROPS = new java.util.ArrayList<>();
+    private static final List<Backdrop> BACKDROPS = new ArrayList<>();
     private static final Map<View, Float> BLURRED = new WeakHashMap<>();
 
     /**
@@ -159,9 +174,9 @@ public final class Glass {
     public static <D extends Drawable> D frost(Context c, D d) {
         if (d == null || !canBackdrop(c)) return d;
         int fa = LuTheme.isDark(c) ? 0xCC : 0xC2;
-        if (d instanceof android.graphics.drawable.GradientDrawable) {
-            android.graphics.drawable.GradientDrawable g = (android.graphics.drawable.GradientDrawable) d;
-            android.content.res.ColorStateList cs = g.getColor();
+        if (d instanceof GradientDrawable) {
+            GradientDrawable g = (GradientDrawable) d;
+            ColorStateList cs = g.getColor();
             if (cs != null) {
                 int col = cs.getDefaultColor();
                 if ((col >>> 24) > fa) g.setColor((col & 0x00FFFFFF) | (fa << 24));
@@ -240,7 +255,7 @@ public final class Glass {
         }
     }
 
-    // ═════════════ Стиль панелі ═════════════
+    // Стиль панелі
 
     public static final class Style {
         int tint, fallback, edge, activeEdge;
@@ -291,7 +306,7 @@ public final class Glass {
 
     public static Handle of(View target) { return ALL.get(target); }
 
-    // ═════════════ Панель ═════════════
+    // Панель
 
     public static final class Handle implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
         final View target;
@@ -403,7 +418,7 @@ public final class Glass {
             for (Handle o : ALL.values()) {
                 if (o == null || o.target.getRootView() != root) continue;
                 skip.add(o.target);
-                for (android.view.ViewParent p = o.target.getParent(); p instanceof View; p = p.getParent()) {
+                for (ViewParent p = o.target.getParent(); p instanceof View; p = p.getParent()) {
                     anc.add((View) p);
                     if (o == this) path.add((View) p);
                     if (p == src) break;
@@ -424,7 +439,7 @@ public final class Glass {
                         RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)));
             }
             n.setPosition(0, 0, nw, nh);
-            android.graphics.RecordingCanvas rc = n.beginRecording(nw, nh);
+            RecordingCanvas rc = n.beginRecording(nw, nh);
             try {
                 rc.drawColor(style.fallback | 0xFF000000);
                 rc.scale(1f / ds, 1f / ds);
@@ -472,7 +487,7 @@ public final class Glass {
         c.restoreToCount(save);
     }
 
-    // ═════════════ Тло панелі ═════════════
+    // Тло панелі
 
     static final class GlassDrawable extends Drawable {
         final Handle h;
@@ -548,7 +563,8 @@ public final class Glass {
             float[] r = h.style.corners;
             boolean same = r[0] == r[2] && r[2] == r[4] && r[4] == r[6];
             if (same) o.setRoundRect(b, r[0]);
-            else o.setPath(path);
+            else if (Build.VERSION.SDK_INT >= 30) o.setPath(path);
+            else o.setRect(b);
             o.setAlpha(0f); // скло без тіні: крізь напівпрозору панель тінь виглядала б брудною плямою
         }
 

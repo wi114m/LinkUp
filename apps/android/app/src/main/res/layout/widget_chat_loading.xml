@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Поки рядок готується: обриси аватара й тексту, без «Loading…» -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp">
+
+    <ImageView
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="center_vertical"
+        android:importantForAccessibility="no"
+        android:src="@drawable/lu_widget_avatar" />
+
+    <ImageView
+        android:layout_width="104dp"
+        android:layout_height="11dp"
+        android:layout_marginStart="56dp"
+        android:layout_marginTop="15dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/lu_widget_line" />
+
+    <ImageView
+        android:layout_width="168dp"
+        android:layout_height="9dp"
+        android:layout_marginStart="56dp"
+        android:layout_marginTop="35dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/lu_widget_line" />
+</FrameLayout>

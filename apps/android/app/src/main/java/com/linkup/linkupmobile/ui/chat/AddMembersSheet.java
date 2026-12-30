@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -18,20 +19,25 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -95,7 +101,7 @@ public final class AddMembersSheet {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
 
         sheet = new LinearLayout(a);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -103,7 +109,7 @@ public final class AddMembersSheet {
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(a.getColor(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         sheet.setPadding(dp(16), 0, dp(16), dp(16));
@@ -169,7 +175,7 @@ public final class AddMembersSheet {
         paintCta();
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
-            int nav = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+            int nav = SafeArea.of(wi).bottom;
             int ime = wi.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             sheet.setPadding(dp(16), 0, dp(16), dp(16) + Math.max(nav, ime));
             return wi;
@@ -182,7 +188,7 @@ public final class AddMembersSheet {
             };
             ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback(back);
         }
-        dim.animate().alpha(0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(0.45f).setDuration(Motion.NORMAL).start();
         sheet.setTranslationY(H);
         sheet.animate().translationY(0f).setDuration(Perf.isLowEnd(a) ? 300 : 440).setInterpolator(SOFT).start();
         load();
@@ -231,10 +237,10 @@ public final class AddMembersSheet {
         r.setBackgroundResource(android.R.drawable.list_selector_background);
         ImageView av = new ImageView(a);
         if (c.getAvatarUrl() != null && !c.getAvatarUrl().isEmpty()) {
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar(c.getAvatarUrl()))
-                    .placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(av);
+            Glide.with(a).load(Img.avatar(c.getAvatarUrl()))
+                    .placeholder(LetterAvatar.of(c.getName())).error(LetterAvatar.of(c.getName())).transform(AvatarCrop.get()).into(av);
         } else {
-            av.setImageResource(R.drawable.lu_avatar_placeholder);
+            av.setImageDrawable(LetterAvatar.of(c.getName()));
         }
         r.addView(av, new LinearLayout.LayoutParams(dp(42), dp(42)));
         TextView n = new TextView(a);
@@ -300,10 +306,10 @@ public final class AddMembersSheet {
         closing = true;
         if (back != null) back.remove();
         View f = a.getCurrentFocus();
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) a.getSystemService(Activity.INPUT_METHOD_SERVICE);
+        InputMethodManager imm = (InputMethodManager) a.getSystemService(Activity.INPUT_METHOD_SERVICE);
         if (f != null && imm != null) imm.hideSoftInputFromWindow(f.getWindowToken(), 0);
-        dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        sheet.animate().translationY(sheet.getHeight()).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
+        dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
+        sheet.animate().translationY(sheet.getHeight()).setDuration(Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
             ViewGroup p = (ViewGroup) root.getParent();
             if (p != null) p.removeView(root);
             root = null;

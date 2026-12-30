@@ -2,6 +2,7 @@ package com.linkup.linkupmobile.ui.custom;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -69,6 +70,10 @@ public class BannerEffectView extends View {
             case "bubbles": n = low ? 9 : 14; break;
             case "sparkles": n = low ? 10 : 16; break;
             case "aurora": n = 4; break;
+            case "rain": n = low ? 22 : 40; break;
+            case "fireflies": n = low ? 9 : 14; break;
+            case "petals": n = low ? 9 : 15; break;
+            case "meteors": n = 3; break;
             default: n = 0;
         }
         ps = new P[n];
@@ -84,6 +89,10 @@ public class BannerEffectView extends View {
                 case "snow": p.r = (0.8f + rnd.nextFloat() * 1.8f) * d; break;
                 case "bubbles": p.r = (3 + rnd.nextFloat() * 7) * d; break;
                 case "sparkles": p.r = (3 + rnd.nextFloat() * 4) * d; break;
+                case "rain": p.r = (7 + rnd.nextFloat() * 9) * d; break;      // довжина краплі
+                case "fireflies": p.r = (1.4f + rnd.nextFloat() * 1.4f) * d; break;
+                case "petals": p.r = (3.5f + rnd.nextFloat() * 3f) * d; break;
+                case "meteors": p.r = (40 + rnd.nextFloat() * 40) * d; break; // довжина хвоста
                 default: p.r = (h * (0.5f + rnd.nextFloat() * 0.4f));
             }
             ps[i] = p;
@@ -195,6 +204,79 @@ public class BannerEffectView extends View {
                     c.drawCircle(x, y, rr, paint);
                 }
                 paint.setShader(null);
+                break;
+            case "rain": // косі тонкі краплі, ближчі — довші й яскравіші
+                stroke.setStrokeCap(Paint.Cap.ROUND);
+                for (P p : ps) {
+                    float period = 0.9f + 0.7f * (1.5f - p.speed);
+                    float k = ((t + p.phase) % period) / period;
+                    float y = -p.r + k * (h + 2 * p.r);
+                    float x = p.x + k * 18 * d;
+                    stroke.setColor(0xFFFFFFFF);
+                    stroke.setAlpha(60 + (int) (p.speed * 70));
+                    stroke.setStrokeWidth((0.6f + p.speed * 0.6f) * d);
+                    c.drawLine(x, y, x - p.r * 0.22f, y - p.r, stroke);
+                }
+                stroke.setStrokeWidth(0.8f * d);
+                stroke.setColor(0x73FFFFFF);
+                break;
+            case "fireflies": // теплі вогники блукають і повільно дихають, з ореолом
+                for (int i = 0; i < ps.length; i++) {
+                    P p = ps[i];
+                    float x = p.x + (float) Math.sin(p.phase + t * 0.5f * p.speed) * 22 * d;
+                    float y = p.y + (float) Math.cos(p.phase * 1.7f + t * 0.4f * p.speed) * 12 * d;
+                    float a = 0.25f + 0.75f * (0.5f + 0.5f * (float) Math.sin(p.phase * 3 + t * 1.6f * p.speed));
+                    int col = i % 3 == 0 ? c2 : 0xFFFFE08A;
+                    paint.setColor(col);
+                    paint.setAlpha((int) (60 * a));
+                    c.drawCircle(x, y, p.r * 3.2f, paint);
+                    paint.setAlpha((int) (255 * a));
+                    c.drawCircle(x, y, p.r, paint);
+                }
+                break;
+            case "petals": // пелюстки падають, гойдаються й обертаються
+                for (int i = 0; i < ps.length; i++) {
+                    P p = ps[i];
+                    float period = 7f + 4f * (1.5f - p.speed);
+                    float k = ((t + p.phase * 1.5f) % period) / period;
+                    float y = -8 * d + k * (h + 16 * d);
+                    float x = p.x + (float) Math.sin(k * Math.PI * 3 + p.phase) * p.drift * 0.6f;
+                    c.save();
+                    c.translate(x, y);
+                    c.rotate((t * 70 * p.speed + p.phase * 57) % 360);
+                    paint.setColor(i % 2 == 0 ? 0xFFFFC4D6 : 0xFFFFA3BE);
+                    paint.setAlpha(220);
+                    c.drawOval(-p.r, -p.r * 0.55f, p.r, p.r * 0.55f, paint);
+                    c.restore();
+                }
+                break;
+            case "meteors": // рідкісні яскраві метеори навскіс з довгим хвостом
+                for (int i = 0; i < ps.length; i++) {
+                    P p = ps[i];
+                    float period = 3.2f + i * 1.3f;
+                    float k = ((t + p.phase) % period) / period;
+                    if (k > 0.35f) continue; // більшу частину часу небо чисте
+                    float f = k / 0.35f;
+                    float sx = w * (0.2f + 0.7f * ((p.phase / 6.28f + i * 0.37f) % 1f));
+                    float x = sx - f * w * 0.55f, y = -10 * d + f * h * 1.1f;
+                    float dx = w * 0.55f, dy = -h * 1.1f; // хвіст — проти руху
+                    float len = (float) Math.hypot(dx, dy);
+                    dx = dx / len * p.r; dy = dy / len * p.r;
+                    float fade = f < 0.8f ? 1f : (1 - f) / 0.2f;
+                    paint.setShader(new LinearGradient(x, y, x + dx, y + dy,
+                            (0xFFFFFFFF & 0x00FFFFFF) | ((int) (255 * fade) << 24), c2 & 0x00FFFFFF, Shader.TileMode.CLAMP));
+                    stroke.setStrokeWidth(2f * d);
+                    stroke.setShader(paint.getShader());
+                    stroke.setStrokeCap(Paint.Cap.ROUND);
+                    c.drawLine(x, y, x + dx, y + dy, stroke);
+                    stroke.setShader(null);
+                    paint.setShader(null);
+                    paint.setColor(0xFFFFFFFF);
+                    paint.setAlpha((int) (255 * fade));
+                    c.drawCircle(x, y, 1.8f * d, paint);
+                }
+                stroke.setStrokeWidth(0.8f * d);
+                stroke.setColor(0x73FFFFFF);
                 break;
         }
         if (running && isShown()) {

@@ -2,11 +2,11 @@ package com.linkup.linkupmobile.ui.auth;
 
 import android.app.Activity;
 import android.os.CancellationSignal;
-
 import androidx.core.content.ContextCompat;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CredentialOption;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
@@ -60,7 +60,7 @@ public final class GoogleAuth {
         request(a, sheet, cb, () -> request(a, new GetSignInWithGoogleOption.Builder(clientId).build(), cb, null));
     }
 
-    private static void request(Activity a, androidx.credentials.CredentialOption option, Callback cb, Runnable fallback) {
+    private static void request(Activity a, CredentialOption option, Callback cb, Runnable fallback) {
         GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
         CredentialManager.create(a).getCredentialAsync(a, request, new CancellationSignal(), ContextCompat.getMainExecutor(a),
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {

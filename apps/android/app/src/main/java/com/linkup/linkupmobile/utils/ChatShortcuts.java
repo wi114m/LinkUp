@@ -9,7 +9,6 @@ import android.graphics.Paint;
 import android.graphics.Shader;
 import android.os.Looper;
 import android.util.LruCache;
-
 import androidx.annotation.Nullable;
 import androidx.core.app.Person;
 import androidx.core.content.LocusIdCompat;
@@ -17,10 +16,14 @@ import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
 
+import com.bumptech.glide.Glide;
 import com.linkup.linkupmobile.data.model.Chat;
+import com.linkup.linkupmobile.ui.auth.WelcomeActivity;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -53,7 +56,7 @@ public final class ChatShortcuts {
         Context c = ctx.getApplicationContext();
         StringBuilder sig = new StringBuilder();
         int n = 0;
-        java.util.ArrayList<Chat> top = new java.util.ArrayList<>();
+        ArrayList<Chat> top = new ArrayList<>();
         for (Chat ch : chats) {
             if (ch.getId() == null || ch.isSystem()) continue;
             top.add(ch);
@@ -87,7 +90,7 @@ public final class ChatShortcuts {
     private static ShortcutInfoCompat build(Context c, String chatId, String name, @Nullable Bitmap avatar, boolean group) {
         String label = name != null && !name.trim().isEmpty() ? name.trim() : "LinkUp";
         IconCompat icon = IconCompat.createWithBitmap(avatar != null ? avatar : letter(label));
-        Intent open = new Intent(c, com.linkup.linkupmobile.ui.auth.WelcomeActivity.class)
+        Intent open = new Intent(c, WelcomeActivity.class)
                 .setAction(Intent.ACTION_VIEW)
                 .putExtra("chat_id", chatId);
         ShortcutInfoCompat.Builder b = new ShortcutInfoCompat.Builder(c, idOf(chatId))
@@ -118,7 +121,7 @@ public final class ChatShortcuts {
         Bitmap out = null;
         if (url != null && !url.isEmpty()) {
             try {
-                Bitmap src = com.bumptech.glide.Glide.with(c).asBitmap().load(url).centerCrop().submit(192, 192).get();
+                Bitmap src = Glide.with(c).asBitmap().load(url).centerCrop().submit(192, 192).get();
                 out = circle(src);
             } catch (Throwable ignored) { }
         }
@@ -152,7 +155,7 @@ public final class ChatShortcuts {
         t.setTextSize(s * 0.46f);
         t.setTextAlign(Paint.Align.CENTER);
         t.setFakeBoldText(true);
-        String ch = n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT);
+        String ch = n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT);
         Paint.FontMetrics fm = t.getFontMetrics();
         cv.drawText(ch, s / 2f, s / 2f - (fm.ascent + fm.descent) / 2f, t);
         return out;

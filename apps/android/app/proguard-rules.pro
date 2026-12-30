@@ -20,7 +20,7 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# ═════════ LinkUp ═════════
+# LinkUp
 # Стек помилок з номерами рядків
 -keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,*Annotation*
 -renamesourcefileattribute SourceFile
@@ -62,3 +62,11 @@
 -if class androidx.credentials.CredentialManager
 -keep class androidx.credentials.playservices.** { *; }
 -keep class com.google.android.libraries.identity.googleid.** { *; }
+
+# Класи, які бібліотеки створюють рефлексією: R8 з AGP 9 без явного <init> викидає конструктор,
+# і release падає на старті (WorkManager → Room → WorkDatabase_Impl)
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * implements androidx.startup.Initializer { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
+-keep class * extends androidx.work.ListenableWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }

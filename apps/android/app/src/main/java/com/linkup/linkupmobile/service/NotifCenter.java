@@ -8,23 +8,43 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.media.AudioAttributes;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-
+import android.os.Looper;
+import android.service.notification.StatusBarNotification;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.app.Person;
 import androidx.core.app.RemoteInput;
+import androidx.core.content.LocusIdCompat;
+import androidx.core.graphics.drawable.IconCompat;
 
+import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.model.Chat;
+import com.linkup.linkupmobile.data.model.User;
+import com.linkup.linkupmobile.data.repository.AuthRepository;
+import com.linkup.linkupmobile.data.repository.ChatRepository;
+import com.linkup.linkupmobile.data.repository.LiveSync;
+import com.linkup.linkupmobile.ui.auth.WelcomeActivity;
+import com.linkup.linkupmobile.ui.chat.BubbleChatActivity;
+import com.linkup.linkupmobile.ui.main.MainActivity;
+import com.linkup.linkupmobile.utils.Accounts;
 import com.linkup.linkupmobile.utils.AppLock;
 import com.linkup.linkupmobile.utils.AppPrefs;
+import com.linkup.linkupmobile.utils.ChatShortcuts;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.PushHealth;
+import com.linkup.linkupmobile.utils.SessionManager;
+import com.linkup.linkupmobile.utils.Spoiler;
 
 /**
  * Сповіщення як у нормальному месенджері: одна картка на чат з останніми повідомленнями
@@ -46,7 +66,7 @@ public final class NotifCenter {
 
     private static int idFor(String chatId) { return ("chat_" + chatId).hashCode(); }
 
-    // ═════════════ Канал ═════════════
+    // Канал
 
     /** Канал під поточні налаштування (звук/мелодія/вібрація); створюється за потреби. */
     public static String channel(Context c) {
@@ -60,10 +80,10 @@ public final class NotifCenter {
                         L.t("Повідомлення") + (sound ? "" : L.t(" (без звуку)")) + (vibrate ? "" : L.t(" (без вібрації)")),
                         NotificationManager.IMPORTANCE_HIGH);
                 if (!sound) ch.setSound(null, null);
-                else ch.setSound(android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + AppPrefs.melodyRes(c, melody)),
-                        new android.media.AudioAttributes.Builder()
-                                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
-                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                else ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + AppPrefs.melodyRes(c, melody)),
+                        new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
                 ch.enableVibration(vibrate);
                 if (vibrate) ch.setVibrationPattern(new long[]{0, 180, 90, 180});
                 nm.createNotificationChannel(ch);
@@ -72,7 +92,7 @@ public final class NotifCenter {
         return id;
     }
 
-    // ═════════════ Налаштування для сервера ═════════════
+    // Налаштування для сервера
 
     /**
      * Що сервер має знати про цей телефон: чи показувати текст, чи стоїть код-пароль, канал,
@@ -81,7 +101,7 @@ public final class NotifCenter {
      */
     public static JsonObject prefs(Context c) {
         JsonObject o = new JsonObject();
-        o.addProperty("mode", com.linkup.linkupmobile.utils.PushHealth.aggressiveVendor() ? "notify" : "data");
+        o.addProperty("mode", PushHealth.aggressiveVendor() ? "notify" : "data");
         o.addProperty("enabled", AppPrefs.notifyEnabled(c));
         o.addProperty("preview", AppPrefs.notifyPreview(c));
         o.addProperty("locked", AppLock.enabled(c));
@@ -97,18 +117,19 @@ public final class NotifCenter {
         String now = prefs(app).toString();
         SharedPreferences sp = app.getSharedPreferences(HIST, Context.MODE_PRIVATE);
         if (now.equals(sp.getString("sent_prefs", null))) return;
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
             if (!t.isSuccessful() || t.getResult() == null) return;
-            new com.linkup.linkupmobile.data.repository.AuthRepository().updateUserToken(null, t.getResult());
+            new AuthRepository().updateUserToken(null, t.getResult());
             sp.edit().putString("sent_prefs", now).apply();
         });
     }
 
-    // ═════════════ Показ ═════════════
+    // Показ
 
     /** Нове повідомлення в чаті. chatName — назва групи/каналу (null для особистого). */
     public static void show(Context c, String chatId, String chatName, String sender, String text) {
         if (!AppPrefs.notifyEnabled(c)) return;
+        text = Spoiler.mask(text); // спойлер у сповіщенні не розкриваємо
         if (chatId == null || chatId.isEmpty()) { simple(c, sender != null ? sender : "LinkUp", text, null); return; }
         boolean locked = AppLock.enabled(c);
         if (locked) { // з код-паролем ні відправника, ні тексту
@@ -133,19 +154,20 @@ public final class NotifCenter {
      * Повідомлення для НЕактивного акаунта цього телефона: без історії, відповіді й бульбашки
      * (вони йшли б від імені активного), з підписом акаунта; тап — перемкнутися на нього й відкрити чат.
      */
-    public static void showForAccount(Context c, com.linkup.linkupmobile.utils.Accounts.Account acc,
+    public static void showForAccount(Context c, Accounts.Account acc,
                                       String chatId, String chatName, String sender, String text) {
         if (!AppPrefs.notifyEnabled(c) || acc == null) return;
+        text = Spoiler.mask(text);
         String accName = acc.name != null && !acc.name.trim().isEmpty() ? acc.name.trim() : acc.email;
         boolean group = chatName != null && !chatName.isEmpty();
         String who = sender != null && !sender.isEmpty() ? sender : "LinkUp";
         String title = acc.lock ? "LinkUp" : group ? chatName + " · " + who : who;
         String body = acc.lock || !AppPrefs.notifyPreview(c) || text == null ? L.t("Нове повідомлення") : text;
         String channel = channel(c);
-        Intent open = new Intent(c, com.linkup.linkupmobile.ui.main.MainActivity.class)
-                .putExtra(com.linkup.linkupmobile.ui.main.MainActivity.EXTRA_ACCOUNT, acc.id)
+        Intent open = new Intent(c, MainActivity.class)
+                .putExtra(MainActivity.EXTRA_ACCOUNT, acc.id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if (chatId != null) open.putExtra(com.linkup.linkupmobile.ui.main.MainActivity.EXTRA_OPEN_CHAT, chatId);
+        if (chatId != null) open.putExtra(MainActivity.EXTRA_OPEN_CHAT, chatId);
         int id = idFor((chatId != null ? chatId : "") + "@" + acc.id);
         PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = base(c, channel, null)
@@ -168,13 +190,13 @@ public final class NotifCenter {
     private static void post(Context c, String chatId, String chatName, JsonArray hist, boolean silent) {
         // аватар чату й ярлик-розмова: аватар у шторці, «пріоритетні розмови», бульбашка
         boolean groupChat = chatName != null && !chatName.isEmpty();
-        com.linkup.linkupmobile.data.model.Chat cached = android.os.Looper.myLooper() != android.os.Looper.getMainLooper()
-                ? com.linkup.linkupmobile.data.repository.ChatRepository.cachedChatSync(chatId) : null;
+        Chat cached = Looper.myLooper() != Looper.getMainLooper()
+                ? ChatRepository.cachedChatSync(chatId) : null;
         String convTitle = groupChat ? chatName : lastSender(hist);
-        android.graphics.Bitmap av = com.linkup.linkupmobile.utils.ChatShortcuts.avatar(c, chatId,
+        Bitmap av = ChatShortcuts.avatar(c, chatId,
                 cached != null ? cached.getAvatarUrl() : null, convTitle);
-        androidx.core.graphics.drawable.IconCompat avIcon = av != null ? androidx.core.graphics.drawable.IconCompat.createWithBitmap(av) : null;
-        String shortcut = com.linkup.linkupmobile.utils.ChatShortcuts.ensure(c, chatId, convTitle, av, groupChat);
+        IconCompat avIcon = av != null ? IconCompat.createWithBitmap(av) : null;
+        String shortcut = ChatShortcuts.ensure(c, chatId, convTitle, av, groupChat);
         Person me = new Person.Builder().setName(L.t("Ви")).setKey("me").build();
         NotificationCompat.MessagingStyle st = new NotificationCompat.MessagingStyle(me);
         boolean group = chatName != null && !chatName.isEmpty();
@@ -200,16 +222,16 @@ public final class NotifCenter {
                 .setOnlyAlertOnce(silent)
                 .setNumber(hist.size());
         if (silent) b.setSilent(true);
-        b.setShortcutId(shortcut).setLocusId(new androidx.core.content.LocusIdCompat(shortcut));
+        b.setShortcutId(shortcut).setLocusId(new LocusIdCompat(shortcut));
         if (groupChat && av != null) b.setLargeIcon(av);
         String uid = EdgeClient.getMyUserId();
         if (uid == null) {
-            com.linkup.linkupmobile.data.model.User u = new com.linkup.linkupmobile.utils.SessionManager(c).getCurrentUser();
+            User u = new SessionManager(c).getCurrentUser();
             uid = u != null ? u.getId() : null;
         }
         if (Build.VERSION.SDK_INT >= 30 && avIcon != null && uid != null) {
             // бульбашка: чат відкривається маленьким вікном поверх інших застосунків (якщо людина дозволила)
-            Intent bubble = new Intent(c, com.linkup.linkupmobile.ui.chat.BubbleChatActivity.class)
+            Intent bubble = new Intent(c, BubbleChatActivity.class)
                     .setAction("lu_bubble_" + chatId)
                     .putExtra("CHAT_ID", chatId)
                     .putExtra("CURRENT_USER_ID", uid)
@@ -227,7 +249,7 @@ public final class NotifCenter {
         // «Відповісти» прямо зі шторки (у каналі писати можуть не всі — там лише «Прочитано»)
         boolean canReply = cached == null || !"channel".equals(cached.getType());
         if (canReply) {
-            RemoteInput ri = new RemoteInput.Builder(KEY_REPLY).setLabel(L.t("Повідомлення")).build();
+            RemoteInput ri = new RemoteInput.Builder(KEY_REPLY).setLabel(L.message()).build();
             PendingIntent reply = PendingIntent.getBroadcast(c, idFor(chatId) + 1,
                     new Intent(c, Action.class).setAction(ACT_REPLY).putExtra("chat_id", chatId).putExtra("chat_name", chatName),
                     PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
@@ -269,9 +291,9 @@ public final class NotifCenter {
 
     private static NotificationCompat.Builder base(Context c, String channel, String chatId) {
         boolean loggedIn = EdgeClient.getMyUserId() != null;
-        Intent open = new Intent(c, loggedIn ? com.linkup.linkupmobile.ui.main.MainActivity.class
-                : com.linkup.linkupmobile.ui.auth.WelcomeActivity.class);
-        if (loggedIn && chatId != null) open.putExtra(com.linkup.linkupmobile.ui.main.MainActivity.EXTRA_OPEN_CHAT, chatId);
+        Intent open = new Intent(c, loggedIn ? MainActivity.class
+                : WelcomeActivity.class);
+        if (loggedIn && chatId != null) open.putExtra(MainActivity.EXTRA_OPEN_CHAT, chatId);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, chatId != null ? idFor(chatId) : 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -297,7 +319,7 @@ public final class NotifCenter {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
         int chats = 0;
-        for (android.service.notification.StatusBarNotification sbn : nm.getActiveNotifications()) {
+        for (StatusBarNotification sbn : nm.getActiveNotifications()) {
             if (sbn.getId() != SUMMARY_ID && GROUP.equals(sbn.getNotification().getGroup())) chats++;
         }
         if (chats < 2) return;
@@ -317,7 +339,7 @@ public final class NotifCenter {
         catch (SecurityException ignored) { } // немає дозволу на сповіщення
     }
 
-    // ═════════════ Прибирання ═════════════
+    // Прибирання
 
     /** Чат прочитали (тут чи на іншому пристрої) — картка зникає. */
     public static void clear(Context c, String chatId) {
@@ -329,7 +351,7 @@ public final class NotifCenter {
         nm.cancel("chat_" + chatId, 0); // сповіщення, яке намалювала система (режим "notify")
         if (Build.VERSION.SDK_INT >= 23) {
             int left = 0;
-            for (android.service.notification.StatusBarNotification sbn : nm.getActiveNotifications())
+            for (StatusBarNotification sbn : nm.getActiveNotifications())
                 if (sbn.getId() != SUMMARY_ID && GROUP.equals(sbn.getNotification().getGroup())) left++;
             if (left == 0) nm.cancel(SUMMARY_ID);
         }
@@ -349,7 +371,7 @@ public final class NotifCenter {
         c.getSharedPreferences(HIST, Context.MODE_PRIVATE).edit().remove("h_" + chatId).apply();
     }
 
-    // ═════════════ Дії зі шторки ═════════════
+    // Дії зі шторки
 
     public static class Action extends BroadcastReceiver {
         @Override
@@ -373,7 +395,7 @@ public final class NotifCenter {
                     // відповіли — отже прочитали: картка зникає, на сервері чат прочитано
                     clear(c, chatId);
                     EdgeClient.action(EdgeClient.FN_MESSAGES, "mark-read", done(pr), "chatId", chatId);
-                    com.linkup.linkupmobile.data.repository.LiveSync.kick();
+                    LiveSync.kick();
                 }
                 @Override public void onError(int s, @NonNull String e) {
                     // лишаємо картку, дописуємо, що не вийшло (тихо)

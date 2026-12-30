@@ -4,34 +4,56 @@ import android.Manifest;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
+import android.app.PictureInPictureParams;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
+import android.transition.AutoTransition;
+import android.transition.TransitionManager;
+import android.util.Rational;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.widget.TextViewCompat;
 
 import com.bumptech.glide.Glide;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.ui.LuActivity;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
-
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.SafeArea;
+import org.webrtc.EglBase;
 import org.webrtc.RendererCommon;
 import org.webrtc.SurfaceViewRenderer;
 
@@ -44,7 +66,7 @@ import java.util.Locale;
  * Велике відео співрозмовника, своє — у віконці; пульсуючий аватар, поки дзвонить; таймер розмови;
  * кнопки: мікрофон, камера, перемкнути камеру, гучномовець, завершити.
  */
-public class CallActivity extends AppCompatActivity implements CallManager.Ui {
+public class CallActivity extends LuActivity implements CallManager.Ui {
 
     private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     /** «Відповісти» зі сповіщення вхідного дзвінка. */
@@ -81,7 +103,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
             setTurnScreenOn(true);
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this);
+        EdgeToEdge.apply(this);
         cm = CallManager.get(this);
         if (!cm.busy()) { finish(); return; }
         try {
@@ -92,7 +114,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
             finish();
             return;
         }
-        com.linkup.linkupmobile.utils.SafeArea.padRoot(this); // кнопки й імʼя не під статус-баром і не під смужкою жестів
+        SafeArea.padRoot(this); // кнопки й імʼя не під статус-баром і не під смужкою жестів
         cm.setUi(this);
         initRenderers();
         onState();
@@ -107,21 +129,21 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
     }
 
     @Override
-    protected void onNewIntent(android.content.Intent intent) {
+    protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
         handleAccept(intent);
     }
 
     /** «Відповісти» зі сповіщення — одразу приймаємо голосом (дозвіл на мікрофон спитаємо, якщо треба). */
-    private void handleAccept(android.content.Intent i) {
+    private void handleAccept(Intent i) {
         if (i == null || cm == null || !i.getBooleanExtra(EXTRA_ACCEPT, false)) return;
         i.removeExtra(EXTRA_ACCEPT);
         IncomingNotif.cancel(this);
         if (cm.phase() == CallManager.Phase.INCOMING) acceptWith(false);
     }
 
-    // ═════════════ Розмітка ═════════════
+    // Розмітка
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -167,7 +189,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         TextView kind = new TextView(this);
         kind.setText(cm.isVideo() ? L.t("Відеодзвінок") : L.t("Аудіодзвінок"));
         kind.setTextSize(14.5f);
-        kind.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+        kind.setTypeface(LuFont.semibold());
         kind.setTextColor(getColor(R.color.lu_text_secondary));
         kind.setGravity(Gravity.CENTER);
         top.addView(kind, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -225,7 +247,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         letter.setTextColor(Color.WHITE);
         letter.setTextSize(52);
         letter.setGravity(Gravity.CENTER);
-        letter.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        letter.setTypeface(LuFont.extrabold());
         letter.setElevation(dp(11));
         av.addView(letter, new FrameLayout.LayoutParams(dp(146), dp(146), Gravity.CENTER));
         col.addView(av, new LinearLayout.LayoutParams(dp(270), dp(270)));
@@ -234,8 +256,8 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         name.setTextSize(30);
         name.setGravity(Gravity.CENTER);
         name.setMaxLines(2);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setTypeface(LuFont.extrabold());
         name.setPadding(dp(28), 0, dp(28), 0);
         col.addView(name);
         // статус / таймер — у пігулці
@@ -258,7 +280,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         status = new TextView(this);
         status.setTextColor(getColor(R.color.lu_text_secondary));
         status.setTextSize(15f);
-        status.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+        status.setTypeface(LuFont.semibold());
         chip.addView(status);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
         sl.topMargin = dp(12);
@@ -388,11 +410,11 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         TextView t = new TextView(this);
         t.setText(label);
         t.setTextSize(12.5f);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+        t.setTypeface(LuFont.semibold());
         t.setTextColor(getColor(R.color.lu_text_primary));
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
-        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, 9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, 9, 12, 1, TypedValue.COMPLEX_UNIT_SP);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, dp(17));
         tl.topMargin = dp(7);
         c.addView(t, tl);
@@ -437,7 +459,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         TextView t = new TextView(this);
         t.setText(label);
         t.setTextSize(16);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        t.setTypeface(LuFont.bold());
         t.setTextColor(ink);
         t.setSingleLine(true);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
@@ -454,14 +476,14 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
 
     private void press(View v) {
         v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80).withEndAction(() ->
-                v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start()).start();
+                v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start()).start();
     }
 
-    // ═════════════ Відео ═════════════
+    // Відео
 
     private void initRenderers() {
         try {
-            org.webrtc.EglBase.Context ctx = CallEngine.egl().getEglBaseContext();
+            EglBase.Context ctx = CallEngine.egl().getEglBaseContext();
             remoteView.init(ctx, null);
             remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
             remoteView.setEnableHardwareScaler(true);
@@ -481,7 +503,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         e.setRemoteSink(remoteView);
     }
 
-    // ═════════════ Стан ═════════════
+    // Стан
 
     private void acceptWith(boolean video) {
         withPerm(video, () -> {
@@ -511,7 +533,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
             String n = peer.name != null && !peer.name.isEmpty() ? peer.name : L.t("Користувач");
             name.setText(n);
             if (peer.avatar != null && !peer.avatar.isEmpty()) {
-                Glide.with(this).load(peer.avatar).circleCrop().into(avatar);
+                Glide.with(this).load(peer.avatar).transform(AvatarCrop.get()).into(avatar);
                 letter.setVisibility(View.GONE);
             } else {
                 letter.setText(n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT));
@@ -529,11 +551,11 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         // відео
         boolean remoteVid = cm.remoteCam() && p == CallManager.Phase.ACTIVE;
         fade(remoteBox, remoteVid);
-        center.animate().alpha(remoteVid ? 0f : 1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        center.animate().alpha(remoteVid ? 0f : 1f).setDuration(Motion.NORMAL).start();
         if (topKind != null) topKind.setTextColor(remoteVid ? Color.WHITE : getColor(R.color.lu_text_secondary));
-        androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
                 .setAppearanceLightStatusBars(!remoteVid && (getResources().getConfiguration().uiMode
-                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES);
+                        & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES);
         if (liveDot != null) liveDot.setVisibility(p == CallManager.Phase.ACTIVE ? View.VISIBLE : View.GONE);
         if (breathe != null) {
             if (isIncoming && !breathe.isStarted()) breathe.start();
@@ -585,10 +607,10 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
             v.animate().cancel();
             v.setTag(R.id.lu_fade_hiding, null);
             if (v.getVisibility() != View.VISIBLE) { v.setVisibility(View.VISIBLE); v.setAlpha(0f); }
-            v.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+            v.animate().alpha(1f).setDuration(Motion.NORMAL).start();
         } else if (!show && v.getVisibility() == View.VISIBLE && !Boolean.TRUE.equals(v.getTag(R.id.lu_fade_hiding))) {
             v.setTag(R.id.lu_fade_hiding, Boolean.TRUE);
-            v.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).withEndAction(() -> {
+            v.animate().alpha(0f).setDuration(Motion.NORMAL).withEndAction(() -> {
                 if (Boolean.TRUE.equals(v.getTag(R.id.lu_fade_hiding))) { v.setVisibility(View.GONE); v.setTag(R.id.lu_fade_hiding, null); }
             }).start();
         }
@@ -605,9 +627,9 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         if (breathe != null) breathe.cancel();
         if (liveDot != null) liveDot.setVisibility(View.GONE);
         status.setText(reason != null ? reason : L.t("Дзвінок завершено"));
-        center.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        controls.animate().alpha(0f).translationY(dp(30)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        incoming.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        center.animate().alpha(1f).setDuration(Motion.NORMAL).start();
+        controls.animate().alpha(0f).translationY(dp(30)).setDuration(Motion.NORMAL).start();
+        incoming.animate().alpha(0f).setDuration(Motion.NORMAL).start();
         fade(remoteBox, false);
         fade(localBox, false);
         h.postDelayed(() -> {
@@ -628,7 +650,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         }
     }
 
-    // ═════════════ Маски й фон ═════════════
+    // Маски й фон
 
     private ImageView btnMasks;
     private LinearLayout masksStrip, fxRow;
@@ -665,13 +687,13 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
 
         masksTitle = new TextView(this);
         masksTitle.setTextSize(13f);
-        masksTitle.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+        masksTitle.setTypeface(LuFont.semibold());
         masksTitle.setTextColor(getColor(R.color.lu_text_secondary));
         masksTitle.setGravity(Gravity.CENTER);
         masksTitle.setMaxLines(2);
         box.addView(masksTitle, new LinearLayout.LayoutParams(-1, -2));
 
-        android.widget.HorizontalScrollView sc = new android.widget.HorizontalScrollView(this);
+        HorizontalScrollView sc = new HorizontalScrollView(this);
         sc.setHorizontalScrollBarEnabled(false);
         sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sc.setClipToPadding(false);
@@ -695,7 +717,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         t.setText(text);
         t.setGravity(Gravity.CENTER);
         t.setTextSize(13f);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+        t.setTypeface(LuFont.semibold());
         t.setOnClickListener(v -> { press(v); click.run(); });
         return t;
     }
@@ -755,8 +777,8 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
 
         boolean show = can && masksOpen;
         if (show != (masksStrip.getVisibility() == View.VISIBLE)) {
-            android.transition.TransitionManager.beginDelayedTransition((android.view.ViewGroup) controls,
-                    new android.transition.AutoTransition().setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL));
+            TransitionManager.beginDelayedTransition((ViewGroup) controls,
+                    new AutoTransition().setDuration(Motion.NORMAL));
             masksStrip.setVisibility(show ? View.VISIBLE : View.GONE);
         }
         if (!can) masksOpen = false;
@@ -797,7 +819,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         }
     }
 
-    // ═════════════ Своє відео: віконце, що перетягується ═════════════
+    // Своє відео: віконце, що перетягується
 
     private static final float LOCAL_W = 104f;       // ширина віконця (dp) для вертикального кадру
     private static final float LOCAL_RADIUS = 20f;
@@ -810,7 +832,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         if (localBox == null || w <= 0 || h <= 0) return;
         float ratio = Math.max(0.5625f, Math.min(1.7778f, h / (float) w));
         float width = ratio >= 1f ? LOCAL_W : LOCAL_W * 1.45f;
-        android.view.ViewGroup.LayoutParams lp = localBox.getLayoutParams();
+        ViewGroup.LayoutParams lp = localBox.getLayoutParams();
         int nw = dp(width), nh = dp(width * ratio);
         if (lp.width == nw && lp.height == nh) return;
         lp.width = nw;
@@ -819,7 +841,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
     }
 
     /** Межі, в яких живе віконце: під шапкою, над карткою кнопок, з відступами від країв. */
-    private android.graphics.RectF localBounds() {
+    private RectF localBounds() {
         View root = (View) localBox.getParent();
         float m = dp(LOCAL_MARGIN);
         float left = root.getPaddingLeft() + m;
@@ -829,12 +851,12 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
                 : incoming != null && incoming.getVisibility() == View.VISIBLE ? incoming.getTop()
                 : root.getHeight() - root.getPaddingBottom();
         float bottom = bottomEdge - m - localBox.getHeight();
-        return new android.graphics.RectF(left, top, Math.max(left, right), Math.max(top, bottom));
+        return new RectF(left, top, Math.max(left, right), Math.max(top, bottom));
     }
 
     private void snapLocal(boolean animate) {
         if (localBox == null || localBox.getWidth() == 0 || ((View) localBox.getParent()).getWidth() == 0) return;
-        android.graphics.RectF b = localBounds();
+        RectF b = localBounds();
         float x = (localCorner % 2 == 0 ? b.left : b.right) - localBox.getLeft();
         float y = (localCorner < 2 ? b.top : b.bottom) - localBox.getTop();
         if (!animate) {
@@ -851,29 +873,29 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
             return;
         }
         localBox.animate().translationX(x).translationY(y).scaleX(1f).scaleY(1f).alpha(1f)
-                .setDuration(380).setInterpolator(new android.view.animation.OvershootInterpolator(0.9f)).start();
+                .setDuration(380).setInterpolator(new OvershootInterpolator(0.9f)).start();
     }
 
     /** Перетягування з «прилипанням» до найближчого кута (враховує швидкість кидка). Дотик без руху — змінити камеру. */
     private final class LocalDrag implements View.OnTouchListener {
         private float downX, downY, startTx, startTy;
-        private android.view.VelocityTracker vt;
-        private final int slop = android.view.ViewConfiguration.get(CallActivity.this).getScaledTouchSlop();
+        private VelocityTracker vt;
+        private final int slop = ViewConfiguration.get(CallActivity.this).getScaledTouchSlop();
 
         @Override
-        public boolean onTouch(View v, android.view.MotionEvent e) {
+        public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_DOWN:
                     downX = e.getRawX();
                     downY = e.getRawY();
                     startTx = v.getTranslationX();
                     startTy = v.getTranslationY();
                     v.animate().cancel();
-                    vt = android.view.VelocityTracker.obtain();
+                    vt = VelocityTracker.obtain();
                     vt.addMovement(e);
                     v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(120).start();
                     return true;
-                case android.view.MotionEvent.ACTION_MOVE: {
+                case MotionEvent.ACTION_MOVE: {
                     if (vt != null) vt.addMovement(e);
                     float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                     if (!dragging && Math.hypot(dx, dy) > slop) {
@@ -886,8 +908,8 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
                     }
                     return true;
                 }
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL: {
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
                     float vx = 0, vy = 0;
                     if (vt != null) {
                         vt.addMovement(e);
@@ -899,12 +921,12 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
                     }
                     if (!dragging) {
                         v.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
-                        if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) v.performClick();
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
                         return true;
                     }
                     dragging = false;
                     // куди «долетить» віконце за інерцією — той кут і обираємо
-                    android.graphics.RectF b = localBounds();
+                    RectF b = localBounds();
                     float cx = v.getLeft() + v.getTranslationX() + vx * 0.12f;
                     float cy = v.getTop() + v.getTranslationY() + vy * 0.12f;
                     boolean right = cx > (b.left + b.right) / 2f;
@@ -919,16 +941,16 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         }
     }
 
-    // ═════════════ Картинка в картинці ═════════════
+    // Картинка в картинці
 
     private boolean pipEligible() {
         return cm != null && cm.phase() == CallManager.Phase.ACTIVE && (cm.remoteCam() || cm.camOn())
                 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
     }
 
-    private android.app.PictureInPictureParams pipParams() {
-        android.app.PictureInPictureParams.Builder b = new android.app.PictureInPictureParams.Builder()
-                .setAspectRatio(new android.util.Rational(9, 16));
+    private PictureInPictureParams pipParams() {
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(9, 16));
         if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(pipEligible()).setSeamlessResizeEnabled(true);
         return b.build();
     }
@@ -952,7 +974,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
     }
 
     @Override
-    public void onPictureInPictureModeChanged(boolean pip, @androidx.annotation.NonNull android.content.res.Configuration cfg) {
+    public void onPictureInPictureModeChanged(boolean pip, @NonNull Configuration cfg) {
         super.onPictureInPictureModeChanged(pip, cfg);
         inPip = pip;
         pipLayout(pip);
@@ -975,7 +997,7 @@ public class CallActivity extends AppCompatActivity implements CallManager.Ui {
         if (cm.remoteCam()) center.setVisibility(View.GONE);
     }
 
-    // ═════════════ Дрібниці ═════════════
+    // Дрібниці
 
     private int auraColor() {
         CallManager.Peer p = cm.peer();

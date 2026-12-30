@@ -8,6 +8,7 @@ import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.ui.auth.WelcomeActivity;
 import com.linkup.linkupmobile.utils.L;
 
 /** Плитка у швидких налаштуваннях: «Нотатки LinkUp» — одразу в «Мої нотатки». */
@@ -32,7 +33,7 @@ public class NotesTile extends TileService {
 
     @SuppressWarnings("deprecation")
     private void launch() {
-        Intent i = new Intent(this, com.linkup.linkupmobile.ui.auth.WelcomeActivity.class)
+        Intent i = new Intent(this, WelcomeActivity.class)
                 .putExtra("lu_action", "notes")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (Build.VERSION.SDK_INT >= 34) {

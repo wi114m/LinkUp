@@ -3,6 +3,7 @@ package com.linkup.linkupmobile.ui.chat;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
@@ -12,12 +13,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
+import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.ColorUtils;
@@ -26,8 +28,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -81,7 +86,7 @@ public final class CapsuleSheet {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        if (bold) t.setTypeface(LuFont.bold());
         return t;
     }
 
@@ -97,7 +102,7 @@ public final class CapsuleSheet {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
 
         sheet = new LinearLayout(a);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -105,7 +110,7 @@ public final class CapsuleSheet {
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(a.getColor(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         sheet.setPadding(dp(20), 0, dp(20), bars.bottom + dp(18));
@@ -126,6 +131,7 @@ public final class CapsuleSheet {
         // конверт
         TextView env = new TextView(a);
         env.setText("💌");
+        env.setTextColor(0xFF000000);
         env.setTextSize(40);
         env.setGravity(Gravity.CENTER);
         env.setBackground(round(ColorUtils.setAlphaComponent(accent, 0x1F), dp(28)));
@@ -191,8 +197,8 @@ public final class CapsuleSheet {
 
         decor.addView(root, new FrameLayout.LayoutParams(-1, -1));
         sheet.setTranslationY(decor.getHeight() > 0 ? decor.getHeight() : dp(800));
-        sheet.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
-        dim.animate().alpha(0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        sheet.animate().translationY(0f).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
+        dim.animate().alpha(0.45f).setDuration(Motion.SLOW).start();
         if (a instanceof ComponentActivity) {
             back = new OnBackPressedCallback(true) { @Override public void handleOnBackPressed() { close(); } };
             ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback(back);
@@ -210,7 +216,7 @@ public final class CapsuleSheet {
             new DatePickerDialog(a, (dp, y, mo, day) -> new TimePickerDialog(a, (tp, h, mi) -> {
                 ZonedDateTime chosen = ZonedDateTime.of(y, mo + 1, day, h, mi, 0, 0, ZoneId.systemDefault());
                 if (chosen.isBefore(ZonedDateTime.now().plusMinutes(2))) {
-                    android.widget.Toast.makeText(a, L.t("Оберіть час у майбутньому"), android.widget.Toast.LENGTH_SHORT).show();
+                    Toast.makeText(a, L.t("Оберіть час у майбутньому"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 pick(chosen, index);
@@ -250,13 +256,13 @@ public final class CapsuleSheet {
         if (closing) return;
         closing = true;
         if (back != null) back.remove();
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+        InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(root.getWindowToken(), 0);
-        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(Motion.NORMAL).setInterpolator(EASE)
                 .withEndAction(() -> {
                     ViewGroup p = (ViewGroup) root.getParent();
                     if (p != null) p.removeView(root);
                 }).start();
-        dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
     }
 }

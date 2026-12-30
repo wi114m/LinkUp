@@ -10,6 +10,7 @@ import android.os.Build;
 import com.android.installreferrer.api.InstallReferrerClient;
 import com.android.installreferrer.api.InstallReferrerStateListener;
 
+import java.net.URLDecoder;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,7 +22,7 @@ import java.util.regex.Pattern;
  * • LinkUp не встановлено — людина ставить застосунок, Google Play передає referrer («join=<код>»),
  *   ми зберігаємо код і після входу / реєстрації пропонуємо приєднатися;
  * • посилання натиснули в чаті LinkUp — перехоплюємо й одразу показуємо групу;
- * • посилання скопіювали деінде й відкрили LinkUp — помічаємо його в буфері обміну (один раз).
+ * • посилання скопіювали деінде — його вставляють у пошук чатів; до Android 12 помічаємо й самі, у буфері обміну.
  * Код (38 символів) підписує сервер: підібрати чужий неможливо.
  */
 public final class Invites {
@@ -60,12 +61,12 @@ public final class Invites {
     static String fromReferrer(String referrer) {
         if (referrer == null) return null;
         String r = referrer.trim();
-        try { if (r.contains("%")) r = java.net.URLDecoder.decode(r, "UTF-8"); } catch (Exception ignored) { }
+        try { if (r.contains("%")) r = URLDecoder.decode(r, "UTF-8"); } catch (Exception ignored) { }
         Matcher m = IN_REFERRER.matcher(r);
         return m.find() ? m.group(1) : null;
     }
 
-    // ───────── відкладене запрошення (до кінця входу / реєстрації) ─────────
+    // відкладене запрошення (до кінця входу / реєстрації)
 
     public static void setPending(Context c, String code) {
         if (code != null) p(c).edit().putString(K_PENDING, code).apply();
@@ -108,7 +109,7 @@ public final class Invites {
         } catch (Throwable ignored) { } // немає Google Play — без запрошень
     }
 
-    // ───────── буфер обміну ─────────
+    // буфер обміну
 
     public static void copy(Context c, String link) {
         ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -119,11 +120,12 @@ public final class Invites {
     }
 
     /**
-     * Нове запрошення в буфері обміну (кожне пропонуємо лише раз). Вміст буфера читаємо тільки коли там
-     * новий текст, схожий на посилання — щоб не показувати системне «LinkUp вставив із буфера» щоразу.
+     * Нове запрошення в буфері обміну (кожне пропонуємо лише раз). З Android 12 не читаємо взагалі: система
+     * на кожне читання показує «LinkUp вставив із буфера обміну», ніби застосунок підглядає скопійоване.
      * Викликати, коли вікно має фокус.
      */
     public static String fromClipboard(Context c) {
+        if (Build.VERSION.SDK_INT >= 31) return null;
         try {
             ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null || !cm.hasPrimaryClip()) return null;
@@ -137,11 +139,6 @@ public final class Invites {
                 long ts = d.getTimestamp();
                 if (ts != 0 && ts == sp.getLong(K_CLIP_TS, 0)) return null;
                 sp.edit().putLong(K_CLIP_TS, ts).apply();
-            }
-            if (Build.VERSION.SDK_INT >= 31 && d.getClassificationStatus() == ClipDescription.CLASSIFICATION_COMPLETE) {
-                try {
-                    if (d.getConfidenceScore(android.view.textclassifier.TextClassifier.TYPE_URL) < 0.05f) return null;
-                } catch (Exception ignored) { }
             }
             ClipData clip = cm.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) return null;

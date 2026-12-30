@@ -1,5 +1,6 @@
 package com.linkup.linkupmobile.ui.custom;
 
+import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -75,7 +76,7 @@ public final class Skeleton {
         @Override
         public void onVisibilityAggregated(boolean visible) {
             super.onVisibilityAggregated(visible);
-            for (android.animation.Animator an : new android.animation.Animator[]{wave, pulse}) {
+            for (Animator an : new Animator[]{wave, pulse}) {
                 if (an == null) continue;
                 if (visible && an.isPaused()) an.resume();
                 else if (!visible && an.isRunning()) an.pause();

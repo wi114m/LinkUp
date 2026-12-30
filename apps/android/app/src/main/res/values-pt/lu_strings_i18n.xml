@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Згенеровано build/i18n_apply.py: тексти розмітки -->
 <resources>
-    <string name="lu_t_71">Mensagens</string>
+    <string name="lu_t_71">Mensagem</string>
     <string name="lu_t_75">Mensagens salvas</string>
     <string name="lu_t_81">Notas</string>
     <string name="lu_t_83">Receber código</string>

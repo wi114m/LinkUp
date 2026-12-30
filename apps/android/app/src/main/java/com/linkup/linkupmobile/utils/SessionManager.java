@@ -3,7 +3,10 @@ package com.linkup.linkupmobile.utils;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.User;
+import com.linkup.linkupmobile.data.repository.AuthRepository;
+import com.linkup.linkupmobile.service.ChatsWidget;
 
 public class SessionManager {
     // Назва нашого файлу налаштувань (буде прихований у системі)
@@ -12,7 +15,7 @@ public class SessionManager {
 
     // Дані користувача
     private static final String KEY_USER_ID = "userId";
-    // 🔥 Тут тепер зберігається ПОВНЕ ім'я (Склеєне з імені та прізвища) 🔥
+    // Повне ім'я: ім'я та прізвище
     private static final String KEY_USER_NAME = "userName";
     private static final String KEY_USER_EMAIL = "userEmail";
     private static final String KEY_USER_AVATAR = "userAvatar";
@@ -33,7 +36,6 @@ public class SessionManager {
         editor.putBoolean(KEY_IS_LOGGED_IN, true);
         editor.putString(KEY_USER_ID, user.getId());
 
-        // 🔥 ВИКОРИСТОВУЄМО getName() замість getFirstName() 🔥
         editor.putString(KEY_USER_NAME, user.getName());
 
         editor.putString(KEY_USER_EMAIL, user.getEmail());
@@ -48,7 +50,6 @@ public class SessionManager {
         User user = new User();
         user.setId(prefs.getString(KEY_USER_ID, ""));
 
-        // 🔥 ВІДНОВЛЮЄМО ЧЕРЕЗ setName() 🔥
         user.setName(prefs.getString(KEY_USER_NAME, L.t("Користувач")));
 
         user.setEmail(prefs.getString(KEY_USER_EMAIL, ""));
@@ -67,7 +68,7 @@ public class SessionManager {
     // Очищення сесії (Вихід з акаунту)
     public void logoutUser() {
         // Завершуємо сесію на сервері (best effort), потім чистимо все локально
-        new com.linkup.linkupmobile.data.repository.AuthRepository().logout();
+        new AuthRepository().logout();
         clearLocalSession();
     }
 
@@ -80,11 +81,12 @@ public class SessionManager {
         editor.clear();
         editor.commit();
         new TokenManager(appContext).clearSession();
-        com.linkup.linkupmobile.data.api.EdgeClient.setSessionToken(null);
-        com.linkup.linkupmobile.data.api.EdgeClient.setAdmin(false);
+        EdgeClient.setSessionToken(null);
+        EdgeClient.setAdmin(false);
         ChatShortcuts.clearAll(appContext); // ярлики чатів — лише для свого акаунта
         Drafts.clearAll(appContext); // і чернетки
         if (was != null) switchedToOther = Accounts.onLoggedOut(appContext, was);
+        ChatsWidget.refresh(appContext); // чатів цього акаунта на робочому столі більше не видно
         if (!switchedToOther) LocalCache.clear(); // кеш чатів/повідомлень (ключі з id акаунта — іншим не заважає)
     }
 

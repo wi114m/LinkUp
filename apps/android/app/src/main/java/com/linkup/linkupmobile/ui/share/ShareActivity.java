@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,7 +19,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.pm.ShortcutManagerCompat;
@@ -27,15 +27,22 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
+import com.google.android.material.imageview.ShapeableImageView;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.model.User;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
+import com.linkup.linkupmobile.ui.LuActivity;
+import com.linkup.linkupmobile.ui.adapters.ChatAdapter;
+import com.linkup.linkupmobile.ui.auth.WelcomeActivity;
 import com.linkup.linkupmobile.ui.chat.ChatActivity;
 import com.linkup.linkupmobile.utils.ChatShortcuts;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.SafeArea;
+import com.linkup.linkupmobile.utils.SafeLinks;
 import com.linkup.linkupmobile.utils.SessionManager;
 
 import java.util.ArrayList;
@@ -47,7 +54,7 @@ import java.util.Locale;
  * Вибір чату (або одразу чат, якщо людина тапнула його в системному меню — Direct Share),
  * далі відкривається сам чат: текст — у полі вводу, вкладення надсилаються.
  */
-public class ShareActivity extends AppCompatActivity {
+public class ShareActivity extends LuActivity {
 
     private final List<Chat> all = new ArrayList<>();
     private final List<Chat> shown = new ArrayList<>();
@@ -60,13 +67,13 @@ public class ShareActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this);
+        EdgeToEdge.apply(this);
         super.onCreate(savedInstanceState);
         SessionManager sm = new SessionManager(this);
         me = sm.isLoggedIn() ? sm.getCurrentUser() : null;
         if (me == null) {
             Toast.makeText(this, L.t("Спершу увійдіть у LinkUp"), Toast.LENGTH_LONG).show();
-            startActivity(new Intent(this, com.linkup.linkupmobile.ui.auth.WelcomeActivity.class));
+            startActivity(new Intent(this, WelcomeActivity.class));
             finish();
             return;
         }
@@ -86,12 +93,13 @@ public class ShareActivity extends AppCompatActivity {
         if (t != null && t.length() > 0) text = (subject != null && !subject.isEmpty() && !t.toString().contains(subject) ? subject + "\n" : "") + t;
         if (Intent.ACTION_SEND.equals(action)) {
             Uri u = stream(in);
-            if (u != null) uris.add(u);
+            if (SafeLinks.isForeignContent(this, u)) uris.add(u);
         } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
             ArrayList<Uri> list = Build.VERSION.SDK_INT >= 33
                     ? in.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri.class)
                     : legacyList(in);
-            if (list != null) for (Uri u : list) if (u != null) uris.add(u);
+            if (list != null) for (Uri u : list)
+                if (SafeLinks.isForeignContent(this, u)) uris.add(u);
         }
         while (uris.size() > 10) uris.remove(uris.size() - 1);
     }
@@ -104,7 +112,7 @@ public class ShareActivity extends AppCompatActivity {
         return Build.VERSION.SDK_INT >= 33 ? in.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : in.getParcelableExtra(Intent.EXTRA_STREAM);
     }
 
-    // ═════════════ Розмітка ═════════════
+    // Розмітка
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -132,7 +140,7 @@ public class ShareActivity extends AppCompatActivity {
         TextView title = new TextView(this);
         title.setText(L.t("Надіслати в…"));
         title.setTextSize(22);
-        title.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        title.setTypeface(LuFont.bold());
         title.setTextColor(getColor(R.color.lu_text_primary));
         titles.addView(title);
         TextView sub = new TextView(this);
@@ -175,7 +183,7 @@ public class ShareActivity extends AppCompatActivity {
 
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
-            Insets b = com.linkup.linkupmobile.utils.SafeArea.of(wi);
+            Insets b = SafeArea.of(wi);
             col.setPadding(b.left, b.top, b.right, 0);
             list.setPadding(0, 0, 0, b.bottom + dp(12));
             return wi;
@@ -195,11 +203,11 @@ public class ShareActivity extends AppCompatActivity {
         List<String> parts = new ArrayList<>();
         if (img > 0) parts.add(img + " " + L.t("фото"));
         if (vid > 0) parts.add(vid + " " + L.t("відео"));
-        if (other > 0) parts.add(other + " " + L.t("файлів"));
+        if (other > 0) parts.add(other + " " + (other == 1 ? L.t("Файл").toLowerCase(Locale.ROOT) : L.t("файлів")));
         return TextUtils.join(", ", parts);
     }
 
-    // ═════════════ Чати ═════════════
+    // Чати
 
     private void load(String direct) {
         ChatRepository repo = new ChatRepository();
@@ -288,16 +296,16 @@ public class ShareActivity extends AppCompatActivity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(18), dp(9), dp(18), dp(9));
             row.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
-            android.util.TypedValue tv = new android.util.TypedValue();
+            TypedValue tv = new TypedValue();
             getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
             row.setBackgroundResource(tv.resourceId);
             FrameLayout av = new FrameLayout(ShareActivity.this);
-            ImageView img = new ImageView(ShareActivity.this);
+            ImageView img = new ShapeableImageView(ShareActivity.this);
             av.addView(img, new FrameLayout.LayoutParams(-1, -1));
             TextView letter = new TextView(ShareActivity.this);
             letter.setGravity(Gravity.CENTER);
             letter.setTextSize(18);
-            letter.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            letter.setTypeface(LuFont.bold());
             letter.setTextColor(0xFFFFFFFF);
             av.addView(letter, new FrameLayout.LayoutParams(-1, -1));
             row.addView(av, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -306,7 +314,7 @@ public class ShareActivity extends AppCompatActivity {
             tx.setPadding(dp(14), 0, 0, 0);
             TextView name = new TextView(ShareActivity.this);
             name.setTextSize(16);
-            name.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            name.setTypeface(LuFont.bold());
             name.setTextColor(getColor(R.color.lu_text_primary));
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
@@ -328,19 +336,7 @@ public class ShareActivity extends AppCompatActivity {
             h.name.setText(n);
             String t = c.getType();
             h.kind.setText(notes ? L.t("Лише для вас") : "channel".equals(t) ? L.t("Канал") : c.isGroup() ? L.t("Група") : L.t("Особистий чат"));
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(LuTheme.accent(ShareActivity.this));
-            h.letter.setBackground(g);
-            if (c.getAvatarUrl() != null && !c.getAvatarUrl().isEmpty()) {
-                h.letter.setVisibility(View.GONE);
-                Glide.with(h.img).load(c.getAvatarUrl()).circleCrop().into(h.img);
-            } else {
-                Glide.with(h.img).clear(h.img);
-                h.img.setImageDrawable(null);
-                h.letter.setVisibility(View.VISIBLE);
-                h.letter.setText(notes ? "📝" : n.isEmpty() ? "?" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT));
-            }
+            ChatAdapter.bindAvatar(h.img, h.letter, c); // як у списку чатів
             h.itemView.setOnClickListener(v -> {
                 int p = h.getBindingAdapterPosition();
                 if (p != RecyclerView.NO_POSITION) open(shown.get(p));

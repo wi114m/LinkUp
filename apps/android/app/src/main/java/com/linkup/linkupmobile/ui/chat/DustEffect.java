@@ -1,9 +1,13 @@
 package com.linkup.linkupmobile.ui.chat;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -80,8 +84,8 @@ public final class DustEffect {
         View dust = new View(v.getContext()) {
             final Paint p = new Paint();
             final Paint img = new Paint(Paint.FILTER_BITMAP_FLAG);
-            final android.graphics.Rect src = new android.graphics.Rect();
-            final android.graphics.RectF dst = new android.graphics.RectF();
+            final Rect src = new Rect();
+            final RectF dst = new RectF();
 
             @Override protected void onDraw(Canvas c) {
                 float t = start[0] == 0 ? 0 : System.currentTimeMillis() - start[0];
@@ -128,8 +132,8 @@ public final class DustEffect {
             if (start[0] == 0) start[0] = System.currentTimeMillis();
             dust.invalidate();
         });
-        va.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
+        va.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator a) {
                 decor.getOverlay().remove(dust);
                 bm.recycle();
             }

@@ -4,20 +4,28 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewGroupOverlay;
-import android.view.animation.PathInterpolator;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.linkup.linkupmobile.utils.DesignConcept;
 import com.linkup.linkupmobile.utils.LuTheme;
-import com.linkup.linkupmobile.utils.Motion;
+
+import java.io.InputStream;
 
 /**
  * Політ мініатюри зі шторки вкладень у бульбашку чату: картинка відривається від клітинки галереї,
@@ -26,7 +34,8 @@ import com.linkup.linkupmobile.utils.Motion;
  */
 public final class MediaFlight {
 
-    private static final PathInterpolator MOVE = new PathInterpolator(0.3f, 0f, 0.1f, 1f);
+    /** Стільки ж, скільки летить бульбашка з текстом: пружина на цей час уже стоїть. */
+    static final int TOTAL = 600;
 
     private MediaFlight() { }
 
@@ -51,22 +60,23 @@ public final class MediaFlight {
         v.layout(Math.round(start.left), Math.round(start.top), Math.round(start.right), Math.round(start.bottom));
         if (from == null) v.setAlpha(0f);
         overlay.add(v);
-        final float arc = Math.min(64 * d, Math.abs(start.centerY() - end0.centerY()) * 0.18f + 18 * d);
         final float r1 = 16 * d;
         ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
         va.setStartDelay(delay);
-        va.setDuration(Motion.SLOW + 80);
+        va.setDuration(TOTAL);
+        va.setInterpolator(null);
         va.addUpdateListener(an -> {
-            float t = (float) an.getAnimatedValue();
-            float e = MOVE.getInterpolation(t);
+            float t = (float) an.getAnimatedValue(), sec = t * TOTAL / 1000f;
+            // та сама пружина, що й у тексту: угору — з легким перельотом, убік і в розмірі — без нього (виходить дуга)
+            float e = SendMorph.spring(sec, 17f, 1f), ey = SendMorph.spring(sec, 14f, 0.68f);
             RectF end = target.isAttachedToWindow() ? rectOf(target) : end0; // список може ще доїжджати
-            float l = lerp(start.left, end.left, e), tp = lerp(start.top, end.top, e);
-            float r = lerp(start.right, end.right, e), b = lerp(start.bottom, end.bottom, e);
-            float lift = (float) Math.sin(Math.PI * t) * arc; // невелика дуга вгору
-            v.layout(Math.round(l), Math.round(tp - lift), Math.round(r), Math.round(b - lift));
+            float w = lerp(start.width(), end.width(), e), h = lerp(start.height(), end.height(), e);
+            float x = lerp(start.centerX(), end.centerX(), e), y = lerp(start.centerY(), end.centerY(), ey);
+            v.layout(Math.round(x - w / 2), Math.round(y - h / 2), Math.round(x + w / 2), Math.round(y + h / 2));
+            v.lift = (float) Math.sin(Math.PI * Math.min(1f, t * 1.5f)); // відірвалась — тінь, сіла — без неї
             v.radius = lerp(10 * d, r1, e);
             v.setRotation(-5f * (1f - e));
-            if (from == null) v.setAlpha(Math.min(1f, t * 3f));
+            if (from == null) v.setAlpha(Math.min(1f, t * 6f));
             v.invalidate();
         });
         va.addListener(new AnimatorListenerAdapter() {
@@ -84,13 +94,57 @@ public final class MediaFlight {
         va.start();
     }
 
-    /** Маленький "присід" плитки, на яку сіла мініатюра. */
-    public static void settle(View tile) {
-        if (tile == null) return;
-        tile.setAlpha(1f);
-        tile.setScaleX(0.94f);
-        tile.setScaleY(0.94f);
-        tile.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start();
+    /** Повідомлення розступаються перед рядком з медіа; підпис (якщо є) проявляється, коли мініатюра вже близько. */
+    static void part(RecyclerView list, View row, View caption) {
+        if (!DesignConcept.motion()) return;
+        final SendMorph.Wave wave = new SendMorph.Wave(list, row);
+        final View cap = caption != null && caption.getVisibility() == View.VISIBLE ? caption : null;
+        wave.frame(0f);
+        if (cap != null) cap.setAlpha(0f);
+        ValueAnimator va = ValueAnimator.ofFloat(0f, TOTAL);
+        va.setInterpolator(null);
+        va.setDuration(TOTAL);
+        va.addUpdateListener(an -> {
+            float ms = (float) an.getAnimatedValue();
+            wave.frame(ms);
+            if (cap != null) cap.setAlpha(Math.max(0f, Math.min(1f, (ms - 220f) / 160f)));
+        });
+        va.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
+                wave.end();
+                if (cap != null) cap.setAlpha(1f);
+            }
+        });
+        va.start();
+    }
+
+    /** Невелика мініатюра файлу для польоту; null — не вдалося (полетить кольорова плитка). Не з головного потоку. */
+    static Bitmap thumb(Context c, Uri uri, boolean video) {
+        try {
+            if (video) {
+                MediaMetadataRetriever r = new MediaMetadataRetriever();
+                try {
+                    r.setDataSource(c, uri);
+                    Bitmap f = r.getFrameAtTime(0);
+                    if (f == null) return null;
+                    float k = Math.min(1f, 480f / Math.max(f.getWidth(), f.getHeight()));
+                    return Bitmap.createScaledBitmap(f, Math.max(1, Math.round(f.getWidth() * k)), Math.max(1, Math.round(f.getHeight() * k)), true);
+                } finally { r.release(); }
+            }
+            if (Build.VERSION.SDK_INT >= 28) // сам повертає фото за EXIF
+                return ImageDecoder.decodeBitmap(ImageDecoder.createSource(c.getContentResolver(), uri), (dec, info, src) -> {
+                    dec.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    dec.setTargetSampleSize(Math.max(1, Math.max(info.getSize().getWidth(), info.getSize().getHeight()) / 480));
+                });
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try (InputStream in = c.getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(in, null, o); }
+            o.inSampleSize = Math.max(1, Math.max(o.outWidth, o.outHeight) / 480);
+            o.inJustDecodeBounds = false;
+            try (InputStream in = c.getContentResolver().openInputStream(uri)) { return BitmapFactory.decodeStream(in, null, o); }
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
     }
 
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -107,7 +161,7 @@ public final class MediaFlight {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Matrix m = new Matrix();
         private final RectF box = new RectF();
-        float radius;
+        float radius, lift;
 
         Thumb(Activity a, Bitmap bm, int fill) {
             super(a);
@@ -126,6 +180,9 @@ public final class MediaFlight {
                 m.postTranslate((w - bm.getWidth() * s) / 2f, (h - bm.getHeight() * s) / 2f);
                 paint.getShader().setLocalMatrix(m);
             }
+            float d = getResources().getDisplayMetrics().density;
+            if (lift > 0.01f) paint.setShadowLayer(16 * d * lift, 0, 7 * d * lift, Math.round(0x4D * lift) << 24);
+            else paint.clearShadowLayer();
             box.set(0, 0, w, h);
             c.drawRoundRect(box, radius, radius, paint);
         }

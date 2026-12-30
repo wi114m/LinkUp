@@ -7,6 +7,7 @@ import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -17,11 +18,11 @@ import android.view.animation.Interpolator;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
-
 import androidx.core.content.ContextCompat;
 
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
 
 /**
@@ -31,7 +32,7 @@ import com.linkup.linkupmobile.utils.Perf;
  */
 final class SearchMorph {
 
-    private static final Interpolator SHAPE = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SHAPE = Motion.POP;
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
 
     private SearchMorph() { }
@@ -104,8 +105,8 @@ final class SearchMorph {
                 if (sa > 0f) {
                     bmp.setAlpha(Math.round(255 * sa));
                     c.save();
-                    android.graphics.Path clip = new android.graphics.Path();
-                    clip.addRoundRect(cur, rad, rad, android.graphics.Path.Direction.CW);
+                    Path clip = new Path();
+                    clip.addRoundRect(cur, rad, rad, Path.Direction.CW);
                     c.clipPath(clip);
                     c.drawBitmap(snap, null, cur, bmp);
                     c.restore();
@@ -126,9 +127,9 @@ final class SearchMorph {
         field.setAlpha(0f);
         // оригінал ховаємо: інакше під час руху на екрані дві однакові смужки пошуку
         // справжня прозорість джерела (якщо його вже сховав попередній, ще не завершений морф — 1)
-        Object kept = source.getTag(com.linkup.linkupmobile.R.id.lu_depth_radius);
+        Object kept = source.getTag(R.id.lu_depth_radius);
         final float srcAlpha = kept instanceof Float ? (Float) kept : (source.getAlpha() > 0.01f ? source.getAlpha() : 1f);
-        source.setTag(com.linkup.linkupmobile.R.id.lu_depth_radius, srcAlpha);
+        source.setTag(R.id.lu_depth_radius, srcAlpha);
         if (pendingRestore != null) source.removeCallbacks(pendingRestore);
         source.setAlpha(0f);
 
@@ -147,11 +148,11 @@ final class SearchMorph {
                     field.setAlpha(1f);
                     layer.animate().alpha(0f).setDuration(90).withEndAction(() -> decor.removeView(layer)).start();
                     // під пошуком джерело вже не видно — повертаємо, щоб після закриття воно було на місці
-                    pendingRestore = () -> { source.setAlpha(srcAlpha); source.setTag(com.linkup.linkupmobile.R.id.lu_depth_radius, null); };
+                    pendingRestore = () -> { source.setAlpha(srcAlpha); source.setTag(R.id.lu_depth_radius, null); };
                     source.postDelayed(pendingRestore, 120);
                 } else {
                     source.setAlpha(srcAlpha);
-                    source.setTag(com.linkup.linkupmobile.R.id.lu_depth_radius, null);
+                    source.setTag(R.id.lu_depth_radius, null);
                     decor.removeView(layer);
                 }
                 if (done != null) done.run();
@@ -167,9 +168,9 @@ final class SearchMorph {
     static void restore(View source) {
         if (source == null) return;
         if (pendingRestore != null) source.removeCallbacks(pendingRestore);
-        Object kept = source.getTag(com.linkup.linkupmobile.R.id.lu_depth_radius);
+        Object kept = source.getTag(R.id.lu_depth_radius);
         source.setAlpha(kept instanceof Float ? (Float) kept : 1f);
-        source.setTag(com.linkup.linkupmobile.R.id.lu_depth_radius, null);
+        source.setTag(R.id.lu_depth_radius, null);
     }
 
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }

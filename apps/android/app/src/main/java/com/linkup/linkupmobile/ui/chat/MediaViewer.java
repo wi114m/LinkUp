@@ -4,34 +4,46 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
+import android.text.TextUtils;
+import android.util.Rational;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.MediaController;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.VideoView;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -42,12 +54,20 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.bumptech.glide.Glide;
 import com.github.chrisbanes.photoview.PhotoView;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.data.api.MediaRestore;
 import com.linkup.linkupmobile.data.model.Message;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
 import com.linkup.linkupmobile.utils.Motion;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -116,7 +136,7 @@ public final class MediaViewer {
     private OnBackPressedCallback back;
     private Boolean lightBars;
     private VideoView playing;
-    private android.widget.MediaController controller;
+    private MediaController controller;
     /** Відкритий переглядач (для «картинки в картинці»). */
     private static MediaViewer current;
     private Insets bars = Insets.NONE;
@@ -145,13 +165,13 @@ public final class MediaViewer {
     }
 
     /** Пропорції відео для маленького вікна (Android дозволяє від 1:2,39 до 2,39:1). */
-    public static android.util.Rational pipAspect() {
+    public static Rational pipAspect() {
         MediaViewer v = current;
         int w = v != null && v.playing != null ? v.playing.getWidth() : 16;
         int h = v != null && v.playing != null ? v.playing.getHeight() : 9;
         if (w <= 0 || h <= 0) { w = 16; h = 9; }
         float r = Math.max(1f / 2.3f, Math.min(2.3f, (float) w / h));
-        return new android.util.Rational(Math.round(r * 1000), 1000);
+        return new Rational(Math.round(r * 1000), 1000);
     }
 
     /** У маленькому вікні — лише відео, без панелей. */
@@ -165,7 +185,7 @@ public final class MediaViewer {
         if (v.ambient != null) v.ambient.setVisibility(on ? View.GONE : View.VISIBLE);
     }
 
-    // ═════════════ Морф: мініатюра ⇄ повне фото ═════════════
+    // Морф: мініатюра ⇄ повне фото
 
     /** Малює картинку в прямокутнику img, обрізану заокругленим clip; обидва плавно змінюються. */
     private static final class Morph extends View {
@@ -238,7 +258,7 @@ public final class MediaViewer {
         return m;
     }
 
-    // ═════════════ Побудова ═════════════
+    // Побудова
 
     private void show(int index, View fromView) {
         from = fromView;
@@ -259,7 +279,7 @@ public final class MediaViewer {
         ambient.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ambient.setAlpha(0f);
         if (Build.VERSION.SDK_INT >= 31) {
-            ambient.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(dp(70), dp(70), android.graphics.Shader.TileMode.CLAMP));
+            ambient.setRenderEffect(RenderEffect.createBlurEffect(dp(70), dp(70), Shader.TileMode.CLAMP));
         }
         root.addView(ambient, new FrameLayout.LayoutParams(-1, -1));
 
@@ -312,14 +332,14 @@ public final class MediaViewer {
             };
             ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback(back);
         }
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+        InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(decor.getWindowToken(), 0);
 
         top.setAlpha(0f);
         top.setTranslationY(-dp(16));
         bottom.setAlpha(0f);
         bottom.setTranslationY(dp(24));
-        androidx.core.view.OneShotPreDrawListener.add(root, this::enter);
+        OneShotPreDrawListener.add(root, this::enter);
     }
 
     private GradientDrawable glass(float radius) {
@@ -336,7 +356,7 @@ public final class MediaViewer {
         b.setColorFilter(Color.WHITE);
         b.setPadding(dp(11), dp(11), dp(11), dp(11));
         GradientDrawable g = glass(dp(22));
-        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), g, null));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), g, null));
         b.setContentDescription(desc);
         b.setOnClickListener(v -> click.run());
         return b;
@@ -375,7 +395,7 @@ public final class MediaViewer {
         title.setTextSize(14.5f);
         title.setTypeface(LuFont.extrabold());
         title.setSingleLine(true);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         sub = new TextView(a);
         sub.setTextColor(0xB3FFFFFF);
         sub.setTextSize(11.5f);
@@ -449,7 +469,7 @@ public final class MediaViewer {
         GradientDrawable press = new GradientDrawable();
         press.setCornerRadius(dp(22));
         press.setColor(Color.WHITE);
-        c.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x29FFFFFF), null, press));
+        c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x29FFFFFF), null, press));
         ImageView ic = new ImageView(a);
         ic.setImageResource(icon);
         ic.setColorFilter(Color.WHITE);
@@ -462,7 +482,7 @@ public final class MediaViewer {
         t.setTextSize(10.5f);
         t.setTypeface(LuFont.semibold());
         t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(2), dp(5), dp(2), 0);
         // підпис — рівно під значком (у вертикальному LinearLayout без параметрів він тягнувся на всю ширину й лип ліворуч)
@@ -494,15 +514,14 @@ public final class MediaViewer {
         sub.setText(when.isEmpty() ? (it.video ? L.t("Відео") : L.t("Фото")) : when);
         counter.setText((i + 1) + " / " + items.size());
         counter.setVisibility(items.size() > 1 ? View.VISIBLE : View.GONE);
+        String n = name.trim();
+        avatarLetter.setText(n.isEmpty() ? "•" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
+        avatar.bringToFront(); // літера лишається під фото: якщо воно не завантажилось, місце не порожнє
         if (it.avatar != null && !it.avatar.isEmpty()) {
-            avatarLetter.setVisibility(View.GONE);
-            Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar(it.avatar)).circleCrop().into(avatar);
+            Glide.with(a).load(Img.avatar(it.avatar)).transform(AvatarCrop.get()).into(avatar);
         } else {
             Glide.with(a).clear(avatar);
             avatar.setImageDrawable(null);
-            avatarLetter.setVisibility(View.VISIBLE);
-            String n = name.trim();
-            avatarLetter.setText(n.isEmpty() ? "•" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
         }
         boolean hasMsg = it.message != null;
         ViewGroup bar = (ViewGroup) ((ViewGroup) bottom).getChildAt(((ViewGroup) bottom).getChildCount() - 1);
@@ -523,7 +542,7 @@ public final class MediaViewer {
         }
     }
 
-    // ═════════════ Сторінки ═════════════
+    // Сторінки
 
     private final class Pages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         @Override public int getItemCount() { return items.size(); }
@@ -548,7 +567,7 @@ public final class MediaViewer {
                 vv.setVisibility(View.GONE);
                 f.addView(vv, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
                 ProgressBar pb = new ProgressBar(a);
-                pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+                pb.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
                 pb.setVisibility(View.GONE);
                 f.addView(pb, new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER));
                 ImageView play = new ImageView(a);
@@ -636,7 +655,7 @@ public final class MediaViewer {
         play.setVisibility(View.GONE);
         pb.setVisibility(View.VISIBLE);
         vv.setVisibility(View.VISIBLE);
-        android.widget.MediaController mc = new android.widget.MediaController(a);
+        MediaController mc = new MediaController(a);
         mc.setAnchorView(vv);
         vv.setMediaController(mc);
         controller = mc;
@@ -653,7 +672,13 @@ public final class MediaViewer {
             vv.setVisibility(View.GONE);
             cover.setVisibility(View.VISIBLE);
             play.setVisibility(View.VISIBLE);
-            Toast.makeText(a, L.t("Не вдалося відтворити відео"), Toast.LENGTH_SHORT).show();
+            if (MediaRestore.isOurs(it.url)) {
+                // відео вже лише в архіві на сервері коледжу — просимо повернути й пояснюємо
+                MediaRestore.request(it.url,
+                        st -> MediaRestore.explain(a, st));
+            } else {
+                Toast.makeText(a, L.t("Не вдалося відтворити відео"), Toast.LENGTH_SHORT).show();
+            }
             return true;
         });
         playing = vv;
@@ -673,7 +698,7 @@ public final class MediaViewer {
         }
     }
 
-    // ═════════════ Панелі ═════════════
+    // Панелі
 
     private void toggleChrome() { setChrome(!chrome); }
 
@@ -689,7 +714,7 @@ public final class MediaViewer {
                 .withEndAction(() -> { if (!chrome) bottom.setVisibility(View.INVISIBLE); }).start();
     }
 
-    // ═════════════ Відкриття / закриття ═════════════
+    // Відкриття / закриття
 
     private void enter() {
         RectF s = rectOf(from);
@@ -850,17 +875,17 @@ public final class MediaViewer {
         }
     }
 
-    // ═════════════ Дії ═════════════
+    // Дії
 
     private void save() {
         Item it = current();
         if (it == null || it.url == null) return;
         try {
-            android.app.DownloadManager dm = (android.app.DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE);
-            android.app.DownloadManager.Request req = new android.app.DownloadManager.Request(Uri.parse(it.url));
-            req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            DownloadManager dm = (DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE);
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(it.url));
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             String name = "LinkUp_" + System.currentTimeMillis() + (it.video ? ".mp4" : ".jpg");
-            req.setDestinationInExternalPublicDir(it.video ? android.os.Environment.DIRECTORY_MOVIES : android.os.Environment.DIRECTORY_PICTURES, name);
+            req.setDestinationInExternalPublicDir(it.video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES, name);
             dm.enqueue(req);
             Toast.makeText(a, it.video ? L.t("Зберігаємо відео в галерею…") : L.t("Зберігаємо фото в галерею…"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
@@ -879,16 +904,16 @@ public final class MediaViewer {
         Context app = a.getApplicationContext();
         new Thread(() -> {
             try {
-                java.io.File src = Glide.with(app).asFile().load(it.url).submit().get();
-                java.io.File dir = new java.io.File(app.getCacheDir(), "camera");
+                File src = Glide.with(app).asFile().load(it.url).submit().get();
+                File dir = new File(app.getCacheDir(), "camera");
                 if (!dir.exists()) dir.mkdirs();
-                java.io.File out = new java.io.File(dir, "share_" + System.currentTimeMillis() + ".jpg");
-                try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                File out = new File(dir, "share_" + System.currentTimeMillis() + ".jpg");
+                try (InputStream in = new FileInputStream(src); OutputStream os = new FileOutputStream(out)) {
                     byte[] buf = new byte[16384];
                     int n;
                     while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
                 }
-                Uri uri = androidx.core.content.FileProvider.getUriForFile(app, app.getPackageName() + ".fileprovider", out);
+                Uri uri = FileProvider.getUriForFile(app, app.getPackageName() + ".fileprovider", out);
                 a.runOnUiThread(() -> {
                     Intent s = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -900,13 +925,13 @@ public final class MediaViewer {
         }).start();
     }
 
-    // ═════════════ Жест «потягнути — закрити» ═════════════
+    // Жест «потягнути — закрити»
 
     private final class DragLayout extends FrameLayout {
         private final int slop = ViewConfiguration.get(a).getScaledTouchSlop();
         private float downX, downY;
         private boolean dragging, decided, overChrome;
-        private android.view.VelocityTracker vt;
+        private VelocityTracker vt;
 
         DragLayout(Context c) { super(c); }
 
@@ -936,7 +961,7 @@ public final class MediaViewer {
                     // жести на панелях (стрічка мініатюр гортається вбік) — не «потягнути, щоб закрити»
                     overChrome = inside(top, e.getX(), e.getY()) || inside(bottom, e.getX(), e.getY());
                     if (vt != null) vt.recycle();
-                    vt = android.view.VelocityTracker.obtain();
+                    vt = VelocityTracker.obtain();
                     vt.addMovement(e);
                     break;
                 case MotionEvent.ACTION_MOVE: {

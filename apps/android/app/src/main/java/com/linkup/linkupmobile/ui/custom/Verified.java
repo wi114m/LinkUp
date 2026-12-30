@@ -2,6 +2,7 @@ package com.linkup.linkupmobile.ui.custom;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.DynamicDrawableSpan;
@@ -19,7 +20,7 @@ public final class Verified {
         if (d == null) return name;
         int s = Math.round(textSizePx * 0.95f);
         d.setBounds(0, 0, s, s);
-        int align = android.os.Build.VERSION.SDK_INT >= 29 ? DynamicDrawableSpan.ALIGN_CENTER : DynamicDrawableSpan.ALIGN_BASELINE;
+        int align = Build.VERSION.SDK_INT >= 29 ? DynamicDrawableSpan.ALIGN_CENTER : DynamicDrawableSpan.ALIGN_BASELINE;
         sb.setSpan(new ImageSpan(d, align), sb.length() - 1, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return sb;
     }

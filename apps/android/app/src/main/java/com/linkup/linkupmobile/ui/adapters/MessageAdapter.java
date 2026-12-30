@@ -1,29 +1,92 @@
 package com.linkup.linkupmobile.ui.adapters;
 
-import com.linkup.linkupmobile.utils.L;
-
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
+import android.util.TypedValue;
+import android.view.GestureDetector;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.RequestBuilder;
+import com.bumptech.glide.RequestManager;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
-import com.linkup.linkupmobile.data.model.Message;
+import com.linkup.linkupmobile.data.api.ContentFormat;
 import com.linkup.linkupmobile.data.api.MediaInfo;
-import com.linkup.linkupmobile.ui.chat.ChatActivity;
-import com.linkup.linkupmobile.ui.chat.ReactionChips;
-import com.linkup.linkupmobile.ui.chat.MediaBinder;
-import com.linkup.linkupmobile.ui.chat.BotUi;
+import com.linkup.linkupmobile.data.api.MediaRestore;
+import com.linkup.linkupmobile.data.model.Message;
 import com.linkup.linkupmobile.data.repository.Bots;
+import com.linkup.linkupmobile.ui.chat.AlbumGrid;
+import com.linkup.linkupmobile.ui.chat.BotUi;
+import com.linkup.linkupmobile.ui.chat.ChatActivity;
+import com.linkup.linkupmobile.ui.chat.IMessageBubble;
+import com.linkup.linkupmobile.ui.chat.LinkPreview;
+import com.linkup.linkupmobile.ui.chat.MediaBinder;
+import com.linkup.linkupmobile.ui.chat.Mentions;
+import com.linkup.linkupmobile.ui.chat.ReactionChips;
+import com.linkup.linkupmobile.ui.chat.SpoilerSpan;
+import com.linkup.linkupmobile.ui.custom.ClockDrawable;
+import com.linkup.linkupmobile.ui.custom.FlowRow;
+import com.linkup.linkupmobile.utils.A11y;
+import com.linkup.linkupmobile.utils.AppPrefs;
+import com.linkup.linkupmobile.utils.AutoDownload;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.ChatLook;
+import com.linkup.linkupmobile.utils.DesignConcept;
+import com.linkup.linkupmobile.utils.Img;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.MultiReply;
+import com.linkup.linkupmobile.utils.Spoiler;
+import com.linkup.linkupmobile.utils.Springs;
+import com.linkup.linkupmobile.utils.theme.ThemeRuntime;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -31,8 +94,18 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Повідомлення чату у стилі десктопа: акцентні власні бульбашки, скляні вхідні,
@@ -97,6 +170,57 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         });
     }
 
+    // Поява нових повідомлень (як у Telegram: виїжджає з поля вводу, а не «вистрибує»)
+
+    private final Set<String> seenRows = new HashSet<>();
+    private final Map<String, Long> arrived = new HashMap<>();
+    private final long createdAt = SystemClock.uptimeMillis();
+
+    private void arrive(MessageViewHolder h, Message m, int position, boolean mine) {
+        View v = h.itemView;
+        String id = m.getId();
+        if (id == null) return;
+        // ключ без id: тимчасове повідомлення після надсилання отримує справжній id — двічі не анімуємо
+        String key = (m.getSenderId() != null ? m.getSenderId() : "") + '\u0001' + (m.getRaw() != null ? m.getRaw() : m.getContent());
+        boolean fresh = seenRows.add(id);
+        long now = SystemClock.uptimeMillis();
+        boolean recentSame = arrived.containsKey(key) && now - arrived.get(key) < 6000;
+        if (!fresh || recentSame || now - createdAt < 1500 || position < getItemCount() - 2
+                || !DesignConcept.motion()) return;
+        arrived.put(key, now);
+        v.animate().cancel();
+        v.setPivotX(mine ? v.getWidth() : 0f);
+        v.setPivotY(v.getHeight());
+        float d = v.getResources().getDisplayMetrics().density;
+        v.setTranslationY(mine ? 34 * d : 18 * d);
+        v.setScaleX(mine ? 0.92f : 0.96f);
+        v.setScaleY(mine ? 0.92f : 0.96f);
+        v.setAlpha(mine ? 0.35f : 0f);
+        v.animate().translationY(0f).scaleX(1f).scaleY(1f).alpha(1f)
+                .setStartDelay(0)
+                .setDuration(mine ? 300 : 260)
+                .setInterpolator(new PathInterpolator(0.2f, 0.9f, 0.25f, 1f))
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override public void onAnimationCancel(Animator an) { settleRow(v); }
+                    @Override public void onAnimationEnd(Animator an) { v.animate().setListener(null); }
+                }).start();
+    }
+
+    private static void settleRow(View v) {
+        v.animate().setListener(null);
+        v.setTranslationY(0f);
+        v.setScaleX(1f);
+        v.setScaleY(1f);
+        v.setAlpha(1f);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull MessageViewHolder h) {
+        h.itemView.animate().cancel();
+        settleRow(h.itemView);
+        super.onViewRecycled(h);
+    }
+
     private boolean isMine(Message m) {
         return m != null && m.getSenderId() != null && currentUserId != null
                 && m.getSenderId().trim().equals(currentUserId.trim());
@@ -113,11 +237,11 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         int layout = viewType == TYPE_ME ? R.layout.item_message_me : R.layout.item_message_other;
         MessageViewHolder h = new MessageViewHolder(LayoutInflater.from(parent.getContext()).inflate(layout, parent, false));
         // Розмір тексту з налаштувань (Оформлення)
-        if (h.textContent != null) h.textContent.setTextSize(com.linkup.linkupmobile.utils.AppPrefs.textSize(parent.getContext()));
+        if (h.textContent != null) h.textContent.setTextSize(AppPrefs.textSize(parent.getContext()));
         return h;
     }
 
-    // ═════════════ Групування й дати ═════════════
+    // Групування й дати
 
     private static ZonedDateTime time(Message m) {
         if (m == null || m.getCreatedAt() == null) return null;
@@ -176,7 +300,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
 
         if (h.bubble != null) {
             h.bubble.setBackground(bubbleBg(h.bubble.getContext(), mine, first, last, h.joined));
-            if (!mine && m.isMentionsMe()) h.bubble.setBackground(com.linkup.linkupmobile.ui.chat.Mentions.mentionBubble(h.bubble.getContext(), last));
+            if (!mine && m.isMentionsMe()) h.bubble.setBackground(Mentions.mentionBubble(h.bubble.getContext(), last));
         }
 
         if (!mine) {
@@ -207,23 +331,31 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
      * Бульбашка в «стосі» (як у Telegram): з боку автора кути між повідомленнями однієї пачки малі,
      * верхній кут першої й нижній останньої — звичайні; хвостик — лише в останньої.
      */
-    private static android.graphics.drawable.Drawable bubbleBg(Context c, boolean mine, boolean first, boolean last, boolean joined) {
+    private static Drawable bubbleBg(Context c, boolean mine, boolean first, boolean last, boolean joined) {
         float d = c.getResources().getDisplayMetrics().density;
         int col;
         if (mine) {
-            col = com.linkup.linkupmobile.utils.LuTheme.accent(c);
-            android.util.TypedValue tv = new android.util.TypedValue();
-            if (c.getTheme().resolveAttribute(R.attr.luAccent, tv, true) && tv.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT
-                    && tv.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT) col = tv.data;
+            col = LuTheme.accent(c);
+            TypedValue tv = new TypedValue();
+            if (c.getTheme().resolveAttribute(R.attr.luAccent, tv, true) && tv.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                    && tv.type <= TypedValue.TYPE_LAST_COLOR_INT) col = tv.data;
+            // тема з файлу: окремий колір своїх бульбашок або її акцент
+            Integer themed = ThemeRuntime.value("bubbleOut");
+            if (themed == null) themed = ThemeRuntime.accent();
+            if (themed != null) col = themed;
+            Integer own = ChatLook.currentBubble(); // оформлення цього чату
+            if (own != null) col = own;
         } else {
             col = c.getColor(R.color.lu_bubble_in);
         }
-        return new com.linkup.linkupmobile.ui.chat.IMessageBubble(d, col, mine, first, last, joined);
+        if (DesignConcept.enabled(c)) // тестовий концепт (лише debug + прихований перемикач)
+            return DesignConcept.bubble(c, mine, first, last, col);
+        return new IMessageBubble(d, col, mine, first, last, joined);
     }
 
     /** Картка з нижніми прямими кутами — щоб підпис під нею читався як частина тієї ж бульбашки. */
-    private static final android.view.ViewOutlineProvider JOIN_OUTLINE = new android.view.ViewOutlineProvider() {
-        @Override public void getOutline(View v, android.graphics.Outline o) {
+    private static final ViewOutlineProvider JOIN_OUTLINE = new ViewOutlineProvider() {
+        @Override public void getOutline(View v, Outline o) {
             float r = 18 * v.getResources().getDisplayMetrics().density;
             o.setRoundRect(0, 0, v.getWidth(), v.getHeight() + Math.round(r), r);
         }
@@ -239,7 +371,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         if (lp.width != w) lp.width = w;
         h.bubble.setLayoutParams(lp);
         h.bubble.setElevation(0f); // iMessage: пласкі бульбашки без тіні
-        h.cardMessagePhoto.setOutlineProvider(joined ? JOIN_OUTLINE : android.view.ViewOutlineProvider.BACKGROUND);
+        h.cardMessagePhoto.setOutlineProvider(joined ? JOIN_OUTLINE : ViewOutlineProvider.BACKGROUND);
         h.cardMessagePhoto.setClipToOutline(true);
         h.cardMessagePhoto.invalidateOutline();
     }
@@ -249,37 +381,74 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
 
     public void setLinkPreviews(boolean on) { linkPreviews = on; }
 
-    // ═════════════ Пошук у чаті: підсвітка збігів ═════════════
+    // Пошук у чаті: підсвітка збігів
 
     private String search;
 
     /** Запит пошуку в чаті (null — пошук закрили): збіги в бульбашках підсвічуються. */
     public void setSearch(String q) {
         String n = q == null || q.trim().isEmpty() ? null : q.trim();
-        if (java.util.Objects.equals(n, search)) return;
+        if (Objects.equals(n, search)) return;
         search = n;
         notifyItemRangeChanged(0, getItemCount(), "SEARCH");
     }
 
+    /** Повідомлення, де вже відкрили спойлер (поки працює застосунок). */
+    private static final Set<String> revealedSpoilers = new HashSet<>();
+
+    /** Текст із ~тегами й спойлерами ||…|| (затерті, доки не торкнуться). */
+    private CharSequence spoilered(Context c, Message m, String content, boolean mine) {
+        if (!Spoiler.has(content))
+            return Mentions.decorate(c, content, mine);
+        Spoiler.Parsed p = Spoiler.parse(content);
+        SpannableString s = new SpannableString(Mentions.decorate(c, p.text, mine));
+        boolean open = m.getId() != null && revealedSpoilers.contains(m.getId());
+        int col = mine ? 0xCCFFFFFF : ColorUtils.setAlphaComponent(c.getColor(R.color.lu_text_secondary), 0xCC);
+        for (int[] r : p.ranges) {
+            SpoilerSpan sp = new SpoilerSpan(col);
+            sp.revealed = open;
+            s.setSpan(sp, r[0], r[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return s;
+    }
+
+    /** Тап по повідомленню із затертим спойлером — відкрити. true — було що відкривати. */
+    static boolean revealSpoiler(MessageViewHolder h) {
+        if (h.textContent == null || h.bound == null || !(h.textContent.getText() instanceof Spanned)) return false;
+        Spanned t = (Spanned) h.textContent.getText();
+        SpoilerSpan[] sp = t.getSpans(0, t.length(), SpoilerSpan.class);
+        boolean any = false;
+        for (SpoilerSpan x : sp) if (!x.revealed) { x.revealed = true; any = true; }
+        if (!any) return false;
+        if (h.bound.getId() != null) revealedSpoilers.add(h.bound.getId());
+        if (h.baseText instanceof Spanned) { // підсвітка пошуку будує копію з baseText — там теж відкрити
+            for (SpoilerSpan x : ((Spanned) h.baseText).getSpans(0, h.baseText.length(),
+                    SpoilerSpan.class)) x.revealed = true;
+        }
+        h.textContent.setText(h.textContent.getText()); // перемалювати
+        h.textContent.announceForAccessibility(h.textContent.getText());
+        return true;
+    }
+
     private CharSequence marked(CharSequence base, boolean mine, Context c) {
         if (search == null || base == null) return base;
-        String hay = base.toString().toLowerCase(java.util.Locale.ROOT);
-        String needle = search.toLowerCase(java.util.Locale.ROOT);
+        String hay = base.toString().toLowerCase(Locale.ROOT);
+        String needle = search.toLowerCase(Locale.ROOT);
         if (hay.length() != base.length()) return base; // рідкісні літери змінюють довжину — без підсвітки
         int at = hay.indexOf(needle);
         if (at < 0) return base;
-        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(base);
-        int bg = mine ? 0x66FFFFFF : androidx.core.graphics.ColorUtils.setAlphaComponent(com.linkup.linkupmobile.utils.LuTheme.accent(c), 0x55);
+        SpannableStringBuilder b = new SpannableStringBuilder(base);
+        int bg = mine ? 0x66FFFFFF : ColorUtils.setAlphaComponent(LuTheme.accent(c), 0x55);
         while (at >= 0) {
-            b.setSpan(new android.text.style.BackgroundColorSpan(bg), at, at + needle.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.setSpan(new BackgroundColorSpan(bg), at, at + needle.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             at = hay.indexOf(needle, at + needle.length());
         }
         return b;
     }
 
-    // ═════════════ Вибір кількох повідомлень ═════════════
+    // Вибір кількох повідомлень
 
-    private final java.util.Set<String> picked = new java.util.LinkedHashSet<>();
+    private final Set<String> picked = new LinkedHashSet<>();
     private boolean picking;
 
     public boolean isPicking() { return picking; }
@@ -304,7 +473,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
 
     /** Вибрані — у порядку чату. */
     public List<Message> pickedMessages() {
-        List<Message> out = new java.util.ArrayList<>();
+        List<Message> out = new ArrayList<>();
         for (Message m : messageList) if (m.getId() != null && picked.contains(m.getId())) out.add(m);
         return out;
     }
@@ -312,7 +481,9 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     /** Усі медіа альбому, до якого належить повідомлення (або воно саме). */
     public List<Message> albumMembers(Message m) {
         int p = messageList.indexOf(m);
-        if (p < 0 || albumOf(m) == null) return java.util.Collections.singletonList(m);
+        if (p < 0 && m != null && m.getId() != null) // старий об'єкт після оновлення списку — шукаємо за id
+            for (int i = 0; i < messageList.size(); i++) if (m.getId().equals(messageList.get(i).getId())) { p = i; break; }
+        if (p < 0 || albumOf(m) == null) return Collections.singletonList(m);
         return albumItems(albumHost(p));
     }
 
@@ -328,9 +499,9 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     }
 
     /** Кружечок вибору ліворуч (вибраний — з галочкою) і легка підсвітка рядка. */
-    private static final class PickMark extends android.graphics.drawable.Drawable {
-        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Path tick = new android.graphics.Path();
+    private static final class PickMark extends Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path tick = new Path();
         private final boolean on;
         private final float d;
         private final int accent, hint;
@@ -338,14 +509,14 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         PickMark(Context c, boolean on) {
             this.on = on;
             d = c.getResources().getDisplayMetrics().density;
-            accent = com.linkup.linkupmobile.utils.LuTheme.accent(c);
+            accent = LuTheme.accent(c);
             hint = c.getColor(R.color.lu_text_hint);
         }
 
-        @Override public void draw(@NonNull android.graphics.Canvas c) {
-            android.graphics.Rect b = getBounds();
+        @Override public void draw(@NonNull Canvas c) {
+            Rect b = getBounds();
             if (on) {
-                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setStyle(Paint.Style.FILL);
                 p.setColor((accent & 0x00FFFFFF) | 0x1C000000);
                 c.drawRect(b, p);
             }
@@ -353,10 +524,10 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
             if (on) {
                 p.setColor(accent);
                 c.drawCircle(cx, cy, r, p);
-                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(2.2f * d);
-                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-                p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeJoin(Paint.Join.ROUND);
                 p.setColor(Color.WHITE);
                 tick.reset();
                 tick.moveTo(cx - 5 * d, cy + 0.2f * d);
@@ -364,7 +535,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
                 tick.lineTo(cx + 5 * d, cy - 3.4f * d);
                 c.drawPath(tick, p);
             } else {
-                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(1.6f * d);
                 p.setColor(hint);
                 c.drawCircle(cx, cy, r, p);
@@ -372,25 +543,25 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         }
 
         @Override public void setAlpha(int a) { }
-        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
-        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    // ═════════════ Альбоми ═════════════
+    // Альбоми
 
-    private final java.util.Map<Message, Object[]> infoCache = new java.util.WeakHashMap<>();
+    private final Map<Message, Object[]> infoCache = new WeakHashMap<>();
     /** Підпис учасників показаного альбому (id першого → підпис) і сховані рядки — щоб знати, що перемалювати. */
-    private final java.util.Map<String, String> albumShown = new java.util.HashMap<>();
-    private final java.util.Set<String> hiddenRows = new java.util.HashSet<>();
-    private final java.util.Set<Message> flying = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Map<String, String> albumShown = new HashMap<>();
+    private final Set<String> hiddenRows = new HashSet<>();
+    private final Set<Message> flying = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean albumsPosted;
 
     private MediaInfo info(Message m) {
         String raw = m != null ? m.getRaw() : null;
         if (m == null) return MediaInfo.parse(null);
         Object[] c = infoCache.get(m);
-        if (c != null && java.util.Objects.equals(c[0], raw)) return (MediaInfo) c[1];
+        if (c != null && Objects.equals(c[0], raw)) return (MediaInfo) c[1];
         MediaInfo mi = MediaInfo.parse(raw);
         infoCache.put(m, new Object[]{raw, mi});
         return mi;
@@ -417,7 +588,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     }
 
     private List<Message> albumItems(int host) {
-        List<Message> out = new java.util.ArrayList<>();
+        List<Message> out = new ArrayList<>();
         Message m = at(host);
         if (m == null) return out;
         out.add(m);
@@ -496,22 +667,22 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     private void bindAlbum(MessageViewHolder h, List<Message> items) {
         if (h.imgMessagePhoto == null) return;
         ViewGroup box = (ViewGroup) h.imgMessagePhoto.getParent();
-        com.linkup.linkupmobile.ui.chat.AlbumGrid g = box.findViewWithTag(com.linkup.linkupmobile.ui.chat.AlbumGrid.TAG);
+        AlbumGrid g = box.findViewWithTag(AlbumGrid.TAG);
         if (items == null) {
             if (g != null) g.setVisibility(View.GONE);
             h.imgMessagePhoto.setVisibility(View.VISIBLE);
             return;
         }
         if (g == null) {
-            g = new com.linkup.linkupmobile.ui.chat.AlbumGrid(h.itemView.getContext());
-            box.addView(g, 0, new android.widget.FrameLayout.LayoutParams(-2, -2));
+            g = new AlbumGrid(h.itemView.getContext());
+            box.addView(g, 0, new FrameLayout.LayoutParams(-2, -2));
         }
         g.setVisibility(View.VISIBLE);
         Glide.with(h.itemView.getContext()).clear(h.imgMessagePhoto);
         h.imgMessagePhoto.setVisibility(View.GONE);
         if (h.videoPlay != null) h.videoPlay.setVisibility(View.GONE);
-        ((androidx.cardview.widget.CardView) h.cardMessagePhoto).setCardBackgroundColor(0x33FFFFFF);
-        g.bind(items, this::isFlying, new com.linkup.linkupmobile.ui.chat.AlbumGrid.Tap() {
+        ((CardView) h.cardMessagePhoto).setCardBackgroundColor(0x33FFFFFF);
+        g.bind(items, this::isFlying, new AlbumGrid.Tap() {
             @Override public void open(Message m, View tile) {
                 ChatActivity a = getActivity(tile);
                 if (a != null) a.openMedia(m, tile);
@@ -532,16 +703,12 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         if (h.imgAvatar == null) return;
         if (h.avatarLetter != null) h.avatarLetter.setVisibility(View.GONE);
         if (m.getSenderAvatarUrl() != null && !m.getSenderAvatarUrl().isEmpty()) {
-            Glide.with(h.itemView.getContext()).load(com.linkup.linkupmobile.utils.Img.avatar(m.getSenderAvatarUrl()))
-                    .placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(h.imgAvatar);
+            Glide.with(h.itemView.getContext()).load(Img.avatar(m.getSenderAvatarUrl()))
+                    .placeholder(LetterAvatar.of(m.getSenderName())).error(LetterAvatar.of(m.getSenderName()))
+                    .transform(AvatarCrop.get()).into(h.imgAvatar);
         } else {
             Glide.with(h.itemView.getContext()).clear(h.imgAvatar);
-            h.imgAvatar.setImageResource(R.drawable.lu_avatar_placeholder);
-            String n = m.getSenderName() != null ? m.getSenderName().trim() : "";
-            if (!n.isEmpty() && h.avatarLetter != null) {
-                h.avatarLetter.setText(n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
-                h.avatarLetter.setVisibility(View.VISIBLE);
-            }
+            h.imgAvatar.setImageDrawable(LetterAvatar.of(m.getSenderName()));
         }
         h.imgAvatar.setOnClickListener(v -> {
             ChatActivity a = getActivity(v);
@@ -549,7 +716,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         });
     }
 
-    // ═════════════ Основне прив'язування ═════════════
+    // Основне прив'язування
 
     @Override
     public void onBindViewHolder(@NonNull MessageViewHolder h, int position) {
@@ -557,6 +724,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         if (albumTail(position)) { hideRow(h, message, position); return; }
         showRow(h, message);
         boolean isMe = isMine(message);
+        arrive(h, message, position, isMe);
 
         MediaInfo media = info(message);
         MediaInfo.Type type = media.type;
@@ -569,7 +737,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         boolean isVideo = type == MediaInfo.Type.VIDEO;
         boolean inBubbleMedia = type == MediaInfo.Type.VOICE || type == MediaInfo.Type.AUDIO
                 || type == MediaInfo.Type.FILE || type == MediaInfo.Type.CONTACT || type == MediaInfo.Type.CALL
-                || type == MediaInfo.Type.CAPSULE;
+                || type == MediaInfo.Type.CAPSULE || type == MediaInfo.Type.POLL;
 
         boolean hasImage = !isSticker && !isVideo && message.getImageUrl() != null && !message.getImageUrl().isEmpty();
         boolean hasVisual = hasImage || isSticker || isVideo || album != null; // картка над бульбашкою
@@ -615,14 +783,14 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
 
         // Текст (з підсвіткою збігів, поки відкритий пошук у чаті)
         if (h.textContent != null) {
-            h.baseText = hasText ? com.linkup.linkupmobile.ui.chat.Mentions.decorate(h.textContent.getContext(), content, isMe) : null;
+            h.baseText = hasText ? spoilered(h.textContent.getContext(), message, content, isMe) : null;
             h.baseMine = isMe;
             h.textContent.setText(h.baseText != null ? marked(h.baseText, isMe, h.textContent.getContext()) : "");
             h.textContent.setVisibility(hasText ? View.VISIBLE : View.GONE);
         }
         // прев'ю першого посилання — лише під звичайним текстом
         if (h.bubble instanceof ViewGroup)
-            com.linkup.linkupmobile.ui.chat.LinkPreview.bind((ViewGroup) h.bubble,
+            LinkPreview.bind((ViewGroup) h.bubble,
                     hasText && type == MediaInfo.Type.TEXT && !hasVisual ? content : null, isMe, linkPreviews);
         boolean hasKb = bindKb(h, message);
         if (h.bubble != null) {
@@ -643,6 +811,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
 
         bindTime(h, tail);
         if (isMe) bindStatus(h, tail);
+        bindA11y(h, message, tail, album != null ? album.size() : 0);
 
         // Довге натискання — контекстне меню
         final boolean menuOnBubble = hasText || inBubbleMedia || hasHead;
@@ -675,7 +844,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         applyPick(h, message);
     }
 
-    // ═════════════ Переслано / відповідь ═════════════
+    // Переслано / відповідь
 
     /** Повідомлення за id (спершу шукаємо вище — оригінал зазвичай раніше). */
     private Message find(String id, int from) {
@@ -709,6 +878,30 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         return n != null && !n.trim().isEmpty() && !looksEncrypted(n) ? n.trim() : L.t("Користувач");
     }
 
+    /**
+     * TalkBack: увесь рядок читається одним реченням — хто, коли, що (медіа — словами), статус мого.
+     * Окремі кнопки всередині (відтворити, відкрити фото) лишаються доступними.
+     */
+    private void bindA11y(MessageViewHolder h, Message m, Message tail, int albumSize) {
+        String raw = m.getRaw() != null ? m.getRaw() : m.getContent();
+        String body;
+        if (albumSize > 1) body = L.t("Альбом:") + " " + albumSize;
+        else {
+            body = raw != null ? ContentFormat.displayText(raw) : "";
+            if (body == null || body.isEmpty()) body = m.getContent() != null ? m.getContent() : "";
+        }
+        boolean mine = isMine(m);
+        h.itemView.setContentDescription(A11y.message(
+                mine ? null : displayName(h.itemView, m), body, tail.getTimestamp(), mine, tail.getLocalStatus(), m.isEdited()));
+        // «Натисніть, щоб завантажити» (автозавантаження вимкнено) не перетираємо
+        if (h.imgMessagePhoto != null && !L.t("Натисніть, щоб завантажити").contentEquals(
+                h.imgMessagePhoto.getContentDescription() != null ? h.imgMessagePhoto.getContentDescription() : "")) {
+            MediaInfo.Type t = info(m).type;
+            h.imgMessagePhoto.setContentDescription(t == MediaInfo.Type.VIDEO ? L.t("Відео, відкрити")
+                    : t == MediaInfo.Type.STICKER ? L.t("Стікер") : L.t("Фото, відкрити"));
+        }
+    }
+
     /** Ім'я автора: з учасників чату (як у профілі), інакше — з повідомлення. */
     private String displayName(View v, Message m) {
         ChatActivity a = getActivity(v);
@@ -721,7 +914,7 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     private boolean bindKb(MessageViewHolder h, Message m) {
         if (!(h.bubble instanceof ViewGroup)) return false;
         boolean mine = isMine(m);
-        java.util.List<java.util.List<Bots.Btn>> rows = mine || m.getId() == null ? null : Bots.keyboard(m.getId());
+        List<List<Bots.Btn>> rows = mine || m.getId() == null ? null : Bots.keyboard(m.getId());
         return BotUi.bindKeyboard((ViewGroup) h.bubble, m.getId(), rows, mine, (id, b, v) -> {
             ChatActivity a = getActivity(v);
             if (a != null) a.pressBotButton(id, b, v);
@@ -731,9 +924,9 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     /** Короткий текст повідомлення для цитати. */
     public static String quoteText(Message o) {
         if (o == null) return "";
-        if (o.getImageUrl() != null && !o.getImageUrl().isEmpty()) return com.linkup.linkupmobile.data.api.ContentFormat.PHOTO_PLACEHOLDER;
+        if (o.getImageUrl() != null && !o.getImageUrl().isEmpty()) return ContentFormat.PHOTO_PLACEHOLDER;
         String raw = o.getRaw() != null ? o.getRaw() : o.getContent();
-        String t = com.linkup.linkupmobile.data.api.ContentFormat.previewText(raw);
+        String t = ContentFormat.previewText(raw);
         return t != null ? t.replace('\n', ' ') : "";
     }
 
@@ -741,13 +934,15 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     private boolean bindHead(MessageViewHolder h, Message m, boolean mine, int position) {
         if (h.head == null) return false;
         boolean fwd = m.isForwarded();
-        String rid = m.getReplyToId();
-        if (!fwd && rid == null) {
+        List<String> qids = m.quoteIds();
+        boolean multi = qids.size() >= MultiReply.MIN;
+        String rid = qids.size() == 1 ? qids.get(0) : null;
+        if (!fwd && qids.isEmpty()) {
             h.head.setVisibility(View.GONE);
             return false;
         }
         Context c = h.itemView.getContext();
-        int accent = com.linkup.linkupmobile.utils.LuTheme.accent(c);
+        int accent = LuTheme.accent(c);
         h.head.setVisibility(View.VISIBLE);
 
         h.fwdLabel.setVisibility(fwd ? View.VISIBLE : View.GONE);
@@ -755,23 +950,28 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
             int col = mine ? 0xE6FFFFFF : accent;
             h.fwdLabel.setText(L.t("Переслано від") + " " + forwardName(h.itemView, m));
             h.fwdLabel.setTextColor(col);
-            android.graphics.drawable.Drawable ic = h.fwdLabel.getCompoundDrawablesRelative()[0];
+            Drawable ic = h.fwdLabel.getCompoundDrawablesRelative()[0];
             if (ic != null) ic.setTint(col);
         }
 
+        ChatActivity host = getActivity(h.itemView);
+        boolean complete = host != null && host.historyComplete();
         h.quote.setVisibility(rid != null ? View.VISIBLE : View.GONE);
+        bindMultiQuotes(h, multi ? qids : null, mine, fwd, position, complete, accent);
         if (rid != null) {
             Message o = find(rid, position);
-            String name = o == null ? L.t("Повідомлення") : (isMine(o) ? L.t("Ви") : displayName(h.itemView, o));
-            String txt = o == null ? L.t("Натисніть, щоб знайти") : quoteText(o);
+            MultiReply.Status st = MultiReply.resolve(o != null, complete);
+            String name = o == null ? L.message() : (isMine(o) ? L.t("Ви") : displayName(h.itemView, o));
+            String txt = st == MultiReply.Status.DELETED ? L.t("Повідомлення видалено")
+                    : o == null ? L.t("Натисніть, щоб знайти") : quoteText(o);
             h.quoteName.setText(name);
-            h.quoteText.setText(txt);
+            h.quoteText.setText(Spoiler.mask(txt));
             int nameCol = mine ? 0xFFFFFFFF : (o != null && !isMine(o) && isGroupChat ? nameColor(o.getSenderId()) : accent);
             h.quoteName.setTextColor(nameCol);
             h.quoteText.setTextColor(mine ? 0xD9FFFFFF : c.getColor(R.color.lu_text_secondary));
-            ((android.graphics.drawable.GradientDrawable) h.quoteBar.getBackground()).setColor(mine ? 0xFFFFFFFF : nameCol);
-            ((android.graphics.drawable.GradientDrawable) h.quote.getBackground())
-                    .setColor(mine ? 0x26FFFFFF : androidx.core.graphics.ColorUtils.setAlphaComponent(nameCol, 0x1C));
+            ((GradientDrawable) h.quoteBar.getBackground()).setColor(mine ? 0xFFFFFFFF : nameCol);
+            ((GradientDrawable) h.quote.getBackground())
+                    .setColor(mine ? 0x26FFFFFF : ColorUtils.setAlphaComponent(nameCol, 0x1C));
             h.quote.setOnClickListener(v -> {
                 ChatActivity a = getActivity(v);
                 if (a != null) a.jumpToMessage(rid);
@@ -782,10 +982,80 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         return true;
     }
 
+    /**
+     * Відповідь на кілька повідомлень: компактний блок — по рядку «Ім'я: текст» на цитату.
+     * Тап по рядку — до оригіналу з підсвіткою; видаленого оригіналу немає — «Повідомлення видалено».
+     */
+    private void bindMultiQuotes(MessageViewHolder h, List<String> ids, boolean mine, boolean fwd, int position, boolean complete, int accent) {
+        if (ids == null) {
+            if (h.multiQuotes != null) h.multiQuotes.setVisibility(View.GONE);
+            return;
+        }
+        Context c = h.itemView.getContext();
+        float d = c.getResources().getDisplayMetrics().density;
+        if (h.multiQuotes == null) {
+            h.multiQuotes = new LinearLayout(c);
+            h.multiQuotes.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(10 * d);
+            h.multiQuotes.setBackground(bg);
+            h.multiQuotes.setPadding(Math.round(4 * d), Math.round(3 * d), Math.round(8 * d), Math.round(3 * d));
+            h.head.addView(h.multiQuotes, new LinearLayout.LayoutParams(-1, -2));
+        }
+        h.multiQuotes.setVisibility(View.VISIBLE);
+        ((GradientDrawable) h.multiQuotes.getBackground())
+                .setColor(mine ? 0x26FFFFFF : ColorUtils.setAlphaComponent(accent, 0x1C));
+        ((ViewGroup.MarginLayoutParams) h.multiQuotes.getLayoutParams()).topMargin = fwd ? Math.round(4 * d) : 0;
+        while (h.multiQuotes.getChildCount() > ids.size()) h.multiQuotes.removeViewAt(h.multiQuotes.getChildCount() - 1);
+        for (int i = 0; i < ids.size(); i++) {
+            TextView row;
+            if (i < h.multiQuotes.getChildCount()) row = (TextView) h.multiQuotes.getChildAt(i);
+            else {
+                row = new TextView(c);
+                row.setTextSize(12.5f);
+                row.setSingleLine(true);
+                row.setEllipsize(TextUtils.TruncateAt.END);
+                row.setPadding(Math.round(6 * d), Math.round(2 * d), 0, Math.round(2 * d));
+                GradientDrawable bar = new GradientDrawable();
+                bar.setSize(Math.round(3 * d), Math.round(14 * d));
+                bar.setCornerRadius(2 * d);
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(bar, null, null, null);
+                row.setCompoundDrawablePadding(Math.round(6 * d));
+                h.multiQuotes.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            final String id = ids.get(i);
+            Message o = find(id, position);
+            MultiReply.Status st = MultiReply.resolve(o != null, complete);
+            int nameCol = mine ? 0xFFFFFFFF : (o != null && !isMine(o) && isGroupChat ? nameColor(o.getSenderId()) : accent);
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            if (o != null) {
+                sb.append(isMine(o) ? L.t("Ви") : displayName(h.itemView, o)).append(": ");
+                sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), 0);
+                sb.setSpan(new ForegroundColorSpan(nameCol), 0, sb.length(), 0);
+                sb.append(quoteText(o));
+            } else {
+                sb.append(st == MultiReply.Status.DELETED
+                        ? L.t("Повідомлення видалено") : L.t("Натисніть, щоб знайти"));
+                sb.setSpan(new StyleSpan(Typeface.ITALIC), 0, sb.length(), 0);
+            }
+            row.setText(sb);
+            row.setTextColor(mine ? 0xD9FFFFFF : c.getColor(R.color.lu_text_secondary));
+            Drawable bar = row.getCompoundDrawablesRelative()[0];
+            if (bar instanceof GradientDrawable)
+                ((GradientDrawable) bar).setColor(mine ? 0xFFFFFFFF : nameCol);
+            row.setOnClickListener(st == MultiReply.Status.DELETED ? null : v -> {
+                ChatActivity a = getActivity(v);
+                if (a != null) a.jumpToMessage(id);
+            });
+            row.setClickable(st != MultiReply.Status.DELETED);
+            row.setOnLongClickListener(v -> h.quote.performLongClick()); // довге натискання — меню повідомлення, як на цитаті
+        }
+    }
+
     /** Картка над бульбашкою: фото (240×240), відео (обкладинка + ▶) або стікер (без фону). */
     private void bindVisual(MessageViewHolder h, Message message, MediaInfo media, boolean isImage, boolean isSticker, boolean isVideo) {
         float d = h.itemView.getResources().getDisplayMetrics().density;
-        androidx.cardview.widget.CardView card = (androidx.cardview.widget.CardView) h.cardMessagePhoto;
+        CardView card = (CardView) h.cardMessagePhoto;
         ViewGroup.LayoutParams lp = h.imgMessagePhoto.getLayoutParams();
         if (isSticker) {
             lp.width = lp.height = Math.round(150 * d);
@@ -804,22 +1074,45 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         h.imgMessagePhoto.setLayoutParams(lp);
         if (h.videoPlay != null) h.videoPlay.setVisibility(isVideo ? View.VISIBLE : View.GONE);
 
-        com.bumptech.glide.RequestManager g = Glide.with(h.itemView.getContext());
+        RequestManager g = Glide.with(h.itemView.getContext());
         if (isSticker && media.stickerLocal != null) {
             g.clear(h.imgMessagePhoto);
             h.imgMessagePhoto.setImageResource(MediaBinder.localSticker(media.stickerLocal));
         } else if (isSticker) {
-            g.load(media.url).fitCenter().into(h.imgMessagePhoto);
+            withRestore(h, g.load(media.url).fitCenter().error(R.drawable.lu_media_gone), media.url).into(h.imgMessagePhoto);
         } else if (isVideo) {
             String vt = MediaInfo.videoThumb(media.url);
-            g.load(MediaInfo.isLocal(vt) ? android.net.Uri.parse(vt) : vt).placeholder(R.drawable.lu_skeleton_bubble).centerCrop().into(h.imgMessagePhoto);
+            if (deferMedia(h, isMine(message), AutoDownload.Kind.VIDEO, vt, g)) {
+                // автозавантаження вимкнено — лише кеш, інакше «завантажити»
+            } else
+            // без обкладинки (кадр ще вантажиться або файл в архіві) — заглушка; відео повертаємо разом з обкладинкою
+            withRestore(h, g.load(MediaInfo.isLocal(vt) ? Uri.parse(vt) : vt).placeholder(R.drawable.lu_skeleton_bubble)
+                    .error(R.drawable.lu_media_gone).centerCrop(), vt, media.url).into(h.imgMessagePhoto);
         } else {
-            g.load(com.linkup.linkupmobile.utils.Img.photo(message.getImageUrl())).placeholder(R.drawable.lu_skeleton_bubble).centerCrop().into(h.imgMessagePhoto);
+            String pu = Img.photo(message.getImageUrl());
+            if (!deferMedia(h, isMine(message), AutoDownload.Kind.PHOTO, pu, g))
+            withRestore(h, g.load(pu).placeholder(R.drawable.lu_skeleton_bubble)
+                    .error(R.drawable.lu_media_gone).centerCrop(), pu).into(h.imgMessagePhoto); // файл зник — охайна заглушка
         }
 
+        final String probe = isVideo ? media.url : isSticker ? media.url : message.getImageUrl();
+        final String deferredUrl = isVideo ? MediaInfo.videoThumb(media.url) : isImage ? Img.photo(message.getImageUrl()) : null;
         h.imgMessagePhoto.setOnClickListener(v -> {
             ChatActivity a = getActivity(v);
             if (a == null) return;
+            // не завантажено через налаштування автозавантаження — перший дотик завантажує
+            if (deferredUrl != null && Boolean.TRUE.equals(h.imgMessagePhoto.getTag(R.id.lu_deferred_tag))) {
+                AutoDownload.allow(deferredUrl);
+                int pos = h.getBindingAdapterPosition();
+                if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos);
+                return;
+            }
+            // файл зараз в архіві (або повертається) — пояснюємо, замість порожнього переглядача
+            String st = MediaRestore.state(probe);
+            if (st != null && !MediaRestore.AVAILABLE.equals(st)) {
+                MediaRestore.explain(v.getContext(), st);
+                return;
+            }
             if (isVideo || isImage) a.openMedia(message, v);
             else if (media.url != null) a.openMediaUrl(media.url, v, false);
         });
@@ -831,9 +1124,89 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         });
     }
 
+    // Автозавантаження (Wi-Fi / мобільна)
+
+    /**
+     * Автозавантаження для цієї мережі вимкнено — показуємо лише те, що вже в кеші; немає — плитка «завантажити».
+     * true — картинку вже обробили тут (виклику withRestore не треба).
+     */
+    private boolean deferMedia(MessageViewHolder h, boolean mine, AutoDownload.Kind kind,
+                               String url, RequestManager g) {
+        if (Boolean.TRUE.equals(h.imgMessagePhoto.getTag(R.id.lu_deferred_tag))) h.imgMessagePhoto.setContentDescription(null);
+        h.imgMessagePhoto.setTag(R.id.lu_deferred_tag, null);
+        if (url == null || MediaInfo.isLocal(url)
+                || AutoDownload.shouldLoad(h.itemView.getContext(), kind, url, mine)) return false;
+        h.imgMessagePhoto.setTag(R.id.lu_restore_tag, null);
+        h.imgMessagePhoto.setTag(R.id.lu_deferred_tag, Boolean.TRUE);
+        h.imgMessagePhoto.setContentDescription(L.t("Натисніть, щоб завантажити"));
+        g.load(url).onlyRetrieveFromCache(true).centerCrop().placeholder(R.drawable.lu_media_tap_download)
+                .error(R.drawable.lu_media_tap_download)
+                .listener(new RequestListener<Drawable>() {
+                    @Override public boolean onLoadFailed(@Nullable GlideException e, Object model,
+                                                          @NonNull Target<Drawable> t, boolean first) {
+                        return false;
+                    }
+                    @Override public boolean onResourceReady(@NonNull Drawable r, @NonNull Object model,
+                                                             Target<Drawable> t,
+                                                             @NonNull DataSource ds, boolean first) {
+                        h.imgMessagePhoto.setTag(R.id.lu_deferred_tag, null); // уже в кеші — тап відкриває як завжди
+                        return false;
+                    }
+                })
+                .into(h.imgMessagePhoto);
+        return true;
+    }
+
+    // Повернення з архіву
+
+    private static final int RESTORE_TRIES = 10;
+    private static final long RESTORE_RETRY_MS = 15_000;
+    private final Map<String, Integer> restoreTries = new HashMap<>();
+
+    /**
+     * Файл не відкрився, а він наш (Supabase Storage) — найімовірніше, його прибрали, бо він уже в архіві на
+     * сервері коледжу. Просимо повернути й перемальовуємо бульбашку кожні 15 с, поки не з'явиться.
+     */
+    private RequestBuilder<Drawable> withRestore(
+            MessageViewHolder h, RequestBuilder<Drawable> rb, String... urls) {
+        final Object token = new Object();
+        h.imgMessagePhoto.setTag(R.id.lu_restore_tag, token);
+        return rb.listener(new RequestListener<Drawable>() {
+            @Override
+            public boolean onLoadFailed(@Nullable GlideException e, Object model,
+                                        @NonNull Target<Drawable> target, boolean first) {
+                for (String u : urls) {
+                    if (!MediaRestore.isOurs(u)) continue;
+                    MediaRestore.request(u, state -> {
+                        if (!MediaRestore.QUEUED.equals(state)
+                                && !MediaRestore.AVAILABLE.equals(state)) return;
+                        Integer n = restoreTries.get(u);
+                        if (n != null && n >= RESTORE_TRIES) return;
+                        restoreTries.put(u, n == null ? 1 : n + 1);
+                        h.imgMessagePhoto.postDelayed(() -> {
+                            if (h.imgMessagePhoto.getTag(R.id.lu_restore_tag) != token) return; // рядок уже інший
+                            int pos = h.getBindingAdapterPosition();
+                            if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos);
+                        }, RESTORE_RETRY_MS);
+                    });
+                }
+                return false; // заглушку (error) показує сам Glide
+            }
+
+            @Override
+            public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model,
+                                           Target<Drawable> target,
+                                           @NonNull DataSource ds, boolean first) {
+                for (String u : urls) { MediaRestore.loaded(u); restoreTries.remove(u); }
+                return false;
+            }
+        });
+    }
+
     private void bindTime(MessageViewHolder h, Message m) {
         String t = m.getTimestamp() != null ? m.getTimestamp() : "";
         if (m.isEdited()) t = L.t("ред. ") + t;
+        if (m.getLocalStatus() == Message.STATUS_FAILED && isMine(m)) t = L.t("Повторити"); // тап по бульбашці — ще раз
         if (h.textTime != null) h.textTime.setText(t);
         if (h.photoTime != null) h.photoTime.setText(t);
     }
@@ -846,6 +1219,10 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
                 icon = R.drawable.ic_access_time;
                 tint = 0xB3FFFFFF;
                 break;
+            case Message.STATUS_FAILED:
+                icon = R.drawable.lu_ic_error;
+                tint = 0xFFFF5A5F; // червоний: не надіслано
+                break;
             case Message.STATUS_READ:
                 icon = R.drawable.ic_done_all;
                 tint = Color.WHITE;
@@ -856,19 +1233,29 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         }
         for (ImageView iv : new ImageView[]{h.imgStatus, h.photoStatus}) {
             if (iv == null) continue;
+            // те саме повідомлення щойно дійшло: годинник не підміняється, а «клацає» галочкою
+            boolean arrived = iv.getTag(R.id.iconStatus) == m && m.getLocalStatus() == Message.STATUS_SENT;
+            iv.setTag(R.id.iconStatus, m.getLocalStatus() == Message.STATUS_SENDING ? m : null);
             iv.animate().cancel();
             iv.setRotation(0f);
-            iv.setImageResource(icon);
+            iv.setScaleX(1f);
+            iv.setScaleY(1f);
+            if (m.getLocalStatus() != Message.STATUS_SENDING) iv.setImageResource(icon);
+            else if (!(iv.getDrawable() instanceof ClockDrawable))
+                iv.setImageDrawable(new ClockDrawable(iv.getResources().getDisplayMetrics().density,
+                        DesignConcept.motion()));
             iv.setColorFilter(tint);
-            if (m.getLocalStatus() == Message.STATUS_SENDING) {
-                iv.animate().rotationBy(360f).setDuration(2000)
-                        .setInterpolator(new android.view.animation.LinearInterpolator())
-                        .withEndAction(() -> iv.setRotation(0)).start();
+            if (arrived && DesignConcept.motion()) {
+                iv.setScaleX(0.2f);
+                iv.setScaleY(0.2f);
+                iv.setRotation(-35f);
+                iv.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(320)
+                        .setInterpolator(new OvershootInterpolator(2.4f)).start();
             }
         }
     }
 
-    // ═════════════ Часткові оновлення ═════════════
+    // Часткові оновлення
 
     @Override
     public void onBindViewHolder(@NonNull MessageViewHolder h, int position, @NonNull List<Object> payloads) {
@@ -894,12 +1281,12 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
                 }
             } else if ("EDIT_ANIMATION".equals(p)) {
                 if (h.textContent != null) {
-                    h.baseText = com.linkup.linkupmobile.ui.chat.Mentions.decorate(h.textContent.getContext(), message.getContent(), isMine(message));
+                    h.baseText = spoilered(h.textContent.getContext(), message, message.getContent(), isMine(message));
                     h.baseMine = isMine(message);
                     h.textContent.setText(marked(h.baseText, h.baseMine, h.textContent.getContext()));
                 }
                 if (h.bubble instanceof ViewGroup)
-                    com.linkup.linkupmobile.ui.chat.LinkPreview.bind((ViewGroup) h.bubble, message.getContent(), isMine(message), linkPreviews);
+                    LinkPreview.bind((ViewGroup) h.bubble, message.getContent(), isMine(message), linkPreviews);
                 bindTime(h, message);
                 if (h.bubble != null) {
                     h.bubble.setVisibility(View.VISIBLE);
@@ -907,22 +1294,24 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
                     h.bubble.setScaleX(0.92f);
                     h.bubble.setScaleY(0.92f);
                     h.bubble.setAlpha(0.5f);
-                    h.bubble.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW)
-                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                    h.bubble.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(Motion.SLOW)
+                            .setInterpolator(Motion.POP).start();
                 }
+            } else if ("MEDIA".equals(p)) { // голоси опитування чи текст голосового — без перемальовування рядка
+                if (h.mediaSlot != null && h.mediaSlot.getVisibility() == View.VISIBLE)
+                    MediaBinder.bind(h.mediaSlot, message, info(message), isMine(message), getActivity(h.itemView));
             } else if ("KB".equals(p)) {
                 boolean kb = bindKb(h, message);
                 if (kb && h.bubble != null && h.bubble.getVisibility() == View.GONE) h.bubble.setVisibility(View.VISIBLE);
-            } else if ("TIME".equals(p)) {
+            } else if ("TIME".equals(p) || "STATUS".equals(p)) {
                 bindTime(h, message);
                 if (isMine(message)) bindStatus(h, message);
+                bindA11y(h, message, message, 0);
             } else if ("HEAD".equals(p)) {
                 bindHead(h, message, isMine(message), position);
             } else if ("REACTIONS".equals(p)) {
                 h.bound = message;
                 ReactionChips.bind(h.reactionsRow, message, isMine(message), takePop(message.getId()), this::onChip);
-            } else if ("STATUS".equals(p)) {
-                if (isMine(message)) bindStatus(h, message);
             }
         }
     }
@@ -942,15 +1331,15 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
             v.setScaleY(0.86f);
             v.setTranslationX((isMine ? 14 : -14) * dp);
             v.setTranslationY(26 * dp);
-            v.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).setInterpolator(EASE).start();
-            com.linkup.linkupmobile.utils.Springs.to(v, androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_Y, 0f, 520f, 0.72f);
-            com.linkup.linkupmobile.utils.Springs.to(v, androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_X, 0f, 520f, 0.8f);
-            com.linkup.linkupmobile.utils.Springs.to(v, androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X, 1f, 600f, 0.62f);
-            com.linkup.linkupmobile.utils.Springs.to(v, androidx.dynamicanimation.animation.DynamicAnimation.SCALE_Y, 1f, 600f, 0.62f);
+            v.animate().alpha(1f).setDuration(Motion.FAST).setInterpolator(EASE).start();
+            Springs.to(v, DynamicAnimation.TRANSLATION_Y, 0f, 520f, 0.72f);
+            Springs.to(v, DynamicAnimation.TRANSLATION_X, 0f, 520f, 0.8f);
+            Springs.to(v, DynamicAnimation.SCALE_X, 1f, 600f, 0.62f);
+            Springs.to(v, DynamicAnimation.SCALE_Y, 1f, 600f, 0.62f);
             lastAnimatedPosition = position;
         } else {
             v.animate().cancel();
-            com.linkup.linkupmobile.utils.Springs.cancel(v);
+            Springs.cancel(v);
             v.setAlpha(1f);
             v.setScaleX(1f);
             v.setScaleY(1f);
@@ -962,14 +1351,14 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
 
     private ChatActivity getActivity(View view) {
         Context c = view.getContext();
-        while (c instanceof android.content.ContextWrapper) {
+        while (c instanceof ContextWrapper) {
             if (c instanceof ChatActivity) return (ChatActivity) c;
-            c = ((android.content.ContextWrapper) c).getBaseContext();
+            c = ((ContextWrapper) c).getBaseContext();
         }
         return null;
     }
 
-    private final java.util.Map<String, String> pops = new java.util.HashMap<>();
+    private final Map<String, String> pops = new HashMap<>();
 
     /** Щойно поставлена реакція: її чип "вистрибне" при наступному оновленні. */
     public void markPop(String messageId, String emoji) { if (messageId != null && emoji != null) pops.put(messageId, emoji); }
@@ -999,35 +1388,36 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     static class MessageViewHolder extends RecyclerView.ViewHolder {
         TextView textContent, textTime, dateHeader, photoTime, textSenderName, avatarLetter;
         View container, bubble, photoTimeChip, avatarFrame, cardMessagePhoto, videoPlay;
-        android.widget.FrameLayout mediaSlot;
+        FrameLayout mediaSlot;
         ImageView imgStatus, photoStatus, imgAvatar, imgMessagePhoto;
-        com.linkup.linkupmobile.ui.custom.FlowRow reactionsRow;
+        FlowRow reactionsRow;
         Message bound;
         /** Фото й підпис — одна бульбашка (картка зверху, текст знизу). */
         boolean joined;
         /** Текст бульбашки без підсвітки пошуку — щоб підсвітку можна було змінити без повного перемальовування. */
         CharSequence baseText;
         boolean baseMine;
-        android.view.GestureDetector gestures;
+        GestureDetector gestures;
         // шапка бульбашки: переслано / цитата відповіді
-        android.widget.LinearLayout head, quote;
+        LinearLayout head, quote;
         TextView fwdLabel, quoteName, quoteText;
         View quoteBar;
+        LinearLayout multiQuotes; // відповідь на кілька: по рядку на цитату (створюється за потреби)
 
         /** Шапка створюється один раз на рядок і вставляється першою дитиною бульбашки (tag="head"). */
         private void buildHead(Context c, ViewGroup b) {
             float d = c.getResources().getDisplayMetrics().density;
-            head = new android.widget.LinearLayout(c);
-            head.setOrientation(android.widget.LinearLayout.VERTICAL);
+            head = new LinearLayout(c);
+            head.setOrientation(LinearLayout.VERTICAL);
             head.setTag("head");
             head.setVisibility(View.GONE);
 
             fwdLabel = new TextView(c);
             fwdLabel.setTextSize(12.5f);
-            fwdLabel.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+            fwdLabel.setTypeface(LuFont.semibold());
             fwdLabel.setSingleLine(true);
-            fwdLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            android.graphics.drawable.Drawable ic = androidx.core.content.ContextCompat.getDrawable(c, R.drawable.lu_ic_forward);
+            fwdLabel.setEllipsize(TextUtils.TruncateAt.END);
+            Drawable ic = ContextCompat.getDrawable(c, R.drawable.lu_ic_forward);
             if (ic != null) {
                 ic = ic.mutate();
                 int s = Math.round(14 * d);
@@ -1035,35 +1425,35 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
                 fwdLabel.setCompoundDrawablesRelative(ic, null, null, null);
                 fwdLabel.setCompoundDrawablePadding(Math.round(4 * d));
             }
-            head.addView(fwdLabel, new android.widget.LinearLayout.LayoutParams(-2, -2));
+            head.addView(fwdLabel, new LinearLayout.LayoutParams(-2, -2));
 
-            quote = new android.widget.LinearLayout(c);
-            android.graphics.drawable.GradientDrawable qb = new android.graphics.drawable.GradientDrawable();
+            quote = new LinearLayout(c);
+            GradientDrawable qb = new GradientDrawable();
             qb.setCornerRadius(10 * d);
             quote.setBackground(qb);
             quoteBar = new View(c);
-            android.graphics.drawable.GradientDrawable bb = new android.graphics.drawable.GradientDrawable();
+            GradientDrawable bb = new GradientDrawable();
             bb.setCornerRadius(2 * d);
             quoteBar.setBackground(bb);
-            android.widget.LinearLayout.LayoutParams bl = new android.widget.LinearLayout.LayoutParams(Math.round(3 * d), -1);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(Math.round(3 * d), -1);
             bl.setMargins(Math.round(5 * d), Math.round(5 * d), 0, Math.round(5 * d));
             quote.addView(quoteBar, bl);
-            android.widget.LinearLayout t = new android.widget.LinearLayout(c);
-            t.setOrientation(android.widget.LinearLayout.VERTICAL);
+            LinearLayout t = new LinearLayout(c);
+            t.setOrientation(LinearLayout.VERTICAL);
             t.setPadding(Math.round(8 * d), Math.round(4 * d), Math.round(10 * d), Math.round(5 * d));
             quoteName = new TextView(c);
             quoteName.setTextSize(12.5f);
-            quoteName.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            quoteName.setTypeface(LuFont.bold());
             quoteName.setSingleLine(true);
-            quoteName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            quoteName.setEllipsize(TextUtils.TruncateAt.END);
             t.addView(quoteName);
             quoteText = new TextView(c);
             quoteText.setTextSize(13f);
             quoteText.setSingleLine(true);
-            quoteText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            quoteText.setEllipsize(TextUtils.TruncateAt.END);
             t.addView(quoteText);
-            quote.addView(t, new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
-            head.addView(quote, new android.widget.LinearLayout.LayoutParams(-1, -2));
+            quote.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            head.addView(quote, new LinearLayout.LayoutParams(-1, -2));
 
             b.addView(head, 0, new ViewGroup.LayoutParams(-2, -2));
         }
@@ -1090,20 +1480,28 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
             reactionsRow = v.findViewById(R.id.reactionsRow);
             if (bubble instanceof ViewGroup) buildHead(v.getContext(), (ViewGroup) bubble);
             // подвійний тап по бульбашці — швидка реакція 👍 (як подвійний клік на десктопі)
-            gestures = new android.view.GestureDetector(v.getContext(), new android.view.GestureDetector.SimpleOnGestureListener() {
-                @Override public boolean onDown(android.view.MotionEvent e) { return true; }
-                @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
+            gestures = new GestureDetector(v.getContext(), new GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onDown(MotionEvent e) { return true; }
+                @Override public boolean onSingleTapConfirmed(MotionEvent e) {
+                    // не надіслане (черга без інтернету) — тап означає «Повторити»
+                    if (bound != null && bound.getLocalStatus() == Message.STATUS_FAILED) {
+                        Context c = v.getContext();
+                        while (c instanceof ContextWrapper && !(c instanceof ChatActivity)) c = ((ContextWrapper) c).getBaseContext();
+                        if (c instanceof ChatActivity) ((ChatActivity) c).retryQueued(bound);
+                        return true;
+                    }
+                    if (revealSpoiler(MessageViewHolder.this)) return true; // спершу — відкрити спойлер
                     // тап по ~тегу — профіль цієї людини
-                    String tag = com.linkup.linkupmobile.ui.chat.Mentions.tagAt(textContent, e.getRawX(), e.getRawY());
+                    String tag = Mentions.tagAt(textContent, e.getRawX(), e.getRawY());
                     if (tag == null) return false;
-                    android.content.Context c = v.getContext();
-                    while (c instanceof android.content.ContextWrapper && !(c instanceof ChatActivity)) c = ((android.content.ContextWrapper) c).getBaseContext();
+                    Context c = v.getContext();
+                    while (c instanceof ContextWrapper && !(c instanceof ChatActivity)) c = ((ContextWrapper) c).getBaseContext();
                     if (c instanceof ChatActivity) ((ChatActivity) c).openMention(tag);
                     return true;
                 }
-                @Override public boolean onDoubleTap(android.view.MotionEvent e) {
-                    android.content.Context c = v.getContext();
-                    while (c instanceof android.content.ContextWrapper && !(c instanceof ChatActivity)) c = ((android.content.ContextWrapper) c).getBaseContext();
+                @Override public boolean onDoubleTap(MotionEvent e) {
+                    Context c = v.getContext();
+                    while (c instanceof ContextWrapper && !(c instanceof ChatActivity)) c = ((ContextWrapper) c).getBaseContext();
                     if (c instanceof ChatActivity && bound != null) ((ChatActivity) c).quickReact(bound, e.getRawX(), e.getRawY());
                     return true;
                 }

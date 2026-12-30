@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
@@ -15,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.UiSounds;
 
 /**
  * Свайп повідомлення вліво — відповісти (як у Telegram): бульбашка тягнеться за пальцем із опором,
@@ -92,7 +92,7 @@ final class ReplySwipe extends ItemTouchHelper.Callback {
             if (p >= 1f && !armed) {
                 armed = true;
                 armedPos = pos;
-                com.linkup.linkupmobile.utils.UiSounds.feedback(rv, HapticFeedbackConstants.KEYBOARD_TAP);
+                UiSounds.feedback(rv, HapticFeedbackConstants.KEYBOARD_TAP);
             } else if (p < 0.85f && armed) {
                 armed = false;
             }

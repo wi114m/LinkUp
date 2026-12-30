@@ -12,8 +12,8 @@ android {
         applicationId = "com.linkup.linkupmobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.6.1.5"
+        versionCode = 20
+        versionName = "1.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -60,15 +60,20 @@ dependencies {
     // Фон у відеодзвінках: відокремлення людини від фону (модель вбудована, ~4,5 МБ)
     implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
     implementation("com.github.bumptech.glide:glide:4.16.0")
+    // стиснення відео перед надсиланням (720p H.264): сховище медіа — 1 ГБ на всіх
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-common:1.5.1")
     implementation("com.vanniktech:android-image-cropper:4.6.0")
     val camerax_version = "1.4.1"
     implementation("androidx.camera:camera-core:$camerax_version")
     implementation("androidx.camera:camera-camera2:$camerax_version")
     implementation("androidx.camera:camera-lifecycle:$camerax_version")
     implementation("androidx.camera:camera-view:$camerax_version")
-    implementation("com.google.firebase:firebase-storage:20.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.work:work-runtime:2.10.0") // черга без інтернету: надсилання у фоні, і після перезапуску телефона
     implementation("com.google.android.gms:play-services-nearby:19.3.0") // «Поруч»: чат без інтернету
+    implementation("com.google.android.play:app-update:2.1.0") // «Є оновлення»: нова версія з Google Play просто із застосунку
     implementation("com.android.installreferrer:installreferrer:2.2") // запрошення в групу після встановлення з Google Play
     implementation("com.github.chrisbanes:PhotoView:2.3.0")
     // WebRTC для дзвінків (та сама технологія, що й у десктопного webrtc-java)

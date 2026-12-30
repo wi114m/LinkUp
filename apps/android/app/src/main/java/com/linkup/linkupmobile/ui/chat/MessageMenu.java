@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Interpolator;
@@ -18,12 +19,18 @@ import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.ui.custom.LuVector;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +65,7 @@ public final class MessageMenu {
         void onClosed();
     }
 
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private static final int BAR_COUNT = 7;
 
@@ -128,9 +135,9 @@ public final class MessageMenu {
         menu = buildMenu(items);
 
         int W = decor.getWidth(), H = decor.getHeight();
-        androidx.core.graphics.Insets ins = androidx.core.graphics.Insets.NONE;
-        androidx.core.view.WindowInsetsCompat wi = androidx.core.view.ViewCompat.getRootWindowInsets(decor);
-        ins = com.linkup.linkupmobile.utils.SafeArea.of(wi);
+        Insets ins = Insets.NONE;
+        WindowInsetsCompat wi = ViewCompat.getRootWindowInsets(decor);
+        ins = SafeArea.of(wi);
         float topLimit = ins.top + dp(10), bottomLimit = H - ins.bottom - dp(10);
 
         int menuW = dp(236);
@@ -176,7 +183,7 @@ public final class MessageMenu {
         open(lift);
     }
 
-    // ═════════════ Панель реакцій ═════════════
+    // Панель реакцій
 
     private View buildBar(String mine) {
         List<String> all = LuVector.reactions(a);
@@ -250,22 +257,22 @@ public final class MessageMenu {
         ViewGroup.LayoutParams lp = new ViewGroup.MarginLayoutParams(size, size);
         c.setLayoutParams(lp);
         c.setOnTouchListener((v, e) -> {
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                iv.animate().scaleX(1.3f).scaleY(1.3f).translationY(-dp(5)).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).setInterpolator(SPRING).start();
-            } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL || e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
-                if (e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL)
-                    iv.animate().scaleX(1f).scaleY(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                iv.animate().scaleX(1.3f).scaleY(1.3f).translationY(-dp(5)).setDuration(Motion.FAST).setInterpolator(SPRING).start();
+            } else if (e.getActionMasked() == MotionEvent.ACTION_CANCEL || e.getActionMasked() == MotionEvent.ACTION_UP) {
+                if (e.getActionMasked() == MotionEvent.ACTION_CANCEL)
+                    iv.animate().scaleX(1f).scaleY(1f).translationY(0f).setDuration(Motion.FAST).start();
             }
             return false;
         });
         c.setOnClickListener(v -> {
-            iv.animate().scaleX(1.55f).scaleY(1.55f).translationY(-dp(8)).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).setInterpolator(SPRING)
+            iv.animate().scaleX(1.55f).scaleY(1.55f).translationY(-dp(8)).setDuration(Motion.FAST).setInterpolator(SPRING)
                     .withEndAction(() -> close(() -> host.onReact(emoji))).start();
         });
         return c;
     }
 
-    // ═════════════ Картка дій ═════════════
+    // Картка дій
 
     private View buildMenu(List<Item> items) {
         LinearLayout box = new LinearLayout(a);
@@ -298,7 +305,7 @@ public final class MessageMenu {
             t.setText(it.title);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             t.setTextColor(it.danger ? red : text);
-            t.setTypeface(com.linkup.linkupmobile.utils.LuFont.semibold());
+            t.setTypeface(LuFont.semibold());
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
             tl.setMarginStart(dp(14));
             row.addView(t, tl);
@@ -316,11 +323,11 @@ public final class MessageMenu {
         return g; // непрозора панель — без «плям» з-під неї
     }
 
-    // ═════════════ Анімації ═════════════
+    // Анімації
 
     private void open(float lift) {
         host.onBlur(true);
-        dim.animate().alpha(com.linkup.linkupmobile.utils.LuTheme.isDark(a) ? 0.4f : 0.18f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(LuTheme.isDark(a) ? 0.4f : 0.18f).setDuration(Motion.NORMAL).start();
         clone.animate().y(cloneY0 + dy + lift).scaleX(1.03f).scaleY(1.03f)
                 .setDuration(Perf.isLowEnd(a) ? 240 : 320).setInterpolator(SPRING).start();
         if (bar != null) {
@@ -331,20 +338,20 @@ public final class MessageMenu {
             bar.setScaleY(0.5f);
             bar.setY(barY + dp(10));
             bar.animate().alpha(1f).scaleX(1f).scaleY(1f).y(barY).setStartDelay(40)
-                    .setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+                    .setDuration(Motion.SLOW).setInterpolator(SPRING).start();
             ViewGroup quick = (ViewGroup) ((ViewGroup) bar).getChildAt(0);
             for (int i = 0; i < quick.getChildCount(); i++) appear(quick.getChildAt(i), 70 + i * 28L);
         }
         menu.setAlpha(0f);
         menu.setScaleX(0.6f);
         menu.setScaleY(0.6f);
-        menu.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(30).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+        menu.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(30).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
         ViewGroup items = (ViewGroup) menu;
         for (int i = 0; i < items.getChildCount(); i++) {
             View c = items.getChildAt(i);
             c.setAlpha(0f);
             c.setTranslationY(-dp(6));
-            c.animate().alpha(1f).translationY(0f).setStartDelay(80 + i * 26L).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+            c.animate().alpha(1f).translationY(0f).setStartDelay(80 + i * 26L).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
         }
     }
 
@@ -354,7 +361,7 @@ public final class MessageMenu {
         v.setScaleY(0.3f);
         v.setTranslationY(dp(10));
         v.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setStartDelay(delay)
-                .setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+                .setDuration(Motion.SLOW).setInterpolator(SPRING).start();
     }
 
     /** Закриває меню; after — дія після закриття (або null). */
@@ -362,10 +369,10 @@ public final class MessageMenu {
         if (closing) return;
         closing = true;
         host.onBlur(false);
-        dim.animate().alpha(0f).setStartDelay(0).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        if (bar != null) bar.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setStartDelay(0).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
-        menu.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setStartDelay(0).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
-        clone.animate().y(cloneY0).scaleX(1f).scaleY(1f).setStartDelay(0).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+        dim.animate().alpha(0f).setStartDelay(0).setDuration(Motion.NORMAL).start();
+        if (bar != null) bar.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setStartDelay(0).setDuration(Motion.FAST).start();
+        menu.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setStartDelay(0).setDuration(Motion.FAST).start();
+        clone.animate().y(cloneY0).scaleX(1f).scaleY(1f).setStartDelay(0).setDuration(Motion.NORMAL).setInterpolator(EASE)
                 .withEndAction(() -> {
                     ViewGroup parent = (ViewGroup) root.getParent();
                     if (parent != null) parent.removeView(root);

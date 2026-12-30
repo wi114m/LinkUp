@@ -1,25 +1,49 @@
 package com.linkup.linkupmobile.data.repository;
 
-import com.linkup.linkupmobile.utils.L;
-
+import android.content.ComponentCallbacks2;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.net.Uri;
-
+import android.os.Handler;
+import android.os.Looper;
+import android.util.LruCache;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import com.linkup.linkupmobile.data.api.CloudinaryUploader;
+import com.google.gson.JsonParser;
+import com.linkup.linkupmobile.call.CallManager;
 import com.linkup.linkupmobile.data.api.ContentFormat;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.api.MediaUploader;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.model.Message;
+import com.linkup.linkupmobile.data.model.Streak;
 import com.linkup.linkupmobile.data.model.User;
+import com.linkup.linkupmobile.service.ChatsWidget;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LocalCache;
+import com.linkup.linkupmobile.utils.MultiReply;
+import com.linkup.linkupmobile.utils.Perf;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Чати, повідомлення та профілі через Edge Functions (chat-actions, messages, user-profile, upload).
@@ -28,7 +52,7 @@ import java.util.List;
  */
 public class ChatRepository {
 
-    // --- Інтерфейси Callback-ів ---
+    // Інтерфейси Callback-ів
     public interface UsersCallback {
         void onSuccess(List<User> users);
         void onError(String message);
@@ -70,16 +94,16 @@ public class ChatRepository {
      * Повідомлення в пам'яті (останні ~30 чатів): чат відкривається з них миттєво — без читання диска
      * й без очікування мережі. Свіжі дані з сервера потім тихо доповнюють список.
      */
-    private static final android.util.LruCache<String, List<Message>> MEMO = new android.util.LruCache<>(30);
+    private static final LruCache<String, List<Message>> MEMO = new LruCache<>(30);
 
     /** Менший кеш повідомлень у пам'яті (слабкі телефони). */
     public static void shrinkMemo(int max) { MEMO.resize(max); }
 
     /** Відповідь на нестачу пам'яті: спершу ріжемо, у критичному випадку — звільняємо все. */
     public static void trimMemory(int level) {
-        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE
-                || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) MEMO.evictAll();
-        else if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) MEMO.trimToSize(6);
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE
+                || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) MEMO.evictAll();
+        else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) MEMO.trimToSize(6);
     }
 
     public static List<Message> memo(String chatId) {
@@ -96,14 +120,14 @@ public class ChatRepository {
      */
     public void prefetchMessages(List<String> chatIds, int networkMax) {
         final List<String> ids = new ArrayList<>(chatIds);
-        com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
+        LocalCache.IO.execute(() -> {
             List<String> missing = new ArrayList<>();
             for (String id : ids) {
                 if (MEMO.get(id) != null) continue;
-                String raw = com.linkup.linkupmobile.utils.LocalCache.read("msgs_" + id);
+                String raw = LocalCache.read("msgs_" + id);
                 if (raw == null) { missing.add(id); continue; }
                 try {
-                    JsonArray arr = com.google.gson.JsonParser.parseString(raw).getAsJsonArray();
+                    JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
                     List<Message> out = new ArrayList<>(arr.size());
                     for (JsonElement e : arr) if (e.isJsonObject()) out.add(ContentFormat.toMessage(e.getAsJsonObject()));
                     memoPut(id, out);
@@ -132,9 +156,7 @@ public class ChatRepository {
         }
     }
 
-    // ==========================================
-    // 1. АКАУНТ І ПРОФІЛІ
-    // ==========================================
+    // Акаунт і профілі
 
     /** Перевірка сесії/акаунта. "DELETED" — акаунта немає; SESSION_INVALID обробляє EdgeClient. */
     public void verifyAccountExists(String userId, ActionCallback callback) {
@@ -220,6 +242,28 @@ public class ChatRepository {
         }, "query", query.trim());
     }
 
+    /**
+     * Пошук тексту повідомлень в усіх моїх чатах (messages/search). Текст у базі зашифрований,
+     * тож шукає сервер. Відповідь: { results: [{id, chat_id, sender_id, sender_name, text, created_at}], next }.
+     */
+    public void searchMessages(String query, String before, JsonObjectCallback cb) {
+        if (query == null || query.trim().length() < 2) { cb.onResult(new JsonObject()); return; }
+        EdgeClient.action(EdgeClient.FN_MESSAGES, "search", new Edge() {
+            @Override public void onSuccess(@NonNull JsonObject r) { cb.onResult(r); }
+            @Override void fail(String message) { cb.onError(message); }
+        }, "query", query.trim(), "before", before);
+    }
+
+    /** Автовидалення нових повідомлень чату (chat-actions/set-message-ttl): 0 — вимкнено. */
+    public void setMessageTtl(String chatId, int ttl, ActionCallback cb) {
+        EdgeClient.action(EdgeClient.FN_CHAT, "set-message-ttl", simple(cb), "chatId", chatId, "ttl", ttl);
+    }
+
+    /** «Позначити непрочитаним» / зняти позначку (chat-actions/mark-unread). */
+    public void markUnread(String chatId, boolean unread, ActionCallback cb) {
+        EdgeClient.action(EdgeClient.FN_CHAT, "mark-unread", simple(cb), "chatId", chatId, "unread", unread);
+    }
+
     /** Підписатися на публічний канал. */
     public void joinChannel(String chatId, ActionCallback cb) {
         EdgeClient.action(EdgeClient.FN_CHAT, "join-channel", simple(cb), "chatId", chatId);
@@ -303,8 +347,8 @@ public class ChatRepository {
             callback.onError(L.t("Помилка обробки фото"));
             return;
         }
-        CloudinaryUploader.upload(bytes, "avatar.jpg", "image/jpeg", CloudinaryUploader.FOLDER_AVATARS,
-                new CloudinaryUploader.UploadCallback() {
+        MediaUploader.upload(bytes, "avatar.jpg", "image/jpeg", MediaUploader.FOLDER_AVATARS,
+                new MediaUploader.UploadCallback() {
                     @Override
                     public void onSuccess(@NonNull String url) {
                         withMe(callback, me -> EdgeClient.action(EdgeClient.FN_PROFILE, "update", simple(callback),
@@ -353,9 +397,7 @@ public class ChatRepository {
         };
     }
 
-    // ==========================================
-    // 2. СПИСОК ЧАТІВ
-    // ==========================================
+    // Список чатів
 
     public void getUserChats(String myUserId, ChatsCallback callback) {
         final String key = "sidebar_" + EdgeClient.getMyUserId();
@@ -363,7 +405,8 @@ public class ChatRepository {
             @Override
             public void onSuccess(@NonNull JsonObject data) {
                 List<Chat> result = parseSidebar(data);
-                com.linkup.linkupmobile.utils.LocalCache.put(key, data.toString());
+                LocalCache.put(key, data.toString());
+                if (EdgeClient.context() != null) ChatsWidget.refresh(EdgeClient.context()); // після запису: та сама черга
                 EdgeClient.main(() -> callback.onSuccess(result));
             }
 
@@ -377,11 +420,11 @@ public class ChatRepository {
     /** Збережений список чатів (показуємо миттєво, поки йде запит). Нічого не викликає, якщо кешу немає. */
     public void cachedChats(ChatsCallback callback) {
         final String key = "sidebar_" + EdgeClient.getMyUserId();
-        com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-            String raw = com.linkup.linkupmobile.utils.LocalCache.read(key);
+        LocalCache.IO.execute(() -> {
+            String raw = LocalCache.read(key);
             if (raw == null) return;
             try {
-                List<Chat> result = parseSidebar(com.google.gson.JsonParser.parseString(raw).getAsJsonObject());
+                List<Chat> result = parseSidebar(JsonParser.parseString(raw).getAsJsonObject());
                 EdgeClient.main(() -> callback.onSuccess(result));
             } catch (Exception ignored) { }
         });
@@ -390,13 +433,24 @@ public class ChatRepository {
     /** Чат зі збереженого списку — синхронно, лише з фонового потоку (сповіщення, ярлики). */
     public static Chat cachedChatSync(String chatId) {
         if (chatId == null) return null;
-        String raw = com.linkup.linkupmobile.utils.LocalCache.read("sidebar_" + EdgeClient.getMyUserId());
+        String raw = LocalCache.read("sidebar_" + EdgeClient.getMyUserId());
         if (raw == null) return null;
         try {
-            for (Chat c : parseSidebar(com.google.gson.JsonParser.parseString(raw).getAsJsonObject()))
+            for (Chat c : parseSidebar(JsonParser.parseString(raw).getAsJsonObject()))
                 if (chatId.equals(c.getId())) return c;
         } catch (Exception ignored) { }
         return null;
+    }
+
+    /** Увесь збережений список — лише з фонового потоку (віджет). */
+    public static List<Chat> cachedChatsSync() {
+        String raw = LocalCache.read("sidebar_" + EdgeClient.getMyUserId());
+        if (raw == null) return new ArrayList<>();
+        try {
+            return parseSidebar(JsonParser.parseString(raw).getAsJsonObject());
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
     }
 
     private static List<Chat> parseSidebar(JsonObject data) {
@@ -422,7 +476,7 @@ public class ChatRepository {
             c.setPinOrder(pinOrder(r));
             c.setMuted(EdgeClient.str(r, "muted_until") != null);
             c.setUnreadMentions(EdgeClient.integer(r, "unread_mentions"));
-            c.setStreak(com.linkup.linkupmobile.data.model.Streak.from(r));
+            c.setStreak(Streak.from(r));
             if (c.getId() != null) { if (c.getStreak() != null) STREAKS.put(c.getId(), c.getStreak()); else STREAKS.remove(c.getId()); }
             (c.isPinned() ? pinned : rest).add(c);
         }
@@ -455,6 +509,10 @@ public class ChatRepository {
         List<Chat> result = new ArrayList<>();
         result.addAll(pinned);
         result.addAll(rest);
+        // «Позначено непрочитаним» (старий сервер поля не має — нічого не позначено)
+        Set<String> marked = new HashSet<>();
+        for (JsonElement e : EdgeClient.arr(data, "markedUnread")) if (e.isJsonPrimitive()) marked.add(e.getAsString());
+        if (!marked.isEmpty()) for (Chat c : result) if (c.getId() != null && marked.contains(c.getId())) c.setMarkedUnread(true);
         return result;
     }
 
@@ -483,7 +541,7 @@ public class ChatRepository {
 
     /** Сортування за часом (новіші вгорі); дату кожного чату розбираємо один раз, а не при кожному порівнянні. */
     private static void sortByTime(List<Chat> list) {
-        java.util.IdentityHashMap<Chat, Long> t = new java.util.IdentityHashMap<>();
+        IdentityHashMap<Chat, Long> t = new IdentityHashMap<>();
         for (Chat c : list) t.put(c, c.getTimestamp() == null ? Long.MIN_VALUE : epoch(c.getTimestamp()));
         Collections.sort(list, (x, y) -> Long.compare(t.get(y), t.get(x)));
     }
@@ -513,7 +571,7 @@ public class ChatRepository {
             chat.setUnreadMentions(EdgeClient.integer(c, "unread_mentions"));
             chat.setSystem(EdgeClient.bool(c, "is_system"));
             if ("group".equals(type)) {
-                chat.setStreak(com.linkup.linkupmobile.data.model.Streak.from(c));
+                chat.setStreak(Streak.from(c));
                 if (chat.getId() != null) { if (chat.getStreak() != null) STREAKS.put(chat.getId(), chat.getStreak()); else STREAKS.remove(chat.getId()); }
             }
             (chat.isPinned() ? pinned : rest).add(chat);
@@ -530,19 +588,17 @@ public class ChatRepository {
 
     private static long epoch(String iso) {
         try {
-            return java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli();
+            return OffsetDateTime.parse(iso).toInstant().toEpochMilli();
         } catch (Exception e) {
             return 0;
         }
     }
 
-    // ==========================================
     // СИНХРОНІЗАЦІЯ (як у десктопа: messages/sync кожні кілька секунд)
-    // ==========================================
 
     public interface SyncCallback {
         /** sig — "зліпок" списку чатів (змінився → перезавантажити); presence — хто зі співрозмовників онлайн. */
-        void onSync(String sig, java.util.Map<String, Boolean> presence);
+        void onSync(String sig, Map<String, Boolean> presence);
         void onError(String message);
     }
 
@@ -550,10 +606,10 @@ public class ChatRepository {
         EdgeClient.action(EdgeClient.FN_MESSAGES, "sync", new Edge() {
             @Override
             public void onSuccess(@NonNull JsonObject r) {
-                java.util.Map<String, Boolean> presence = new java.util.HashMap<>();
+                Map<String, Boolean> presence = new HashMap<>();
                 JsonObject p = EdgeClient.obj(r, "presence");
                 if (p != null) for (String k : p.keySet()) presence.put(k, EdgeClient.bool(p, k));
-                com.linkup.linkupmobile.call.CallManager.handleSync(r); // вхідний дзвінок
+                CallManager.handleSync(r); // вхідний дзвінок
                 callback.onSync(EdgeClient.str(r, "sig"), presence);
             }
 
@@ -574,9 +630,9 @@ public class ChatRepository {
         EdgeClient.action(EdgeClient.FN_MESSAGES, "sync", new Edge() {
             @Override
             public void onSuccess(@NonNull JsonObject r) {
-                com.linkup.linkupmobile.call.CallManager.handleSync(r); // вхідний дзвінок не загубиться
+                CallManager.handleSync(r); // вхідний дзвінок не загубиться
                 JsonArray msgs = EdgeClient.arr(r, "messages");
-                com.linkup.linkupmobile.utils.LocalCache.put("unread_" + EdgeClient.getMyUserId(), msgs.toString());
+                LocalCache.put("unread_" + EdgeClient.getMyUserId(), msgs.toString());
                 cb.onResult(msgs);
             }
 
@@ -588,11 +644,11 @@ public class ChatRepository {
     /** Збережені непрочитані (для миттєвого показу історії). */
     public void cachedUnread(JsonArrayCallback cb) {
         final String key = "unread_" + EdgeClient.getMyUserId();
-        com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-            String raw = com.linkup.linkupmobile.utils.LocalCache.read(key);
+        LocalCache.IO.execute(() -> {
+            String raw = LocalCache.read(key);
             if (raw == null) return;
             try {
-                JsonArray a = com.google.gson.JsonParser.parseString(raw).getAsJsonArray();
+                JsonArray a = JsonParser.parseString(raw).getAsJsonArray();
                 EdgeClient.main(() -> cb.onResult(a));
             } catch (Exception ignored) { }
         });
@@ -630,20 +686,18 @@ public class ChatRepository {
             @Override
             void fail(String message) {
                 if (message != null && message.contains("PRIVACY_MESSAGES")) {
-                    android.content.Context c = EdgeClient.context();
-                    if (c != null) android.widget.Toast.makeText(c, L.t("Ця людина приймає нові чати лише від своїх контактів"), android.widget.Toast.LENGTH_LONG).show();
+                    Context c = EdgeClient.context();
+                    if (c != null) Toast.makeText(c, L.t("Ця людина приймає нові чати лише від своїх контактів"), Toast.LENGTH_LONG).show();
                 } else if (message != null && message.contains("ADMIN_INBOX_CLOSED")) {
-                    android.content.Context c = EdgeClient.context();
-                    if (c != null) android.widget.Toast.makeText(c, L.t("Адміністратору LinkUp писати не можна"), android.widget.Toast.LENGTH_LONG).show();
+                    Context c = EdgeClient.context();
+                    if (c != null) Toast.makeText(c, L.t("Адміністратору LinkUp писати не можна"), Toast.LENGTH_LONG).show();
                 }
                 callback.onError(message);
             }
         }, "partnerId", otherId);
     }
 
-    // ==========================================
-    // 3. ПОВІДОМЛЕННЯ
-    // ==========================================
+    // Повідомлення
 
     public void getChatMessages(String chatId, String myUserId, LoadMessagesCallback callback) {
         getChatMessages(chatId, TAIL, callback);
@@ -677,7 +731,7 @@ public class ChatRepository {
                         keep = new JsonArray();
                         for (int i = arr.size() - TAIL; i < arr.size(); i++) keep.add(arr.get(i));
                     }
-                    com.linkup.linkupmobile.utils.LocalCache.put("msgs_" + chatId, keep.toString());
+                    LocalCache.put("msgs_" + chatId, keep.toString());
                 }
                 EdgeClient.main(() -> callback.onSuccess(out));
             }
@@ -689,14 +743,40 @@ public class ChatRepository {
         }, "chatId", chatId, "tail", tail > 0 ? tail : null, "light", true);
     }
 
+    /**
+     * Порція старших повідомлень (завантаження частинами): до limit штук, старших за before (ISO-час).
+     * Старий сервер про before не знає — тоді він пришле хвіст; HistoryPaging це розпізнає.
+     * Нічого не кешує: кеш і пам'ять тримають лише останні повідомлення.
+     */
+    public void getOlderMessages(String chatId, String before, int limit, LoadMessagesCallback callback) {
+        if (chatId == null || before == null) {
+            callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        EdgeClient.action(EdgeClient.FN_MESSAGES, "list", new BgEdge() {
+            @Override
+            public void onSuccess(@NonNull JsonObject r) {
+                JsonArray arr = EdgeClient.arr(r, "messages");
+                List<Message> out = new ArrayList<>(arr.size());
+                for (JsonElement e : arr) if (e.isJsonObject()) out.add(ContentFormat.toMessage(e.getAsJsonObject()));
+                EdgeClient.main(() -> callback.onSuccess(out));
+            }
+
+            @Override
+            void fail(String message) {
+                callback.onError(message);
+            }
+        }, "chatId", chatId, "tail", limit, "before", before, "light", true);
+    }
+
     /** Збережені останні повідомлення чату. Викликає onSuccess лише якщо кеш є. */
     public void cachedMessages(String chatId, LoadMessagesCallback callback) {
         if (chatId == null) return;
-        com.linkup.linkupmobile.utils.LocalCache.IO.execute(() -> {
-            String raw = com.linkup.linkupmobile.utils.LocalCache.read("msgs_" + chatId);
+        LocalCache.IO.execute(() -> {
+            String raw = LocalCache.read("msgs_" + chatId);
             if (raw == null) return;
             try {
-                JsonArray arr = com.google.gson.JsonParser.parseString(raw).getAsJsonArray();
+                JsonArray arr = JsonParser.parseString(raw).getAsJsonArray();
                 List<Message> out = new ArrayList<>(arr.size());
                 for (JsonElement e : arr) if (e.isJsonObject()) out.add(ContentFormat.toMessage(e.getAsJsonObject()));
                 memoPut(chatId, new ArrayList<>(out));
@@ -723,6 +803,12 @@ public class ChatRepository {
      */
     public void sendMessage(String chatId, String senderId, String content, String imageUrl, String replyToId,
                             JsonObject forwardedFrom, SendMessageCallback callback) {
+        sendMessage(chatId, senderId, content, imageUrl, replyToId, null, forwardedFrom, callback);
+    }
+
+    /** replyToIds — відповідь на кілька повідомлень (2–5); на сервер іде ще й перша як replyToMessageId. */
+    public void sendMessage(String chatId, String senderId, String content, String imageUrl, String replyToId,
+                            List<String> replyToIds, JsonObject forwardedFrom, SendMessageCallback callback) {
         String body = imageUrl != null && !imageUrl.isEmpty() ? ContentFormat.image(imageUrl, "photo.jpg") : content;
         if (chatId == null || body == null || body.trim().isEmpty()) {
             callback.onError(L.t("Порожнє повідомлення"));
@@ -740,12 +826,20 @@ public class ChatRepository {
                 else if (message.contains("Only channel admins")) callback.onError(L.t("У каналі пишуть лише адміністратори"));
                 else callback.onError(message);
             }
-        }, sendArgs(chatId, body, replyToId, forwardedFrom));
+        }, sendArgs(chatId, body, replyToId, replyToIds, forwardedFrom));
     }
 
-    private static Object[] sendArgs(String chatId, String body, String replyToId, JsonObject forwardedFrom) {
-        java.util.List<Object> kv = new ArrayList<>(java.util.Arrays.asList("chatId", chatId, "content", body));
-        if (replyToId != null && !replyToId.startsWith("temp_")) { kv.add("replyToMessageId"); kv.add(replyToId); }
+    private static Object[] sendArgs(String chatId, String body, String replyToId, List<String> replyToIds, JsonObject forwardedFrom) {
+        List<Object> kv = new ArrayList<>(Arrays.asList("chatId", chatId, "content", body));
+        // старе поле — перша цитата (десктоп, старі версії й сервер без міграції бачать хоча б її)
+        List<String> quotes = MultiReply.forSend(replyToId, replyToIds);
+        if (!quotes.isEmpty()) { kv.add("replyToMessageId"); kv.add(quotes.get(0)); }
+        if (quotes.size() >= MultiReply.MIN) {
+            JsonArray arr = new JsonArray();
+            for (String id : quotes) arr.add(id);
+            kv.add("replyToMessageIds");
+            kv.add(arr);
+        }
         if (forwardedFrom != null && forwardedFrom.size() > 0) { kv.add("forwardedFrom"); kv.add(forwardedFrom); }
         return kv.toArray();
     }
@@ -760,8 +854,13 @@ public class ChatRepository {
 
     public void createChatAndSendMessage(String chatId, String myId, String otherUserId, String content, String imageUrl,
                                          String replyToId, SendMessageCallback callback) {
+        createChatAndSendMessage(chatId, myId, otherUserId, content, imageUrl, replyToId, null, callback);
+    }
+
+    public void createChatAndSendMessage(String chatId, String myId, String otherUserId, String content, String imageUrl,
+                                         String replyToId, List<String> replyToIds, SendMessageCallback callback) {
         if (chatId != null) {
-            sendMessage(chatId, myId, content, imageUrl, replyToId, null, callback);
+            sendMessage(chatId, myId, content, imageUrl, replyToId, replyToIds, null, callback);
             return;
         }
         if (otherUserId == null) {
@@ -772,7 +871,7 @@ public class ChatRepository {
             @Override
             public void onResult(String id) {
                 if (id == null) callback.onError(L.t("Не вдалося відкрити чат"));
-                else sendMessage(id, myId, content, imageUrl, replyToId, null, callback);
+                else sendMessage(id, myId, content, imageUrl, replyToId, replyToIds, null, callback);
             }
 
             @Override
@@ -788,7 +887,7 @@ public class ChatRepository {
 
     /** Видаляє власне повідомлення. */
     public interface ReactionsCallback {
-        void onResult(java.util.List<Message.Reaction> reactions);
+        void onResult(List<Message.Reaction> reactions);
         void onError(String message);
     }
 
@@ -797,7 +896,7 @@ public class ChatRepository {
         EdgeClient.action(EdgeClient.FN_MESSAGES, "react", new EdgeClient.ResultCallback() {
             @Override
             public void onSuccess(@NonNull JsonObject r) {
-                cb.onResult(com.linkup.linkupmobile.data.api.ContentFormat.parseReactions(r.get("reactions")));
+                cb.onResult(ContentFormat.parseReactions(r.get("reactions")));
             }
 
             @Override
@@ -805,9 +904,10 @@ public class ChatRepository {
         }, "messageId", messageId, "emoji", emoji);
     }
 
-    /** Скарга на повідомлення (модерація). */
-    public void report(String chatId, String messageId, String reason, ActionCallback cb) {
-        EdgeClient.action(EdgeClient.FN_CHAT, "report", simple(cb), "chatId", chatId, "messageId", messageId, "reason", reason);
+    /** Скарга модераторам. target: message, chat, user, story або app; id — повідомлення, людина чи історія. */
+    public void report(String target, String chatId, String id, String reason, ActionCallback cb) {
+        String key = "user".equals(target) ? "userId" : "story".equals(target) ? "storyId" : "messageId";
+        EdgeClient.action(EdgeClient.FN_CHAT, "report", simple(cb), "target", target, "chatId", chatId, key, id, "reason", reason);
     }
 
     /** Зберегти копію повідомлення в «Мої нотатки». */
@@ -830,7 +930,7 @@ public class ChatRepository {
     }
 
     /** Останні відомі ланцюжки особистих чатів (із sidebar) — щоб шапка чату показала їх одразу. */
-    public static final java.util.Map<String, com.linkup.linkupmobile.data.model.Streak> STREAKS = new java.util.concurrent.ConcurrentHashMap<>();
+    public static final Map<String, Streak> STREAKS = new ConcurrentHashMap<>();
 
     public interface JsonObjectCallback {
         void onResult(JsonObject r);
@@ -866,7 +966,7 @@ public class ChatRepository {
 
     /** Змінити групу / канал (власник або адмін). avatarUrl == null — фото не міняємо. */
     public void updateChat(String chatId, String name, String description, String avatarUrl, ActionCallback cb) {
-        java.util.List<Object> kv = new ArrayList<>(java.util.Arrays.asList("chatId", chatId, "name", name, "description", description != null ? description : ""));
+        List<Object> kv = new ArrayList<>(Arrays.asList("chatId", chatId, "name", name, "description", description != null ? description : ""));
         if (avatarUrl != null) { kv.add("avatarUrl"); kv.add(avatarUrl); }
         EdgeClient.action(EdgeClient.FN_CHAT, "update-chat", simple(cb), kv.toArray());
     }
@@ -887,7 +987,7 @@ public class ChatRepository {
     public interface BlockCallback { void onResult(boolean blockedByMe, boolean blockedByPartner); }
 
     /** Співрозмовники, яким писати не можна (адміністратори LinkUp). Заповнює isBlocked. */
-    private static final java.util.Set<String> INBOX_CLOSED = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    private static final Set<String> INBOX_CLOSED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     public static boolean inboxClosed(String userId) { return userId != null && INBOX_CLOSED.contains(userId); }
 
@@ -913,14 +1013,14 @@ public class ChatRepository {
     }
 
     public interface StreakCallback {
-        void onResult(com.linkup.linkupmobile.data.model.Streak s);
+        void onResult(Streak s);
         void onError(String message);
     }
 
     /** Ланцюжок і тотем особистого чату (свіжі з сервера). */
     public void totem(String chatId, StreakCallback cb) {
         EdgeClient.action(EdgeClient.FN_CHAT, "totem", new Edge() {
-            @Override public void onSuccess(@NonNull JsonObject r) { cb.onResult(com.linkup.linkupmobile.data.model.Streak.from(r)); }
+            @Override public void onSuccess(@NonNull JsonObject r) { cb.onResult(Streak.from(r)); }
             @Override void fail(String message) { cb.onError(message); }
         }, "chatId", chatId);
     }
@@ -944,14 +1044,14 @@ public class ChatRepository {
     }
 
     /** Вимкнути сповіщення назавжди (mute = true) або ввімкнути знову. */
-    // ═════════════ Закріплене повідомлення, архів, «хто прочитав», відкладені ═════════════
+    // Закріплене повідомлення, архів, «хто прочитав», відкладені
 
     /** Закріплене повідомлення кожного чату (значення null — закріпленого немає; ключа немає — ще невідомо). */
-    private static final java.util.Map<String, Message> PINNED = new java.util.HashMap<>();
-    private static java.util.function.Consumer<String> pinListener;
+    private static final Map<String, Message> PINNED = new HashMap<>();
+    private static Consumer<String> pinListener;
 
     /** Хто слухає зміни закріпленого (відкритий чат); виклик — на головному потоці. */
-    public static void setPinListener(java.util.function.Consumer<String> l) { pinListener = l; }
+    public static void setPinListener(Consumer<String> l) { pinListener = l; }
 
     public static synchronized boolean pinnedKnown(String chatId) { return PINNED.containsKey(chatId); }
 
@@ -963,7 +1063,7 @@ public class ChatRepository {
         synchronized (ChatRepository.class) {
             Message old = PINNED.get(chatId);
             changed = !PINNED.containsKey(chatId) || (old == null) != (m == null)
-                    || (old != null && (!java.util.Objects.equals(old.getId(), m.getId()) || !java.util.Objects.equals(old.getRaw(), m.getRaw())));
+                    || (old != null && (!Objects.equals(old.getId(), m.getId()) || !Objects.equals(old.getRaw(), m.getRaw())));
             PINNED.put(chatId, m);
         }
         if (changed) EdgeClient.main(() -> { if (pinListener != null) pinListener.accept(chatId); });
@@ -979,7 +1079,7 @@ public class ChatRepository {
                 setPinned(chatId, before);
                 EdgeClient.main(() -> cb.onError(message));
             }
-        }, "chatId", chatId, "messageId", m != null ? (Object) m.getId() : com.google.gson.JsonNull.INSTANCE);
+        }, "chatId", chatId, "messageId", m != null ? (Object) m.getId() : JsonNull.INSTANCE);
     }
 
     /** Кілька власних повідомлень одним запитом. */
@@ -1028,7 +1128,7 @@ public class ChatRepository {
 
     public void setMute(String chatId, boolean mute, ActionCallback cb) {
         EdgeClient.action(EdgeClient.FN_CHAT, "set-mute", simple(cb), "chatId", chatId,
-                "until", mute ? (Object) "forever" : com.google.gson.JsonNull.INSTANCE);
+                "until", mute ? (Object) "forever" : JsonNull.INSTANCE);
     }
 
     public void markMessagesAsRead(String chatId, String myUserId) {
@@ -1058,8 +1158,8 @@ public class ChatRepository {
             return;
         }
         String fileName = "img_" + System.currentTimeMillis() + ".jpg";
-        CloudinaryUploader.upload(bytes, fileName, "image/jpeg", CloudinaryUploader.FOLDER_CHAT,
-                new CloudinaryUploader.UploadCallback() {
+        MediaUploader.upload(bytes, fileName, "image/jpeg", MediaUploader.FOLDER_CHAT,
+                new MediaUploader.UploadCallback() {
                     @Override
                     public void onSuccess(@NonNull String url) {
                         createChatAndSendMessage(chatId, senderId, otherUserId, null, url, replyToId, callback);
@@ -1073,7 +1173,7 @@ public class ChatRepository {
     }
 
     /** Стиснути фото й завантажити (без надсилання) — для підписів і альбомів, де content складає чат. */
-    public void uploadImage(Context context, Uri imageUri, CloudinaryUploader.UploadCallback cb) {
+    public void uploadImage(Context context, Uri imageUri, MediaUploader.UploadCallback cb) {
         new Thread(() -> {
             byte[] bytes;
             try {
@@ -1082,15 +1182,15 @@ public class ChatRepository {
                 bytes = null;
             }
             final byte[] data = bytes;
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            new Handler(Looper.getMainLooper()).post(() -> {
                 if (data == null) { cb.onError(L.t("Помилка обробки фото")); return; }
-                CloudinaryUploader.upload(data, "img_" + System.currentTimeMillis() + ".jpg", "image/jpeg", CloudinaryUploader.FOLDER_CHAT, cb);
+                MediaUploader.upload(data, "img_" + System.currentTimeMillis() + ".jpg", "image/jpeg", MediaUploader.FOLDER_CHAT, cb);
             });
         }, "lu-photo").start();
     }
 
-    private byte[] compressImage(Context context, Uri imageUri) throws java.io.IOException {
-        android.graphics.Bitmap original = com.linkup.linkupmobile.utils.Perf.decode(context, imageUri, 1280);
+    private byte[] compressImage(Context context, Uri imageUri) throws IOException {
+        Bitmap original = Perf.decode(context, imageUri, 1280);
         if (original == null) return null;
 
         int width = original.getWidth();
@@ -1101,9 +1201,9 @@ public class ChatRepository {
             width = Math.round(width * ratio);
             height = Math.round(height * ratio);
         }
-        android.graphics.Bitmap resized = android.graphics.Bitmap.createScaledBitmap(original, width, height, true);
-        java.io.ByteArrayOutputStream outputStream = new java.io.ByteArrayOutputStream();
-        resized.compress(android.graphics.Bitmap.CompressFormat.JPEG, 75, outputStream);
+        Bitmap resized = Bitmap.createScaledBitmap(original, width, height, true);
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        resized.compress(Bitmap.CompressFormat.JPEG, 75, outputStream);
         return outputStream.toByteArray();
     }
 }

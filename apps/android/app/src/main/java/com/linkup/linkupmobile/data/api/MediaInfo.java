@@ -1,9 +1,14 @@
 package com.linkup.linkupmobile.data.api;
 
+import com.linkup.linkupmobile.data.model.Poll;
 import com.linkup.linkupmobile.utils.L;
 
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Locale;
 
 /**
  * Розбір медіа-повідомлень у форматі десктопа:
@@ -15,7 +20,7 @@ import java.nio.charset.StandardCharsets;
  */
 public final class MediaInfo {
 
-    public enum Type { TEXT, IMAGE, STICKER, VIDEO, VOICE, AUDIO, FILE, CONTACT, CALL, CAPSULE }
+    public enum Type { TEXT, IMAGE, STICKER, VIDEO, VOICE, AUDIO, FILE, CONTACT, CALL, CAPSULE, POLL }
 
     public Type type = Type.TEXT;
     public String url, name;
@@ -32,6 +37,7 @@ public final class MediaInfo {
     public long capsuleAt;
     public boolean capsuleOpen;
     public String capsuleText;
+    public Poll poll;
 
     private MediaInfo() { }
 
@@ -79,6 +85,9 @@ public final class MediaInfo {
             } else if (raw.startsWith("CAPSULE:")) {
                 m.type = Type.CAPSULE;
                 m.capsuleAt = iso(raw.substring(8));
+            } else if (raw.startsWith("POLL:")) {
+                m.poll = Poll.parse(raw);
+                if (m.poll != null) m.type = Type.POLL;
             } else if (raw.startsWith("CALL:")) {
                 m.type = Type.CALL;
                 String[] p = raw.substring(5).split("\\|", -1);
@@ -97,8 +106,8 @@ public final class MediaInfo {
     }
 
     private static long iso(String s) {
-        try { return java.time.OffsetDateTime.parse(s.trim()).toInstant().toEpochMilli(); }
-        catch (Exception e) { try { return java.time.Instant.parse(s.trim()).toEpochMilli(); } catch (Exception e2) { return 0; } }
+        try { return OffsetDateTime.parse(s.trim()).toInstant().toEpochMilli(); }
+        catch (Exception e) { try { return Instant.parse(s.trim()).toEpochMilli(); } catch (Exception e2) { return 0; } }
     }
 
     private static void urlName(MediaInfo m, String s) {
@@ -126,7 +135,7 @@ public final class MediaInfo {
         boolean a = album != null && !album.isEmpty();
         if (!c && !a) return "";
         String enc = "";
-        if (c) try { enc = java.net.URLEncoder.encode(caption.trim(), StandardCharsets.UTF_8.name()).replace("+", "%20"); } catch (Exception ignored) { }
+        if (c) try { enc = URLEncoder.encode(caption.trim(), StandardCharsets.UTF_8.name()).replace("+", "%20"); } catch (Exception ignored) { }
         return "|" + enc + (a ? "|" + album : "");
     }
 
@@ -143,7 +152,10 @@ public final class MediaInfo {
         }
     }
 
-    /** Кадр-обкладинка відео з Cloudinary (як на десктопі: .jpg + so_auto). */
+    /**
+     * Кадр-обкладинка відео: поруч із файлом під тим самим ім'ям .jpg. Cloudinary вирізав кадр сам
+     * (so_auto), у сховище R2 його кладе телефон, що надіслав відео (MediaUploader.uploadVideoPoster).
+     */
     public static String videoThumb(String url) {
         if (url == null) return null;
         if (isLocal(url)) return url; // Glide сам дістане кадр із локального відео
@@ -153,15 +165,22 @@ public final class MediaInfo {
         int dot = t.lastIndexOf('.');
         int slash = t.lastIndexOf('/');
         t = dot > slash ? t.substring(0, dot) + ".jpg" : t + ".jpg";
-        t = t.replace("f_mp4", "f_jpg");
-        if (t.contains("/upload/") && !t.contains("/upload/so_")) t = t.replace("/upload/", "/upload/so_auto/");
+        if (isCloudinary(t)) {
+            t = t.replace("f_mp4", "f_jpg");
+            if (t.contains("/upload/") && !t.contains("/upload/so_")) t = t.replace("/upload/", "/upload/so_auto/");
+        }
         return t;
     }
 
-    /** Голосові на Cloudinary зберігаються як .wav — програємо легший .mp3 (як десктоп). */
+    /** Голосові на Cloudinary зберігаються як .wav — програємо легший .mp3 (як десктоп). Інші сховища — як є. */
     public static String voicePlayUrl(String url) {
         if (url == null) return null;
-        return url.toLowerCase().endsWith(".wav") ? url.substring(0, url.length() - 4) + ".mp3" : url;
+        return isCloudinary(url) && url.toLowerCase(Locale.ROOT).endsWith(".wav") ? url.substring(0, url.length() - 4) + ".mp3" : url;
+    }
+
+    /** Старе сховище (до грудня 2026): ці файли зникли разом з акаунтом Cloudinary. */
+    public static boolean isCloudinary(String url) {
+        return url != null && url.startsWith("https://res.cloudinary.com/");
     }
 
     /** Хвиля голосового: 0..1 на кожен стовпчик; без даних — псевдовипадкова за url. */
@@ -187,8 +206,8 @@ public final class MediaInfo {
 
     public static String formatDuration(long ms) {
         long s = Math.max(0, ms / 1000);
-        return s >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
-                : String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60);
+        return s >= 3600 ? String.format(Locale.US, "%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60)
+                : String.format(Locale.US, "%d:%02d", s / 60, s % 60);
     }
 
     /** Розширення файлу для значка (PDF, ZIP, …). */

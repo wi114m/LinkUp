@@ -4,15 +4,17 @@ import com.linkup.linkupmobile.utils.Waiting;
 import com.linkup.linkupmobile.utils.Waiting.Item;
 import com.linkup.linkupmobile.utils.Waiting.Kind;
 import com.linkup.linkupmobile.utils.Waiting.Msg;
-
 import org.junit.Test;
 
+import java.lang.reflect.Field;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.junit.Assert.*;
 
@@ -93,7 +95,7 @@ public class WaitingTest {
         assertTrue(it.kinds.contains(Kind.QUESTION));
 
         // Я відповів — рядок зникає
-        List<Msg> answered = new java.util.ArrayList<>(msgs);
+        List<Msg> answered = new ArrayList<>(msgs);
         answered.add(m("4", ME, "Ось, тримай", 10));
         assertNull(Waiting.forChat("c1", false, answered, ME, HANDLES, NOW, null));
 
@@ -151,11 +153,11 @@ public class WaitingTest {
     @Test
     public void patternsUseOnlyFlagsAndroidSupports() throws Exception {
         int found = 0;
-        for (java.lang.reflect.Field f : Waiting.class.getDeclaredFields()) {
-            if (f.getType() != java.util.regex.Pattern.class) continue;
+        for (Field f : Waiting.class.getDeclaredFields()) {
+            if (f.getType() != Pattern.class) continue;
             f.setAccessible(true);
-            java.util.regex.Pattern p = (java.util.regex.Pattern) f.get(null);
-            assertEquals(f.getName(), 0, p.flags() & (java.util.regex.Pattern.UNICODE_CHARACTER_CLASS | java.util.regex.Pattern.CANON_EQ));
+            Pattern p = (Pattern) f.get(null);
+            assertEquals(f.getName(), 0, p.flags() & (Pattern.UNICODE_CHARACTER_CLASS | Pattern.CANON_EQ));
             assertFalse(f.getName() + ": \\b/\\w латинські на JVM", p.pattern().contains("\\b") || p.pattern().contains("\\w"));
             found++;
         }

@@ -11,23 +11,23 @@ public class Chat implements Serializable {
     @SerializedName("name")
     private String name;
 
-    // 🔥 SQL повертає "last_message", а у нас "lastMessage"
+    // У відповіді сервера — last_message
     @SerializedName("last_message")
     private String lastMessage;
 
-    // 🔥 SQL повертає "last_message_time", а у нас "timestamp"
+    // У відповіді сервера — last_message_time
     @SerializedName("last_message_time")
     private String timestamp;
 
-    // 🔥 SQL повертає "avatar_url", а у нас "avatarUrl"
+    // У відповіді сервера — avatar_url
     @SerializedName("avatar_url")
     private String avatarUrl;
 
-    // 🔥 SQL повертає "unread_count"
+    // У відповіді сервера — unread_count
     @SerializedName("unread_count")
     private int unreadCount;
 
-    // 🔥 SQL повертає "is_group"
+    // У відповіді сервера — is_group
     @SerializedName("is_group")
     private boolean isGroup;
 
@@ -40,7 +40,7 @@ public class Chat implements Serializable {
     // Хто надіслав останнє повідомлення (для позначки "Ви:")
     private String lastSenderId;
 
-    // ✅ Пустий конструктор (обов'язковий для Gson/Supabase)
+    // Порожній конструктор потрібен Gson
     public Chat() {
     }
 
@@ -107,6 +107,13 @@ public class Chat implements Serializable {
     private boolean muted;
     public boolean isMuted() { return muted; }
     public void setMuted(boolean muted) { this.muted = muted; }
+
+    /** «Позначено непрочитаним» (без нових повідомлень): у списку — крапка замість лічильника. */
+    private boolean markedUnread;
+    public boolean isMarkedUnread() { return markedUnread; }
+    public void setMarkedUnread(boolean v) { this.markedUnread = v; }
+    /** Є що читати: нові повідомлення або позначка. */
+    public boolean looksUnread() { return getUnreadCount() > 0 || markedUnread; }
 
     /** Офіційний канал LinkUp: не покидається, писати можуть лише адміни. */
     private boolean system;

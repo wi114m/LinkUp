@@ -1,6 +1,7 @@
 package com.linkup.linkupmobile.call;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.os.Build;
@@ -69,7 +70,7 @@ final class CallSounds {
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(usage)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            android.content.res.AssetFileDescriptor fd = c.getResources().openRawResourceFd(res);
+            AssetFileDescriptor fd = c.getResources().openRawResourceFd(res);
             mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
             fd.close();
             mp.prepare();

@@ -2,6 +2,7 @@ package com.linkup.linkupmobile.utils;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.util.Log;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.gifdecoder.GifDecoder;
@@ -13,7 +14,7 @@ import com.bumptech.glide.load.resource.gif.GifBitmapProvider;
 import java.nio.ByteBuffer;
 
 /**
- * Великий GIF → менший, щоб пройшов у Cloudinary (Free приймає картинки до 10 МБ).
+ * Великий GIF → менший, щоб пройшов у сховище (GIF до 5 МБ).
  * Кадри розпаковує декодер Glide, далі — зменшення до потрібного розміру (аватар ~480 px, банер ~960 px)
  * і новий GIF зі спільною палітрою (GifEncoder). Якщо не влазить — менший розмір, потім кожен другий кадр.
  * Викликати лише у фоновому потоці.
@@ -40,7 +41,7 @@ public final class GifShrink {
                 }
             }
         } catch (Throwable t) {
-            android.util.Log.w("GifShrink", "failed", t);
+            Log.w("GifShrink", "failed", t);
         }
         return null;
     }

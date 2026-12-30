@@ -10,6 +10,8 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
 
+import com.linkup.linkupmobile.utils.Motion;
+
 public class FluidBottomNavigation extends View {
     private Paint paint;
     private Path mainPath;
@@ -41,8 +43,8 @@ public class FluidBottomNavigation extends View {
             return;
         }
         ValueAnimator animator = ValueAnimator.ofFloat(cutoutX, x);
-        animator.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
-        animator.setInterpolator(com.linkup.linkupmobile.utils.Motion.POP);
+        animator.setDuration(Motion.SLOW);
+        animator.setInterpolator(Motion.POP);
         animator.addUpdateListener(animation -> {
             cutoutX = (float) animation.getAnimatedValue();
             invalidate();
@@ -62,11 +64,11 @@ public class FluidBottomNavigation extends View {
         float craterRadius = dpToPx(42f); // Ширина половини ямки
         float craterDepth = dpToPx(36f);  // Глибина ямки
 
-        // 1. Створюємо ідеальну базу (звичайний закруглений прямокутник)
+        // Базова форма (звичайний закруглений прямокутник)
         mainPath.reset();
         mainPath.addRoundRect(0, 0, width, height, cornerRadius, cornerRadius, Path.Direction.CW);
 
-        // 2. Створюємо локальну "гумку" (Cutout). Вона буде праювати тільки в зоні ямки!
+        // Створюємо локальну "гумку" (Cutout). Вона буде праювати тільки в зоні ямки!
         cutoutPath.reset();
         // Починаємо трохи вище панелі (щоб гарантовано стерти верхній край)
         cutoutPath.moveTo(cutoutX - craterRadius * 1.5f, -dpToPx(10f));
@@ -89,7 +91,7 @@ public class FluidBottomNavigation extends View {
         cutoutPath.lineTo(cutoutX + craterRadius * 1.5f, -dpToPx(10f));
         cutoutPath.close();
 
-        // 3. МАГІЯ: Віднімаємо "гумку" від базової фігури
+        // Віднімаємо "гумку" від базової фігури
         mainPath.op(cutoutPath, Path.Op.DIFFERENCE);
 
         // Малюємо фінальний результат!

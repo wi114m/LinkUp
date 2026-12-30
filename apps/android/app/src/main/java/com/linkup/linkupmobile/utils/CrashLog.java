@@ -13,6 +13,7 @@ import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 /**
  * Звіт про падіння: якщо застосунок вилетів, причина зберігається на телефоні, а наступного запуску
@@ -54,7 +55,7 @@ public final class CrashLog {
         if (!f.exists()) return;
         String text;
         try {
-            byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+            byte[] b = Files.readAllBytes(f.toPath());
             text = new String(b, StandardCharsets.UTF_8);
         } catch (Exception e) {
             text = null;
@@ -64,7 +65,7 @@ public final class CrashLog {
         if (text == null || text.isEmpty()) return;
         final String report = text.length() > 6000 ? text.substring(0, 6000) : text;
         String head = report.split("\n").length > 2 ? report.split("\n")[2] : report;
-        com.linkup.linkupmobile.utils.Glass.dialog(new AlertDialog.Builder(a)
+        Glass.dialog(new AlertDialog.Builder(a)
                 .setTitle(L.t("LinkUp минулого разу закрився з помилкою"))
                 .setMessage(L.t("Скопіюйте звіт і надішліть розробнику — так помилку виправлять швидше.") + "\n\n" + head)
                 .setPositiveButton(L.t("Скопіювати звіт"), (d, w) -> {

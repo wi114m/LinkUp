@@ -2,29 +2,31 @@ package com.linkup.linkupmobile.ui.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
-
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.linkup.linkupmobile.ui.LuActivity;
 import com.linkup.linkupmobile.ui.main.MainActivity;
+import com.linkup.linkupmobile.utils.Accounts;
+import com.linkup.linkupmobile.utils.Invites;
 import com.linkup.linkupmobile.utils.SessionManager;
 
 /**
  * Точка входу (LAUNCHER). Окремого вітального екрана більше немає:
  * з активною сесією — одразу в чати, інакше — на новий екран входу.
  */
-public class WelcomeActivity extends AppCompatActivity {
+public class WelcomeActivity extends LuActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        com.linkup.linkupmobile.utils.Invites.checkReferrer(this); // прийшли за посиланням-запрошенням?
+        Invites.checkReferrer(this); // прийшли за посиланням-запрошенням?
 
         // тап по системному сповіщенню іншого акаунта цього телефона — спершу перемикаємось
         String toUser = getIntent() != null ? getIntent().getStringExtra("to_user") : null;
         if (toUser != null && new SessionManager(this).isLoggedIn()
-                && !toUser.equals(com.linkup.linkupmobile.utils.Accounts.activeId(this))
-                && com.linkup.linkupmobile.utils.Accounts.find(this, toUser) != null) {
-            com.linkup.linkupmobile.utils.Accounts.switchTo(this, toUser, getIntent().getStringExtra("chat_id"));
+                && !toUser.equals(Accounts.activeId(this))
+                && Accounts.find(this, toUser) != null) {
+            Accounts.switchTo(this, toUser, getIntent().getStringExtra("chat_id"));
             finish();
             return;
         }

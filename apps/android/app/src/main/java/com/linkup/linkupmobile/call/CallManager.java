@@ -1,15 +1,26 @@
 package com.linkup.linkupmobile.call;
 
+import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.Toast;
+import androidx.annotation.NonNull;
 
 import com.google.gson.JsonObject;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.repository.LiveSync;
 import com.linkup.linkupmobile.utils.L;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -87,7 +98,7 @@ public final class CallManager {
 
     public void setUi(Ui u) { ui = u; }
 
-    // ═════════════ Вихідний ═════════════
+    // Вихідний
 
     public void startCall(Peer p, boolean withVideo) {
         try {
@@ -101,15 +112,15 @@ public final class CallManager {
     /** Помилка дзвінка не валить застосунок: коротко показуємо причину й зберігаємо повний звіт. */
     static void reportFailure(Throwable t) {
         try {
-            java.io.StringWriter sw = new java.io.StringWriter();
-            t.printStackTrace(new java.io.PrintWriter(sw));
-            android.content.Context c = com.linkup.linkupmobile.data.api.EdgeClient.context();
+            StringWriter sw = new StringWriter();
+            t.printStackTrace(new PrintWriter(sw));
+            Context c = EdgeClient.context();
             if (c != null) {
-                try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(c.getFilesDir(), "last_crash.txt"))) {
-                    out.write(("Call failure\n" + sw).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                try (FileOutputStream out = new FileOutputStream(new File(c.getFilesDir(), "last_crash.txt"))) {
+                    out.write(("Call failure\n" + sw).getBytes(StandardCharsets.UTF_8));
                 }
-                android.widget.Toast.makeText(c, L.t("Помилка дзвінка") + ": " + t.getClass().getSimpleName()
-                        + (t.getMessage() != null ? " — " + t.getMessage() : ""), android.widget.Toast.LENGTH_LONG).show();
+                Toast.makeText(c, L.t("Помилка дзвінка") + ": " + t.getClass().getSimpleName()
+                        + (t.getMessage() != null ? " — " + t.getMessage() : ""), Toast.LENGTH_LONG).show();
             }
         } catch (Throwable ignored) { }
     }
@@ -157,7 +168,7 @@ public final class CallManager {
         });
     }
 
-    // ═════════════ Вхідний ═════════════
+    // Вхідний
 
     /** incomingCall з messages/sync (або null). */
     public void onIncomingPolled(JsonObject inc) {
@@ -289,7 +300,7 @@ public final class CallManager {
         notifyUi();
     }
 
-    // ═════════════ Нутрощі ═════════════
+    // Нутрощі
 
     private void openScreen() {
         Intent i = new Intent(app, CallActivity.class);
@@ -479,19 +490,19 @@ public final class CallManager {
 
     private void cancel(Runnable r) { if (r != null) h.removeCallbacks(r); }
 
-    // ═════════════ Сторож вхідних (поки застосунок відкритий) ═════════════
+    // Сторож вхідних (поки застосунок відкритий)
 
     private boolean watching;
     private final Runnable watch = new Runnable() {
         @Override
         public void run() {
             if (!watching) return;
-            boolean legacy = com.linkup.linkupmobile.data.repository.LiveSync.legacyMode();
+            boolean legacy = LiveSync.legacyMode();
             if (!busy() && EdgeClient.hasSession() && System.currentTimeMillis() - lastSync > (legacy ? 4000 : 25_000)) {
-                if (!legacy) com.linkup.linkupmobile.data.repository.LiveSync.kick(); // пульс несе incomingCall
+                if (!legacy) LiveSync.kick(); // пульс несе incomingCall
                 else EdgeClient.action(EdgeClient.FN_MESSAGES, "sync", new EdgeClient.ResultCallback() {
-                    @Override public void onSuccess(@androidx.annotation.NonNull JsonObject r) { onSync(r); }
-                    @Override public void onError(int s, @androidx.annotation.NonNull String e) { }
+                    @Override public void onSuccess(@NonNull JsonObject r) { onSync(r); }
+                    @Override public void onError(int s, @NonNull String e) { }
                 });
             }
             h.postDelayed(this, 5000);
@@ -527,22 +538,22 @@ public final class CallManager {
     static volatile boolean foreground;
 
     /** Сторож вхідних працює, поки на екрані є хоч одне вікно застосунку. */
-    public static void install(android.app.Application app) {
+    public static void install(Application app) {
         CallManager m = get(app);
-        app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             private int started;
-            @Override public void onActivityStarted(@androidx.annotation.NonNull android.app.Activity a) {
+            @Override public void onActivityStarted(@NonNull Activity a) {
                 foreground = true;
                 if (started++ == 0) m.startWatching();
             }
-            @Override public void onActivityStopped(@androidx.annotation.NonNull android.app.Activity a) {
+            @Override public void onActivityStopped(@NonNull Activity a) {
                 if (--started <= 0) { started = 0; foreground = false; m.stopWatching(); }
             }
-            @Override public void onActivityCreated(@androidx.annotation.NonNull android.app.Activity a, android.os.Bundle b) { }
-            @Override public void onActivityResumed(@androidx.annotation.NonNull android.app.Activity a) { CallService.CallPill.onResumed(a); }
-            @Override public void onActivityPaused(@androidx.annotation.NonNull android.app.Activity a) { CallService.CallPill.onPaused(a); }
-            @Override public void onActivitySaveInstanceState(@androidx.annotation.NonNull android.app.Activity a, @androidx.annotation.NonNull android.os.Bundle b) { }
-            @Override public void onActivityDestroyed(@androidx.annotation.NonNull android.app.Activity a) { }
+            @Override public void onActivityCreated(@NonNull Activity a, Bundle b) { }
+            @Override public void onActivityResumed(@NonNull Activity a) { CallService.CallPill.onResumed(a); }
+            @Override public void onActivityPaused(@NonNull Activity a) { CallService.CallPill.onPaused(a); }
+            @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
+            @Override public void onActivityDestroyed(@NonNull Activity a) { }
         });
     }
 }

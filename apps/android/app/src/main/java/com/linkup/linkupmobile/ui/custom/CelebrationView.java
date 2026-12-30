@@ -8,7 +8,9 @@ import android.graphics.Paint;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import androidx.core.graphics.ColorUtils;
 
+import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.utils.Holidays;
 
 import java.util.Random;
@@ -30,6 +32,7 @@ public final class CelebrationView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Random rnd = new Random();
     private final float dp;
+    private final boolean lightBg;
 
     // Частинки — у паралельних масивах (без об'єктів на кожен кадр)
     private int n;
@@ -43,6 +46,9 @@ public final class CelebrationView extends View {
         this.effect = effect;
         this.colors = colors;
         this.dp = c.getResources().getDisplayMetrics().density;
+        // світле тло (стандартна тема, світлі теми з файлу): білий сніг на ньому не видно
+        int bg = c.getColor(R.color.lu_bg_solid);
+        this.lightBg = ColorUtils.calculateLuminance(bg) > 0.55;
         setClickable(false);
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -55,6 +61,9 @@ public final class CelebrationView extends View {
 
     /** Покласти поверх root (зазвичай android.R.id.content) і запустити. */
     public static CelebrationView attach(ViewGroup root, Holidays.Event event) {
+        for (int i = root.getChildCount() - 1; i >= 0; i--) { // попередній ефект (повернулись до його кінця) — геть
+            if (root.getChildAt(i) instanceof CelebrationView) root.removeViewAt(i);
+        }
         CelebrationView v = new CelebrationView(root.getContext(), event.effect, event.colors);
         root.addView(v, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return v;
@@ -72,7 +81,7 @@ public final class CelebrationView extends View {
             if (snow) {
                 // Сніг: уже «в повітрі» по всій висоті, падає повільно й гойдається
                 x[i] = rnd.nextFloat() * w;
-                y[i] = -rnd.nextFloat() * h * 0.9f;
+                y[i] = (rnd.nextFloat() * 1.2f - 0.25f) * h; // від трохи вище екрана до самого низу
                 vy[i] = (45 + rnd.nextFloat() * 70) * dp;
                 vx[i] = (rnd.nextFloat() - 0.5f) * 14 * dp;
                 size[i] = (1.8f + rnd.nextFloat() * 3.2f) * dp;
@@ -103,6 +112,7 @@ public final class CelebrationView extends View {
         if (age > RUN_MS + FADE_MS) { remove(); return; }
         float alpha = age <= RUN_MS ? 1f : 1f - (age - RUN_MS) / (float) FADE_MS;
         boolean snow = effect == Holidays.Effect.SNOW;
+        if (snow) alpha *= Math.min(1f, age / 450f); // сніг уже в повітрі по всьому екрану — проявляється, а не вискакує
         float t = age / 1000f;
 
         for (int i = 0; i < n; i++) {
@@ -110,7 +120,15 @@ public final class CelebrationView extends View {
                 x[i] += (vx[i] + (float) Math.sin(t * 1.6f + phase[i]) * 18 * dp) * dt;
                 y[i] += vy[i] * dt;
                 if (y[i] > h + size[i] && age < RUN_MS - 1200) { y[i] = -size[i]; x[i] = rnd.nextFloat() * w; }
-                paint.setColor(color[i]);
+                if (lightBg) {
+                    // на світлому: м'який блакитно-сірий ореол і блакитна сніжинка
+                    paint.setColor(0xFF5B7FA6);
+                    paint.setAlpha((int) (alpha * 46));
+                    canvas.drawCircle(x[i], y[i], size[i] * 1.45f, paint);
+                    paint.setColor(ColorUtils.blendARGB(color[i], 0xFF8DB7E3, 0.62f));
+                } else {
+                    paint.setColor(color[i]);
+                }
                 paint.setAlpha((int) (alpha * 230));
                 canvas.drawCircle(x[i], y[i], size[i], paint);
             } else {

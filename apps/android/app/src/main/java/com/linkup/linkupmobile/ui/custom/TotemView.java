@@ -120,7 +120,7 @@ public class TotemView extends View {
         clock.start();
     }
 
-    // ═════════════ Допоміжне ═════════════
+    // Допоміжне
 
     private static int alpha(int c, float a) { return ColorUtils.setAlphaComponent(c, Math.round(255 * a)); }
 
@@ -164,7 +164,7 @@ public class TotemView extends View {
         return sleepy ? new int[]{desat(p[0], 0.7f), desat(p[1], 0.7f), desat(p[2], 0.7f)} : p;
     }
 
-    // ═════════════ Малювання ═════════════
+    // Малювання
 
     @Override
     protected void onDraw(Canvas c) {

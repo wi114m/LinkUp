@@ -4,18 +4,27 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.ImageView;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.theme.ThemePack;
+import com.linkup.linkupmobile.utils.theme.ThemeRuntime;
+
 import java.io.File;
+import java.util.WeakHashMap;
 
 /**
  * Оформлення (як ThemeManager на десктопі): світла / темна / системна тема, акцентний колір,
@@ -30,7 +39,7 @@ public final class LuTheme {
     /** Палітра — як PALETTE у ThemesController (перший — фірмовий LinkUp). */
     public static final String[] ACCENT_NAMES = {"LinkUp", "Blurple", "Lilac", "Cyan", "Emerald", "Green", "Amber",
             "Orange", "Rose", "Magenta", "Purple", "Violet", "Slate"};
-    public static final int[] ACCENT_COLORS = {0xFF007AFF, 0xFF5865F2, 0xFF6C5CE7, 0xFF06B6D4, 0xFF10B981, 0xFF2ECC71,
+    public static final int[] ACCENT_COLORS = {0xFF007AFF, 0xFF5865F2, 0xFF7A5CFF, 0xFF06B6D4, 0xFF10B981, 0xFF2ECC71,
             0xFFF5A623, 0xFFFF5E3A, 0xFFE11D48, 0xFFC13584, 0xFF9C27B0, 0xFF8B5CF6, 0xFF475569};
 
     /** Однотонні фони чату (PREDEFINED_BGS на десктопі). */
@@ -46,7 +55,7 @@ public final class LuTheme {
 
     // ── Режим ──
 
-    public static String mode(Context c) { return p(c).getString("mode", MODE_LIGHT); }
+    public static String mode(Context c) { return p(c).getString("mode", MODE_SYSTEM); } // нічого не вибрано — як у системі (і вхід теж)
 
     public static void setMode(Context c, String mode) {
         p(c).edit().putString("mode", mode).apply();
@@ -54,31 +63,45 @@ public final class LuTheme {
     }
 
     public static void applyNightMode(Context c) {
+        Boolean forced = ThemeRuntime.forcedDark();
+        if (forced != null) { // тема з файлу має свою основу — світлу або темну
+            AppCompatDelegate.setDefaultNightMode(forced ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
+            return;
+        }
         String m = mode(c);
         AppCompatDelegate.setDefaultNightMode(MODE_DARK.equals(m) ? AppCompatDelegate.MODE_NIGHT_YES
                 : MODE_SYSTEM.equals(m) ? AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM : AppCompatDelegate.MODE_NIGHT_NO);
     }
 
     public static boolean isDark(Context c) {
-        int ui = c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        return ui == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int ui = c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return ui == Configuration.UI_MODE_NIGHT_YES;
     }
 
     // ── Акцент ──
 
     public static int accentIndex(Context c) {
+        // тема з файлу зі своїм акцентом: нейтральна накладка (Slate), а самі кольори підміняє ThemeRuntime
+        // тестовий редизайн: справжній системний синій (накладка LinkUp = #007AFF) — діалоги, перемикачі, курсор
+        if (ThemeRuntime.isConcept() && ThemeRuntime.picked() == null) return 2; // v3: фіолетова накладка #6C5CE7
+        if (ThemeRuntime.accent() != null) return ACCENT_COLORS.length - 1;
         int i = p(c).getInt("accent", 0);
         return i >= 0 && i < ACCENT_COLORS.length ? i : 0;
     }
 
     public static void setAccent(Context c, int index) { p(c).edit().putInt("accent", index).apply(); }
 
-    public static int accent(Context c) { return ACCENT_COLORS[accentIndex(c)]; }
+    public static int accent(Context c) {
+        Integer t = ThemeRuntime.accent();
+        return t != null ? t : ACCENT_COLORS[accentIndex(c)];
+    }
 
     /** Той самий колір з прозорістю (0..255). */
     public static int accent(Context c, int alpha) { return (accent(c) & 0x00FFFFFF) | (alpha << 24); }
 
     public static int accentEnd(Context c) {
+        // тестовий редизайн: без двоколірних градієнтів — суцільний синій
+        if (ThemeRuntime.isConcept()) return accent(c);
         float[] hsv = new float[3];
         Color.colorToHSV(accent(c), hsv);
         hsv[1] = Math.max(0f, hsv[1] * 0.85f);
@@ -87,18 +110,18 @@ public final class LuTheme {
     }
 
     private static final int[] ACCENT_STYLES = {
-            com.linkup.linkupmobile.R.style.LuAccent_LinkUp, com.linkup.linkupmobile.R.style.LuAccent_Blurple,
-            com.linkup.linkupmobile.R.style.LuAccent_Blue, com.linkup.linkupmobile.R.style.LuAccent_Cyan,
-            com.linkup.linkupmobile.R.style.LuAccent_Emerald, com.linkup.linkupmobile.R.style.LuAccent_Green,
-            com.linkup.linkupmobile.R.style.LuAccent_Amber, com.linkup.linkupmobile.R.style.LuAccent_Orange,
-            com.linkup.linkupmobile.R.style.LuAccent_Rose, com.linkup.linkupmobile.R.style.LuAccent_Magenta,
-            com.linkup.linkupmobile.R.style.LuAccent_Purple, com.linkup.linkupmobile.R.style.LuAccent_Violet,
-            com.linkup.linkupmobile.R.style.LuAccent_Slate};
+            R.style.LuAccent_LinkUp, R.style.LuAccent_Blurple,
+            R.style.LuAccent_Blue, R.style.LuAccent_Cyan,
+            R.style.LuAccent_Emerald, R.style.LuAccent_Green,
+            R.style.LuAccent_Amber, R.style.LuAccent_Orange,
+            R.style.LuAccent_Rose, R.style.LuAccent_Magenta,
+            R.style.LuAccent_Purple, R.style.LuAccent_Violet,
+            R.style.LuAccent_Slate};
 
     private static int accentStyle(Context c) { return ACCENT_STYLES[accentIndex(c)]; }
 
     /** Вікна, створені зі старим акцентом, перестворюються, щойно на них повернутись. */
-    private static final java.util.WeakHashMap<Activity, Integer> CREATED_WITH = new java.util.WeakHashMap<>();
+    private static final WeakHashMap<Activity, Integer> CREATED_WITH = new WeakHashMap<>();
 
     // ── Фон чату ──
 
@@ -119,27 +142,112 @@ public final class LuTheme {
     public static void applyChatBackground(View root) {
         if (root == null) return;
         Context c = root.getContext();
-        View bg = root.findViewById(com.linkup.linkupmobile.R.id.luBackground);
-        ImageView wp = root.findViewById(com.linkup.linkupmobile.R.id.luWallpaper);
+        View bg = root.findViewById(R.id.luBackground);
+        ImageView wp = root.findViewById(R.id.luWallpaper);
         if (bg == null) return;
         String v = chatBg(c);
-        if (BG_CUSTOM.equals(v) && wallpaperFile(c).exists()) {
+        if (BG_CUSTOM.equals(v) && wallpaperFile(c).exists()) { // власне фото — понад усе, і понад шпалери теми
             if (wp != null) {
                 wp.setVisibility(View.VISIBLE);
+                wp.setBackground(null);
+                wp.setForeground(null);
                 wp.setImageBitmap(wallpaperBitmap(c));
             }
             AppPrefs.applyDoodles(root);
-            View d = root.findViewById(com.linkup.linkupmobile.R.id.luDoodles);
+            View d = root.findViewById(R.id.luDoodles);
             if (d != null) d.setVisibility(View.INVISIBLE);
             return;
         }
+        if (applyThemeWallpaper(root, true)) return; // шпалери з файлу теми
         if (wp != null) wp.setVisibility(View.GONE);
         if (v.startsWith("#")) {
             try { bg.setBackground(new ColorDrawable(Color.parseColor(v))); } catch (Exception ignored) { }
         } else {
-            bg.setBackgroundResource(com.linkup.linkupmobile.R.drawable.lu_bg_app);
+            bg.setBackgroundResource(R.drawable.lu_bg_app);
         }
         AppPrefs.applyDoodles(root);
+    }
+
+    // ── Шпалери з файлу теми (ThemePack.wallpaper) ──
+
+    /** Шпалери активної теми або null. */
+    public static ThemePack.Wallpaper themeWallpaper() {
+        ThemePack t = ThemeRuntime.active();
+        return t != null ? t.wallpaper : null;
+    }
+
+    /**
+     * Шпалери теми у view_lu_background (root містить luWallpaper): на весь екран або плиткою,
+     * з розмиттям і притлумленням кольором тла теми. false — у теми шпалер немає (або не вдалось декодувати).
+     */
+    public static boolean applyThemeWallpaper(View root, boolean chat) {
+        if (root == null) return false;
+        ThemePack.Wallpaper w = themeWallpaper();
+        ImageView wp = root.findViewById(R.id.luWallpaper);
+        if (w == null || wp == null) return false;
+        Context c = root.getContext();
+        Bitmap b = themeWallpaperBitmap(c, w);
+        if (b == null) return false;
+        if (w.tile()) {
+            BitmapDrawable d = new BitmapDrawable(c.getResources(), b);
+            d.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+            wp.setImageDrawable(null);
+            wp.setBackground(d);
+        } else {
+            wp.setBackground(null);
+            wp.setImageBitmap(b);
+        }
+        int bgc = c.getColor(R.color.lu_bg_solid) & 0x00FFFFFF;
+        float dim = chat || w.screenDim < 0 ? w.dim : w.screenDim;
+        wp.setForeground(dim > 0 ? new ColorDrawable(Math.round(dim * 255) << 24 | bgc) : null);
+        wp.setVisibility(View.VISIBLE);
+        View d = root.findViewById(R.id.luDoodles);
+        if (d != null) d.setVisibility(View.INVISIBLE);
+        return true;
+    }
+
+    private static Bitmap cachedThemeWp;
+    private static Object cachedThemeWpKey;
+
+    /** Декодована картинка шпалер теми (під екран або під розмір плитки), з кешем. */
+    public static synchronized Bitmap themeWallpaperBitmap(Context c, ThemePack.Wallpaper w) {
+        if (w == cachedThemeWpKey && cachedThemeWp != null && !cachedThemeWp.isRecycled()) return cachedThemeWp;
+        try {
+            DisplayMetrics dm = c.getResources().getDisplayMetrics();
+            int target = w.tile() ? Math.round(w.tileDp * dm.density) : Math.max(dm.widthPixels, dm.heightPixels);
+            if (!w.tile() && Perf.isLowEnd(c)) target = target * 2 / 3;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(w.image, 0, w.image.length, o);
+            int big = w.tile() ? o.outWidth : Math.max(o.outWidth, o.outHeight);
+            int sample = 1;
+            while (big / (sample * 2) >= Math.max(1, target)) sample *= 2;
+            o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            Bitmap b = BitmapFactory.decodeByteArray(w.image, 0, w.image.length, o);
+            if (b == null) return null;
+            if (w.tile() && b.getWidth() != target && target > 0) { // плитка рівно потрібної ширини: шейдер малює в пікселях як є
+                int th = Math.max(1, Math.round(b.getHeight() * (target / (float) b.getWidth())));
+                Bitmap s = Bitmap.createScaledBitmap(b, target, th, true);
+                if (s != b) b.recycle();
+                b = s;
+            }
+            if (w.blur > 0) {
+                Bitmap bl = blurred(b, w.blur);
+                if (w.tile()) { // плитку повертаємо до її розміру, інакше візерунок стане вчетверо дрібнішим
+                    Bitmap s = Bitmap.createScaledBitmap(bl, b.getWidth(), b.getHeight(), true);
+                    if (s != bl) bl.recycle();
+                    bl = s;
+                }
+                b.recycle();
+                b = bl;
+            }
+            cachedThemeWp = b;
+            cachedThemeWpKey = w;
+            return b;
+        } catch (Throwable t) { // OOM / битий файл — просто без шпалер
+            return null;
+        }
     }
 
     private static Bitmap cachedWp;
@@ -154,7 +262,7 @@ public final class LuTheme {
         int r = blur(c);
         String key = f.lastModified() + ":" + f.length() + ":" + r;
         if (key.equals(cachedKey) && cachedWp != null && !cachedWp.isRecycled()) return cachedWp;
-        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
         int max = Math.max(dm.widthPixels, dm.heightPixels);
         if (Perf.isLowEnd(c)) max = max * 2 / 3;
         Bitmap b = Perf.decode(f.getAbsolutePath(), Math.max(480, max));
@@ -232,7 +340,7 @@ public final class LuTheme {
 
             @Override
             public void onActivityCreated(@NonNull Activity a, Bundle b) {
-                if (android.os.Build.VERSION.SDK_INT < 29) applyAccent(a);
+                if (Build.VERSION.SDK_INT < 29) applyAccent(a);
             }
 
             @Override public void onActivityStarted(@NonNull Activity a) { }

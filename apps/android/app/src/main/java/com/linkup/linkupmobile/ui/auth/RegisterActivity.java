@@ -1,16 +1,20 @@
 package com.linkup.linkupmobile.ui.auth;
 
-import com.linkup.linkupmobile.utils.L;
-
+import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewAnimationUtils;
 import android.view.ViewGroup;
@@ -22,7 +26,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
 import android.widget.Toast;
-
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -31,6 +35,9 @@ import androidx.appcompat.widget.AppCompatButton;
 import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
 import com.canhub.cropper.CropImageContract;
@@ -40,13 +47,24 @@ import com.canhub.cropper.CropImageView;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.model.User;
 import com.linkup.linkupmobile.data.repository.AuthRepository;
+import com.linkup.linkupmobile.ui.LuActivity;
 import com.linkup.linkupmobile.ui.main.MainActivity;
+import com.linkup.linkupmobile.utils.AppLock;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.CropStyle;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
 import com.linkup.linkupmobile.utils.FileUtils;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.NameRules;
+import com.linkup.linkupmobile.utils.SafeArea;
+import com.linkup.linkupmobile.utils.SessionManager;
+import com.linkup.linkupmobile.utils.TokenManager;
 
 import java.io.File;
 import java.util.UUID;
 
-public class RegisterActivity extends AppCompatActivity {
+public class RegisterActivity extends LuActivity {
 
     // UI
     private EditText nameInput, surnameInput;
@@ -62,19 +80,19 @@ public class RegisterActivity extends AppCompatActivity {
     private String userEmail;
     private String userTicket; // одноразовий квиток з auth/verify-code
 
-    // 1. ЛОГІКА ВИБОРУ ФОТО З ГАЛЕРЕЇ (Android 13+)
+    // Фото з галереї
     private final ActivityResultLauncher<PickVisualMediaRequest> photoPicker =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri != null) processSelectedImage(uri);
             });
 
-    // 2. ЛОГІКА КАМЕРИ (Запуск самої камери)
+    // Знімок камерою
     private final ActivityResultLauncher<Uri> cameraLauncher =
             registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
                 if (success) processSelectedImage(cameraUri);
             });
 
-    // 3. 🔥 НОВЕ: ЛОГІКА ЗАПИТУ ДОЗВОЛУ НА КАМЕРУ
+    // Дозвіл на камеру
     private final ActivityResultLauncher<String> requestCameraPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
                 if (isGranted) {
@@ -85,13 +103,13 @@ public class RegisterActivity extends AppCompatActivity {
                 }
             });
 
-    // 4. ЛОГІКА ОБРІЗКИ (Cropper)
+    // Обрізка
     private final ActivityResultLauncher<CropImageContractOptions> cropImageLauncher =
             registerForActivityResult(new CropImageContract(), result -> {
                 if (result.isSuccessful() && result.getUriContent() != null) {
                     Uri croppedUri = result.getUriContent();
                     if (icCamera != null) icCamera.setVisibility(View.GONE);
-                    Glide.with(this).load(croppedUri).circleCrop().into(avatarImage);
+                    Glide.with(this).load(croppedUri).transform(AvatarCrop.get()).into(avatarImage);
                     try {
                         selectedAvatarFile = FileUtils.getFileFromUri(this, croppedUri);
                     } catch (Exception e) {
@@ -127,11 +145,11 @@ public class RegisterActivity extends AppCompatActivity {
 
         View root = findViewById(R.id.rootLayout);
         if (root != null) {
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-                androidx.core.graphics.Insets systemBars = com.linkup.linkupmobile.utils.SafeArea.of(insets);
-                androidx.core.graphics.Insets ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime());
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                Insets systemBars = SafeArea.of(insets);
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
                 // Клавіатура піднімає шторку; без неї шторка йде до низу, а вміст — над жестовою панеллю
-                boolean imeVisible = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+                boolean imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
                 v.setPadding(0, 0, 0, imeVisible ? ime.bottom : 0);
                 View sheetView = findViewById(R.id.glassCard);
                 if (sheetView != null) {
@@ -145,7 +163,7 @@ public class RegisterActivity extends AppCompatActivity {
             });
         }
 
-        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 finish();
@@ -157,7 +175,7 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void setupEdgeToEdge() {
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this); // справжні відступи системних панелей
+        EdgeToEdge.apply(this); // справжні відступи системних панелей
     }
 
     private void initViews() {
@@ -181,8 +199,8 @@ public class RegisterActivity extends AppCompatActivity {
         if (firstField != null) nameInput.setOnFocusChangeListener((v, f) -> firstField.setActivated(f));
         if (lastField != null) surnameInput.setOnFocusChangeListener((v, f) -> lastField.setActivated(f));
         // ім'я — лише літери (латиниця, кирилиця), цифри й кілька знаків: без емодзі та ієрогліфів
-        nameInput.setFilters(com.linkup.linkupmobile.utils.NameRules.nameFilters());
-        surnameInput.setFilters(com.linkup.linkupmobile.utils.NameRules.nameFilters());
+        nameInput.setFilters(NameRules.nameFilters());
+        surnameInput.setFilters(NameRules.nameFilters());
     }
 
     private void attemptRegistration() {
@@ -194,18 +212,18 @@ public class RegisterActivity extends AppCompatActivity {
             nameInput.requestFocus();
             return;
         }
-        if (!com.linkup.linkupmobile.utils.NameRules.validName(name, false)) {
+        if (!NameRules.validName(name, false)) {
             nameInput.setError(L.t("Ім'я: літери, цифри й знаки _ . ' ! ? ( ) -"));
             nameInput.requestFocus();
             return;
         }
-        if (!com.linkup.linkupmobile.utils.NameRules.validName(surname, true)) {
+        if (!NameRules.validName(surname, true)) {
             surnameInput.setError(L.t("Ім'я: літери, цифри й знаки _ . ' ! ? ( ) -"));
             surnameInput.requestFocus();
             return;
         }
-        name = com.linkup.linkupmobile.utils.NameRules.clean(name);
-        surname = com.linkup.linkupmobile.utils.NameRules.clean(surname);
+        name = NameRules.clean(name);
+        surname = NameRules.clean(surname);
 
         setLoading(true);
         registerButton.setText(L.t("Підготовка..."));
@@ -220,15 +238,15 @@ public class RegisterActivity extends AppCompatActivity {
     /** Прийшли з "Продовжити з Google": імʼя, прізвище й фото вже заповнені — лишається натиснути кнопку. */
     private void prefillFromGoogle() {
         // з Google можуть прийти ієрогліфи чи емодзі — лишаємо тільки дозволене
-        String first = com.linkup.linkupmobile.utils.NameRules.strip(getIntent().getStringExtra("FIRST_NAME"));
-        String last = com.linkup.linkupmobile.utils.NameRules.strip(getIntent().getStringExtra("LAST_NAME"));
+        String first = NameRules.strip(getIntent().getStringExtra("FIRST_NAME"));
+        String last = NameRules.strip(getIntent().getStringExtra("LAST_NAME"));
         if (first != null && !first.isEmpty() && nameInput != null) nameInput.setText(first);
         if (last != null && !last.isEmpty() && surnameInput != null) surnameInput.setText(last);
         String pic = getIntent().getStringExtra("AVATAR_URL");
         if (pic != null && pic.startsWith("https://")) {
             googleAvatar = pic.replaceAll("=s\\d+-c$", "=s512-c");
             if (avatarImage != null) {
-                com.bumptech.glide.Glide.with(this).load(googleAvatar).circleCrop().into(avatarImage);
+                Glide.with(this).load(googleAvatar).transform(AvatarCrop.get()).into(avatarImage);
                 avatarImage.setVisibility(View.VISIBLE);
             }
             if (icCamera != null) icCamera.setVisibility(View.GONE);
@@ -252,13 +270,13 @@ public class RegisterActivity extends AppCompatActivity {
                 Toast.makeText(RegisterActivity.this, L.t("Вітаємо в LinkUp!"), Toast.LENGTH_SHORT).show();
 
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    com.linkup.linkupmobile.utils.AppLock.markUnlocked();
+                    AppLock.markUnlocked();
                     Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
 
-                    if (android.os.Build.VERSION.SDK_INT >= 34) {
-                        overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, android.R.anim.fade_out);
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, android.R.anim.fade_out);
                     } else {
                         //noinspection deprecation
                         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
@@ -276,10 +294,10 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void saveSession(User user) {
-        com.linkup.linkupmobile.utils.TokenManager tokenManager = new com.linkup.linkupmobile.utils.TokenManager(this);
+        TokenManager tokenManager = new TokenManager(this);
         tokenManager.saveSession(user.getId(), user.getToken(), user.getFirstName(), user.getAvatarUrl());
 
-        com.linkup.linkupmobile.utils.SessionManager sessionManager = new com.linkup.linkupmobile.utils.SessionManager(this);
+        SessionManager sessionManager = new SessionManager(this);
         sessionManager.saveUser(user);
     }
 
@@ -292,9 +310,7 @@ public class RegisterActivity extends AppCompatActivity {
         if (!isLoading) registerButton.setText(L.t("Завершити"));
     }
 
-    // ==========================================
-    // 🔥 МАГІЯ АНІМОВАНОГО МЕНЮ АВАТАРКИ
-    // ==========================================
+    // Меню аватарки
 
     private void showAnimatedAvatarMenu() {
         FrameLayout overlay = new FrameLayout(this);
@@ -331,9 +347,9 @@ public class RegisterActivity extends AppCompatActivity {
         PopupWindow popupWindow = new PopupWindow(overlay,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, true);
-        popupWindow.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        popupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popupWindow.setAnimationStyle(0);
-        popupWindow.showAtLocation(avatarButton, android.view.Gravity.NO_GRAVITY, 0, 0);
+        popupWindow.showAtLocation(avatarButton, Gravity.NO_GRAVITY, 0, 0);
 
         final int cx = (location[0] + btnAdd.getWidth() / 2) - xOffset;
         final int cy = (location[1] + btnAdd.getHeight() / 2) - yOffset;
@@ -344,20 +360,20 @@ public class RegisterActivity extends AppCompatActivity {
             float endRadius = (float) Math.hypot(menuView.getWidth(), menuView.getHeight());
 
             Animator reveal = ViewAnimationUtils.createCircularReveal(menuView, cx, cy, startRadius, endRadius);
-            reveal.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
+            reveal.setDuration(Motion.SLOW);
             reveal.setInterpolator(new DecelerateInterpolator(1.5f));
 
             menuView.setVisibility(View.VISIBLE);
             btnAdd.setVisibility(View.INVISIBLE);
 
-            dimView.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+            dimView.animate().alpha(1f).setDuration(Motion.SLOW).start();
 
             if(menuView instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) menuView;
                 for(int i = 0; i < group.getChildCount(); i++) {
                     View child = group.getChildAt(i);
                     child.setAlpha(0f);
-                    child.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setStartDelay(100).start();
+                    child.animate().alpha(1f).setDuration(Motion.NORMAL).setStartDelay(100).start();
                 }
             }
             reveal.start();
@@ -375,15 +391,15 @@ public class RegisterActivity extends AppCompatActivity {
                 float endR = btnAdd.getWidth() / 2f;
 
                 Animator conceal = ViewAnimationUtils.createCircularReveal(menuView, cx, cy, startR, endR);
-                conceal.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
+                conceal.setDuration(Motion.SLOW);
                 conceal.setInterpolator(new AccelerateDecelerateInterpolator());
 
-                dimView.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+                dimView.animate().alpha(0f).setDuration(Motion.SLOW).start();
 
                 if(menuView instanceof ViewGroup) {
                     ViewGroup group = (ViewGroup) menuView;
                     for(int i = 0; i < group.getChildCount(); i++) {
-                        group.getChildAt(i).animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+                        group.getChildAt(i).animate().alpha(0f).setDuration(Motion.FAST).start();
                     }
                 }
 
@@ -396,8 +412,8 @@ public class RegisterActivity extends AppCompatActivity {
                         btnAdd.setVisibility(View.VISIBLE);
                         btnAdd.setScaleX(0.8f);
                         btnAdd.setScaleY(0.8f);
-                        btnAdd.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW)
-                                .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+                        btnAdd.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW)
+                                .setInterpolator(Motion.POP).start();
                     }
                 });
                 conceal.start();
@@ -428,14 +444,14 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
-    // 🔥 НОВЕ: ПЕРЕВІРКА ТА ЗАПИТ ДОЗВОЛУ ПЕРЕД ВІДКРИТТЯМ КАМЕРИ
+    // Перед камерою перевіряємо дозвіл
     private void checkCameraPermissionAndOpen() {
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             // Дозвіл вже є, відкриваємо камеру
             openCamera();
         } else {
             // Дозволу немає, викликаємо системне віконце запиту
-            requestCameraPermissionLauncher.launch(android.Manifest.permission.CAMERA);
+            requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA);
         }
     }
 
@@ -455,7 +471,7 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void processSelectedImage(Uri uri) {
         try {
-            CropImageOptions options = com.linkup.linkupmobile.utils.CropStyle.avatar(this); // кругла 1:1, у стилі LinkUp
+            CropImageOptions options = CropStyle.avatar(this); // кругла 1:1, у стилі LinkUp
             cropImageLauncher.launch(new CropImageContractOptions(uri, options));
         } catch (Exception e) {
             Toast.makeText(this, L.t("Помилка обробки фотографії"), Toast.LENGTH_SHORT).show();
@@ -463,9 +479,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
     }
 
-    // ==========================================
-    // АНІМАЦІЇ ПОЯВИ ЕКРАНУ
-    // ==========================================
+    // Поява екрана
 
     private void hideInnerContentForAnimation() {
         View[] viewsToHide = {
@@ -500,8 +514,8 @@ public class RegisterActivity extends AppCompatActivity {
                 ObjectAnimator alpha = ObjectAnimator.ofFloat(v, "alpha", 0f, 1f);
                 ObjectAnimator moveY = ObjectAnimator.ofFloat(v, "translationY", 40f, 0f);
 
-                alpha.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
-                moveY.setDuration(com.linkup.linkupmobile.utils.Motion.SLOW);
+                alpha.setDuration(Motion.SLOW);
+                moveY.setDuration(Motion.SLOW);
 
                 alpha.setStartDelay(delay);
                 moveY.setStartDelay(delay);
@@ -520,8 +534,8 @@ public class RegisterActivity extends AppCompatActivity {
     @Override
     public void finish() {
         super.finish();
-        if (android.os.Build.VERSION.SDK_INT >= 34) {
-            overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.slide_in_left, R.anim.slide_out_right);
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.slide_in_left, R.anim.slide_out_right);
         } else {
             //noinspection deprecation
             overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);

@@ -4,11 +4,12 @@ import android.app.Activity;
 import android.content.res.Resources;
 import android.view.View;
 import android.view.ViewGroup;
-
 import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.linkup.linkupmobile.R;
 
 /**
  * "Безпечна зона" екрана — те, чого інтерфейс не має перекривати: статус-бар (годинник, іконки),
@@ -54,9 +55,9 @@ public final class SafeArea {
         ViewGroup content = a.findViewById(android.R.id.content);
         if (content == null || content.getChildCount() == 0) return;
         View root = content.getChildAt(0);
-        if (root.getTag(com.linkup.linkupmobile.R.id.lu_safe_area) != null) return;
+        if (root.getTag(R.id.lu_safe_area) != null) return;
         final int l = root.getPaddingLeft(), t = root.getPaddingTop(), r = root.getPaddingRight(), btm = root.getPaddingBottom();
-        root.setTag(com.linkup.linkupmobile.R.id.lu_safe_area, Boolean.TRUE);
+        root.setTag(R.id.lu_safe_area, Boolean.TRUE);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
             Insets s = of(wi);
             v.setPadding(l + s.left, t + s.top, r + s.right, btm + bottomWithIme(wi));

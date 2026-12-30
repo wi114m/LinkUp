@@ -1,19 +1,20 @@
 package com.linkup.linkupmobile.ui.adapters;
 
-import com.linkup.linkupmobile.utils.L;
-
 import android.graphics.Typeface;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.model.Chat;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.Motion;
 
 import java.util.Collections;
 import java.util.List;
@@ -60,7 +61,7 @@ public class QuickChatAdapter extends RecyclerView.Adapter<QuickChatAdapter.Hold
         if (name == null) name = L.t("Чат");
         if (name != null && name.contains(" ")) name = name.substring(0, name.indexOf(' ')); // лише ім'я
         h.name.setText(name);
-        h.name.setTypeface(null, unread ? Typeface.BOLD : Typeface.NORMAL);
+        h.name.setTypeface(unread ? LuFont.bold() : LuFont.regular());
 
         if (layoutRes == R.layout.item_quick_chat) {
             h.ring.setBackgroundResource(unread ? R.drawable.lu_ring_unread : R.drawable.lu_ring_plain);
@@ -74,9 +75,9 @@ public class QuickChatAdapter extends RecyclerView.Adapter<QuickChatAdapter.Hold
 
         h.itemView.setOnClickListener(v -> { if (listener != null) listener.onChatClick(chat); });
         h.itemView.setOnTouchListener((v, e) -> {
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(120).start();
-            else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL)
-                v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start();
+            if (e.getAction() == MotionEvent.ACTION_DOWN) v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(120).start();
+            else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL)
+                v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(Motion.POP).start();
             return false;
         });
     }

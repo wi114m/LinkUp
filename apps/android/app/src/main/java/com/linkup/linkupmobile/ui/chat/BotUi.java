@@ -1,17 +1,26 @@
 package com.linkup.linkupmobile.ui.chat;
 
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.ViewCompat;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.Editable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.ReplacementSpan;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,16 +32,17 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.repository.Bots;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
 
 import java.util.ArrayList;
@@ -51,7 +61,7 @@ public final class BotUi {
 
     private static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    // ═════════════ Значок «БОТ» ═════════════
+    // Значок «БОТ»
 
     /** Плашка кольору акценту з білим текстом — малюється як частина рядка, одразу після імені. */
     public static final class BadgeSpan extends ReplacementSpan {
@@ -113,7 +123,7 @@ public final class BotUi {
         Toast.makeText(c, L.t("Це бот — автоматичний акаунт, яким керує програма"), Toast.LENGTH_SHORT).show();
     }
 
-    // ═════════════ Кнопки під повідомленням ═════════════
+    // Кнопки під повідомленням
 
     public interface OnPress { void press(String messageId, Bots.Btn b, TextView v); }
 
@@ -170,8 +180,8 @@ public final class BotUi {
                     GradientDrawable g = new GradientDrawable();
                     g.setCornerRadius(dp(c, 12));
                     g.setColor(mine ? 0x33FFFFFF : ColorUtils.setAlphaComponent(accent, 0x24));
-                    t.setBackground(new android.graphics.drawable.RippleDrawable(
-                            android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(mine ? 0xFFFFFFFF : accent, 0x40)), g, null));
+                    t.setBackground(new RippleDrawable(
+                            ColorStateList.valueOf(ColorUtils.setAlphaComponent(mine ? 0xFFFFFFFF : accent, 0x40)), g, null));
                     t.setTag(b);
                     final TextView tv = t;
                     t.setOnClickListener(v -> { if (press != null) press.press(messageId, b, tv); });
@@ -198,7 +208,7 @@ public final class BotUi {
         return true;
     }
 
-    // ═════════════ Команди ═════════════
+    // Команди
 
     /** Пункт меню команд: що надіслати («/help» або «/help~weather_bot»), опис і чий бот. */
     public static final class Cmd {
@@ -219,19 +229,19 @@ public final class BotUi {
         GradientDrawable press = new GradientDrawable();
         press.setColor(ColorUtils.setAlphaComponent(LuTheme.accent(c), 0x1A));
         press.setCornerRadius(dp(c, 14));
-        android.graphics.drawable.StateListDrawable sld = new android.graphics.drawable.StateListDrawable();
+        StateListDrawable sld = new StateListDrawable();
         sld.addState(new int[]{android.R.attr.state_pressed}, press);
         r.setBackground(sld);
         r.setOnClickListener(v -> click.run());
 
         TextView line = new TextView(c);
         SpannableStringBuilder sb = new SpannableStringBuilder(cmd.send);
-        sb.setSpan(new android.text.style.ForegroundColorSpan(LuTheme.accent(c)), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(LuTheme.accent(c)), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (!cmd.description.isEmpty()) {
             int st = sb.length();
             sb.append(" — ").append(cmd.description);
-            sb.setSpan(new android.text.style.ForegroundColorSpan(c.getColor(R.color.lu_text_secondary)), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new ForegroundColorSpan(c.getColor(R.color.lu_text_secondary)), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         line.setText(sb);
         line.setTextSize(14.5f);
@@ -303,7 +313,7 @@ public final class BotUi {
                 View card = overlay.getChildAt(0);
                 card.setAlpha(0f);
                 card.setTranslationY(dp(a, 14));
-                card.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
+                card.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL)
                         .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f)).start();
             }
         }
@@ -318,11 +328,11 @@ public final class BotUi {
             bg.setStroke(Math.max(1, dp(a, 1)), a.getColor(R.color.lu_card_edge));
             card.setBackground(bg);
             card.setElevation(dp(a, 10));
-            com.linkup.linkupmobile.utils.Glass.attach(card, null,
-                    new com.linkup.linkupmobile.utils.Glass.Style(a.getColor(R.color.lu_glass_field), a.getColor(R.color.lu_card))
+            Glass.attach(card, null,
+                    new Glass.Style(a.getColor(R.color.lu_glass_field), a.getColor(R.color.lu_card))
                             .blur(20).corners(dp(a, 20)).edge(a.getColor(R.color.lu_card_edge), 0),
                     on -> {
-                        card.setBackground(on ? com.linkup.linkupmobile.utils.Glass.of(card).drawable() : bg);
+                        card.setBackground(on ? Glass.of(card).drawable() : bg);
                         card.setElevation(on ? 0 : dp(a, 10));
                     });
             card.setClipToOutline(true);
@@ -360,7 +370,7 @@ public final class BotUi {
             ViewGroup p = (ViewGroup) o.getParent();
             if (p == null) return;
             if (Perf.isLowEnd(a)) { p.removeView(o); return; }
-            o.getChildAt(0).animate().alpha(0f).translationY(dp(a, 10)).setDuration(com.linkup.linkupmobile.utils.Motion.FAST)
+            o.getChildAt(0).animate().alpha(0f).translationY(dp(a, 10)).setDuration(Motion.FAST)
                     .withEndAction(() -> p.removeView(o)).start();
         }
     }
@@ -375,12 +385,16 @@ public final class BotUi {
         private MenuSheet(Activity a, Consumer<String> send) {
             this.a = a;
             this.send = send;
-            dialog = com.linkup.linkupmobile.utils.Glass.dialog(new BottomSheetDialog(a));
-            boolean frosted = com.linkup.linkupmobile.utils.Glass.canBlurDialogs(a);
+            dialog = Glass.dialog(new BottomSheetDialog(a));
+            boolean frosted = Glass.canBlurDialogs(a);
             LinearLayout root = new LinearLayout(a);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setBackground(com.linkup.linkupmobile.utils.Glass.sheetBackground(a, frosted, dp(a, 28)));
+            root.setBackground(Glass.sheetBackground(a, frosted, dp(a, 28)));
             root.setPadding(dp(a, 14), dp(a, 10), dp(a, 14), dp(a, 18));
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, ins) -> {
+                v.setPadding(dp(a, 14), dp(a, 10), dp(a, 14), dp(a, 18) + ins.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom);
+                return ins;
+            });
             View handle = new View(a);
             handle.setBackgroundResource(R.drawable.lu_sheet_handle);
             LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(a, 38), dp(a, 4));
@@ -418,7 +432,7 @@ public final class BotUi {
             dialog.setContentView(root);
             dialog.setOnShowListener(d -> {
                 View bs = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-                if (bs != null) bs.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                if (bs != null) bs.setBackgroundColor(Color.TRANSPARENT);
             });
         }
 
@@ -452,8 +466,8 @@ public final class BotUi {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(c, 25));
         g.setColor(LuTheme.accent(c));
-        b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x40FFFFFF), g, null));
+        b.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(0x40FFFFFF), g, null));
         b.setElevation(dp(c, 6));
         ImageView ic = new ImageView(c);
         ic.setImageResource(R.drawable.lu_ic_robot);

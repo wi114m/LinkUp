@@ -2,11 +2,13 @@ package com.linkup.linkupmobile.utils;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-
 import androidx.annotation.NonNull;
 
+import com.linkup.linkupmobile.service.ChatsWidget;
 import com.linkup.linkupmobile.ui.auth.PinLockActivity;
 
 /**
@@ -31,7 +33,7 @@ public final class AppLock implements Application.ActivityLifecycleCallbacks {
         instance = new AppLock(app);
         app.registerActivityLifecycleCallbacks(instance);
         // Перезапуск після зміни мови — PIN щойно вводили, не питаємо знову
-        android.content.SharedPreferences sp = app.getSharedPreferences("lu_settings", android.content.Context.MODE_PRIVATE);
+        SharedPreferences sp = app.getSharedPreferences("lu_settings", Context.MODE_PRIVATE);
         long until = sp.getLong("lock_skip_until", 0);
         if (until > 0) {
             sp.edit().remove("lock_skip_until").apply();
@@ -39,13 +41,15 @@ public final class AppLock implements Application.ActivityLifecycleCallbacks {
         }
     }
 
-    public static boolean enabled(android.content.Context c) {
+    public static boolean enabled(Context c) {
         return AppPrefs.bool(c, KEY, false);
     }
 
     /** Кешуємо прапорець з me / security-status. */
-    public static void setEnabled(android.content.Context c, boolean on) {
+    public static void setEnabled(Context c, boolean on) {
+        boolean was = enabled(c);
         AppPrefs.put(c, KEY, on);
+        if (was != on) ChatsWidget.refresh(c); // з код-паролем віджет ховає чати
         if (!on && instance != null) instance.unlocked = true;
     }
 
@@ -58,8 +62,8 @@ public final class AppLock implements Application.ActivityLifecycleCallbacks {
     }
 
     /** Наступний холодний старт (протягом 20 с) — без PIN: застосунок перезапускаємо самі. */
-    public static void skipNextColdStart(android.content.Context c) {
-        c.getApplicationContext().getSharedPreferences("lu_settings", android.content.Context.MODE_PRIVATE).edit()
+    public static void skipNextColdStart(Context c) {
+        c.getApplicationContext().getSharedPreferences("lu_settings", Context.MODE_PRIVATE).edit()
                 .putLong("lock_skip_until", System.currentTimeMillis() + 20_000).commit();
     }
 

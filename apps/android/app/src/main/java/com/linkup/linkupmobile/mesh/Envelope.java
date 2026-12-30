@@ -61,7 +61,7 @@ public final class Envelope {
         return s.length() > 64 ? s.substring(0, 64) : s;
     }
 
-    // ───────── створення ─────────
+    // створення
 
     public static Envelope room(Context c, String me, String myName, String text) throws Exception {
         KeyPair[] k = MeshKeys.mine(c, me);
@@ -108,7 +108,7 @@ public final class Envelope {
         return new Envelope(o);
     }
 
-    // ───────── прийом ─────────
+    // прийом
 
     /** Результат перевірки: null — підробка / зіпсоване (не показуємо й не передаємо далі). */
     public static final class Checked {
@@ -177,7 +177,7 @@ public final class Envelope {
         try { return new Envelope(JsonParser.parseString(raw).getAsJsonObject()); } catch (Exception e) { return null; }
     }
 
-    // ───────── шифрування dm: ECDH(P-256) → HKDF-SHA256(salt = id) → AES-256-GCM ─────────
+    // шифрування dm: ECDH(P-256) → HKDF-SHA256(salt = id) → AES-256-GCM
 
     private static byte[] key(PrivateKey mine, PublicKey theirs, String id) throws Exception {
         KeyAgreement ka = KeyAgreement.getInstance("ECDH");

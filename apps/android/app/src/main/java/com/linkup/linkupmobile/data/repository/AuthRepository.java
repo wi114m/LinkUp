@@ -1,18 +1,21 @@
 package com.linkup.linkupmobile.data.repository;
 
-import com.linkup.linkupmobile.utils.L;
-
 import android.util.Log;
-
 import androidx.annotation.NonNull;
 
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import com.linkup.linkupmobile.data.api.CloudinaryUploader;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.api.MediaUploader;
 import com.linkup.linkupmobile.data.model.User;
+import com.linkup.linkupmobile.service.NotifCenter;
+import com.linkup.linkupmobile.utils.Accounts;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.PendingLogout;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.Locale;
 
 /**
  * Авторизація через Edge Functions (як на десктопі):
@@ -26,9 +29,7 @@ public class AuthRepository {
 
     private static final String TAG = "AuthRepo";
 
-    // ==========================================
     // Колбеки
-    // ==========================================
 
     public interface SendOtpCallback {
         void onSuccess();
@@ -55,13 +56,11 @@ public class AuthRepository {
         void onError(String message);
     }
 
-    // ==========================================
     // Код з пошти
-    // ==========================================
 
     public void sendOtp(String email, SendOtpCallback callback) {
         JsonObject body = new JsonObject();
-        body.addProperty("email", email.trim().toLowerCase());
+        body.addProperty("email", email.trim().toLowerCase(Locale.ROOT));
 
         EdgeClient.post(EdgeClient.FN_SEND_CODE, body, new EdgeClient.ResultCallback() {
             @Override
@@ -83,7 +82,7 @@ public class AuthRepository {
     }
 
     public void verifyOtp(String email, String code, VerifyOtpCallback callback) {
-        final String safeEmail = email.trim().toLowerCase();
+        final String safeEmail = email.trim().toLowerCase(Locale.ROOT);
 
         EdgeClient.action(EdgeClient.FN_AUTH, "verify-code", new EdgeClient.ResultCallback() {
             @Override
@@ -144,7 +143,7 @@ public class AuthRepository {
 
     /** Другий крок входу, коли увімкнено хмарний пароль. */
     public void loginWithPassword(String email, String ticket, String password, VerifyOtpCallback callback) {
-        login(email.trim().toLowerCase(), ticket, password, callback);
+        login(email.trim().toLowerCase(Locale.ROOT), ticket, password, callback);
     }
 
     private void login(String email, String ticket, String password, VerifyOtpCallback callback) {
@@ -179,9 +178,7 @@ public class AuthRepository {
                 "remember", true, "deviceInfo", EdgeClient.deviceInfo());
     }
 
-    // ==========================================
     // Реєстрація
-    // ==========================================
 
     /**
      * Реєстрація за квитком з verify-code. Аватар (якщо обрано файл) завантажується
@@ -212,7 +209,7 @@ public class AuthRepository {
                 else if (error.contains("INVALID_NAME")) callback.onError(L.t("Ім'я: літери, цифри й знаки _ . ' ! ? ( ) -"));
                 else callback.onError(L.t("Помилка реєстрації: ") + error);
             }
-        }, "email", email.trim().toLowerCase(), "ticket", ticket,
+        }, "email", email.trim().toLowerCase(Locale.ROOT), "ticket", ticket,
                 "firstName", name, "lastName", surname,
                 "avatarUrl", defaultAvatarUrl,
                 "remember", true, "deviceInfo", EdgeClient.deviceInfo());
@@ -226,8 +223,8 @@ public class AuthRepository {
             callback.onSuccess(user); // акаунт уже створено — аватар не критичний
             return;
         }
-        CloudinaryUploader.upload(bytes, "avatar.png", "image/png", CloudinaryUploader.FOLDER_AVATARS,
-                new CloudinaryUploader.UploadCallback() {
+        MediaUploader.upload(bytes, "avatar.png", "image/png", MediaUploader.FOLDER_AVATARS,
+                new MediaUploader.UploadCallback() {
                     @Override
                     public void onSuccess(@NonNull String url) {
                         EdgeClient.action(EdgeClient.FN_PROFILE, "update", new EdgeClient.ResultCallback() {
@@ -252,9 +249,7 @@ public class AuthRepository {
                 });
     }
 
-    // ==========================================
     // Сесія
-    // ==========================================
 
     /** Розбирає { user, sessionToken }, вмикає сесію в EdgeClient. */
     private User activate(JsonObject r) {
@@ -297,9 +292,9 @@ public class AuthRepository {
                 Log.w(TAG, "FCM token not saved: " + error);
             }
         }, "token", fcmToken, "prefs", EdgeClient.context() != null
-                ? com.linkup.linkupmobile.service.NotifCenter.prefs(EdgeClient.context()) : null,
+                ? NotifCenter.prefs(EdgeClient.context()) : null,
                 // інші акаунти цього телефона: сервер лишає їм пуші на цей пристрій
-                "keep", EdgeClient.context() != null ? com.linkup.linkupmobile.utils.Accounts.otherIds(EdgeClient.context()) : null);
+                "keep", EdgeClient.context() != null ? Accounts.otherIds(EdgeClient.context()) : null);
     }
 
     /** Завершує сесію на сервері (best effort). */
@@ -307,9 +302,10 @@ public class AuthRepository {
         if (!EdgeClient.hasSession()) return;
         // Відв'язуємо пристрій від пушів цього акаунта, потім закриваємо сесію
         String mine = myFcmToken;
-        if (mine != null) EdgeClient.action(EdgeClient.FN_PROFILE, "set-fcm-token", null, "token", com.google.gson.JsonNull.INSTANCE, "drop", mine);
-        else EdgeClient.action(EdgeClient.FN_PROFILE, "set-fcm-token", null, "token", com.google.gson.JsonNull.INSTANCE);
-        EdgeClient.action(EdgeClient.FN_AUTH, "logout", null);
+        if (mine != null) EdgeClient.action(EdgeClient.FN_PROFILE, "set-fcm-token", null, "token", JsonNull.INSTANCE, "drop", mine);
+        else EdgeClient.action(EdgeClient.FN_PROFILE, "set-fcm-token", null, "token", JsonNull.INSTANCE);
+        if (EdgeClient.context() != null) PendingLogout.close(EdgeClient.context(), EdgeClient.getSessionToken());
+        else EdgeClient.action(EdgeClient.FN_AUTH, "logout", null);
         EdgeClient.setSessionToken(null);
     }
 }

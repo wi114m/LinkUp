@@ -6,6 +6,7 @@ import android.graphics.Color;
 
 import com.canhub.cropper.CropImageOptions;
 import com.canhub.cropper.CropImageView;
+import com.linkup.linkupmobile.utils.theme.ThemeRuntime;
 
 /**
  * Екран обрізки (бібліотека canhub cropper) у стилі LinkUp: темне «студійне» тло, акцентна рамка,
@@ -19,7 +20,9 @@ public final class CropStyle {
         CropImageOptions o = base(c, L.t("Аватар"));
         o.aspectRatioX = 1;
         o.aspectRatioY = 1;
-        o.cropShape = CropImageView.CropShape.OVAL;
+        // рамка обрізки така ж, як аватар у застосунку: у новому стилі — квадрат, у старому — коло
+        o.cropShape = ThemeRuntime.isConcept()
+                ? CropImageView.CropShape.RECTANGLE : CropImageView.CropShape.OVAL;
         return o;
     }
 

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.SoundPool;
+import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 
@@ -11,6 +12,7 @@ import com.linkup.linkupmobile.R;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -94,11 +96,11 @@ public final class UiSounds {
             default:
                 sound = TICK;
         }
-        if (android.os.Build.VERSION.SDK_INT >= 30 && hapticConstant == HapticFeedbackConstants.CONFIRM) sound = POP;
+        if (Build.VERSION.SDK_INT >= 30 && hapticConstant == HapticFeedbackConstants.CONFIRM) sound = POP;
         play(v.getContext(), sound);
     }
 
-    // ═════════════ Синтез ═════════════
+    // Синтез
 
     /**
      * Короткий затухаючий тон у WAV (кеш застосунку; при першому використанні) → SoundPool.
@@ -134,7 +136,7 @@ public final class UiSounds {
         return out;
     }
 
-    private static void writeWav(File f, short[] pcm) throws java.io.IOException {
+    private static void writeWav(File f, short[] pcm) throws IOException {
         int dataLen = pcm.length * 2;
         ByteBuffer b = ByteBuffer.allocate(44 + dataLen).order(ByteOrder.LITTLE_ENDIAN);
         b.put(new byte[]{'R', 'I', 'F', 'F'}).putInt(36 + dataLen).put(new byte[]{'W', 'A', 'V', 'E'});

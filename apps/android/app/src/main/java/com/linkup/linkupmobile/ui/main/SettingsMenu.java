@@ -1,8 +1,15 @@
 package com.linkup.linkupmobile.ui.main;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -13,13 +20,18 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.ColorUtils;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.shape.RelativeCornerSize;
+import com.google.android.material.shape.ShapeAppearanceModel;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.Motion;
@@ -151,15 +163,15 @@ public final class SettingsMenu {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(8), dp(6), dp(8), dp(8));
         r.setBackground(press());
-        ImageView av = new com.google.android.material.imageview.ShapeableImageView(a);
-        ((com.google.android.material.imageview.ShapeableImageView) av).setShapeAppearanceModel(
-                com.google.android.material.shape.ShapeAppearanceModel.builder()
-                        .setAllCornerSizes(new com.google.android.material.shape.RelativeCornerSize(0.5f)).build());
+        ImageView av = new ShapeableImageView(a);
+        ((ShapeableImageView) av).setShapeAppearanceModel(
+                ShapeAppearanceModel.builder()
+                        .setAllCornerSizes(new RelativeCornerSize(0.5f)).build());
         av.setScaleType(ImageView.ScaleType.CENTER_CROP);
         String url = host.myAvatar();
-        if (url != null && !url.isEmpty()) Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar(url))
-                .placeholder(R.drawable.lu_avatar_placeholder).centerCrop().into(av);
-        else av.setImageResource(R.drawable.lu_avatar_placeholder);
+        if (url != null && !url.isEmpty()) Glide.with(a).load(Img.avatar(url))
+                .placeholder(LetterAvatar.of(host.myName())).error(LetterAvatar.of(host.myName())).centerCrop().into(av);
+        else av.setImageDrawable(LetterAvatar.of(host.myName()));
         r.addView(av, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout tx = new LinearLayout(a);
         tx.setOrientation(LinearLayout.VERTICAL);
@@ -244,11 +256,11 @@ public final class SettingsMenu {
         return t;
     }
 
-    private android.graphics.drawable.Drawable press() {
+    private Drawable press() {
         GradientDrawable p = new GradientDrawable();
         p.setCornerRadius(dp(14));
         p.setColor(a.getColor(R.color.lu_k_0a));
-        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        StateListDrawable sl = new StateListDrawable();
         sl.addState(new int[]{android.R.attr.state_pressed}, p);
         return sl;
     }
@@ -273,7 +285,7 @@ public final class SettingsMenu {
     }
 
     private boolean frosted() {
-        return com.linkup.linkupmobile.utils.Glass.enabled(a) && !Perf.isLowEnd(a);
+        return Glass.enabled(a) && !Perf.isLowEnd(a);
     }
 
     private void blur(float k) {
@@ -281,7 +293,7 @@ public final class SettingsMenu {
         View t = blurTarget();
         if (t == null) return;
         float r = 14f * d * k;
-        t.setRenderEffect(r < 0.5f ? null : android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP));
+        t.setRenderEffect(r < 0.5f ? null : RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
     }
 
     private void animateIn(int[] al, int w) {
@@ -304,7 +316,7 @@ public final class SettingsMenu {
                         .setDuration(Motion.NORMAL).setInterpolator(Motion.DECEL).start();
             }
         });
-        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
         va.setDuration(Motion.NORMAL);
         va.setInterpolator(Motion.DECEL);
         va.addUpdateListener(an -> {
@@ -322,15 +334,15 @@ public final class SettingsMenu {
         anchor.animate().rotationBy(-60f).setDuration(Motion.NORMAL).setInterpolator(Motion.DECEL).start();
         card.animate().alpha(0f).scaleX(0.92f).scaleY(0.85f).translationY(-dp(6))
                 .setDuration(Motion.FAST).setInterpolator(Motion.ACCEL).start();
-        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(1f, 0f);
+        ValueAnimator va = ValueAnimator.ofFloat(1f, 0f);
         va.setDuration(Motion.FAST);
         va.addUpdateListener(an -> {
             float k = (float) an.getAnimatedValue();
             dim.setAlpha(0.14f * k);
             blur(k);
         });
-        va.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator an) {
+        va.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
                 blur(0f);
                 ViewGroup p = (ViewGroup) root.getParent();
                 if (p != null) p.removeView(root);

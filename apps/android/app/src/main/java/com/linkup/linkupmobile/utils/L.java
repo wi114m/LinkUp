@@ -1,10 +1,19 @@
 package com.linkup.linkupmobile.utils;
 
+import android.R;
 import android.app.Activity;
+import android.app.Application;
+import android.app.LocaleManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.LocaleList;
+import android.util.Log;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
@@ -49,8 +58,22 @@ public final class L {
     private static Map<String, String> map = Collections.emptyMap();
     private static final Map<String, Map<String, String>> cache = new HashMap<>();
     private static Context app;
+    /** Виправлені на сервері тексти: мова → (український текст → заміна); діють поверх вбудованих. */
+    private static volatile Map<String, Map<String, String>> remote = Collections.emptyMap();
+    private static volatile Map<String, String> over = Collections.emptyMap();
 
     private L() { }
+
+    /** Нові екрани одразу беруть нові тексти; розмітку (values-xx) це не змінює. */
+    static void setRemote(Map<String, Map<String, String>> texts) {
+        remote = texts;
+        pickRemote();
+    }
+
+    private static void pickRemote() {
+        Map<String, String> m = remote.get(lang);
+        over = m != null ? m : Collections.emptyMap();
+    }
 
     /** Викликається першим у Application.onCreate. */
     public static void init(Context c) {
@@ -71,39 +94,39 @@ public final class L {
         // ставимо мову ресурсам застосунку й кожного вікна — до setContentView.
         Locale.setDefault(locale());
         force(app.getResources());
-        if (c.getApplicationContext() instanceof android.app.Application) {
-            ((android.app.Application) c.getApplicationContext()).registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
-                @Override public void onActivityCreated(@androidx.annotation.NonNull Activity a, android.os.Bundle b) { adoptSystemPick(a); force(a.getResources()); }
-                @Override public void onActivityStarted(@androidx.annotation.NonNull Activity a) { }
-                @Override public void onActivityResumed(@androidx.annotation.NonNull Activity a) { }
-                @Override public void onActivityPaused(@androidx.annotation.NonNull Activity a) { }
-                @Override public void onActivityStopped(@androidx.annotation.NonNull Activity a) { }
-                @Override public void onActivitySaveInstanceState(@androidx.annotation.NonNull Activity a, @androidx.annotation.NonNull android.os.Bundle b) { }
-                @Override public void onActivityDestroyed(@androidx.annotation.NonNull Activity a) { }
+        if (c.getApplicationContext() instanceof Application) {
+            ((Application) c.getApplicationContext()).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override public void onActivityCreated(@NonNull Activity a, Bundle b) { adoptSystemPick(a); force(a.getResources()); }
+                @Override public void onActivityStarted(@NonNull Activity a) { }
+                @Override public void onActivityResumed(@NonNull Activity a) { }
+                @Override public void onActivityPaused(@NonNull Activity a) { }
+                @Override public void onActivityStopped(@NonNull Activity a) { }
+                @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
+                @Override public void onActivityDestroyed(@NonNull Activity a) { }
             });
         }
     }
 
     /** Мова інтерфейсу для ресурсів (рядки розмітки), якщо вона ще не та. */
     @SuppressWarnings("deprecation")
-    private static void force(android.content.res.Resources r) {
+    private static void force(Resources r) {
         try {
-            android.content.res.Configuration cur = r.getConfiguration();
+            Configuration cur = r.getConfiguration();
             Locale want = locale();
             if (!cur.getLocales().isEmpty() && cur.getLocales().size() == 1
                     && want.getLanguage().equals(cur.getLocales().get(0).getLanguage())) return;
-            android.content.res.Configuration c = new android.content.res.Configuration(cur);
-            c.setLocales(new android.os.LocaleList(want));
+            Configuration c = new Configuration(cur);
+            c.setLocales(new LocaleList(want));
             r.updateConfiguration(c, r.getDisplayMetrics());
         } catch (Exception ignored) { }
     }
 
     /** Мова, обрана для LinkUp у налаштуваннях Android 13+ (або null). */
     private static String appLocale(Context c) {
-        if (android.os.Build.VERSION.SDK_INT < 33 || c == null) return null;
+        if (Build.VERSION.SDK_INT < 33 || c == null) return null;
         try {
-            android.app.LocaleManager lm = c.getSystemService(android.app.LocaleManager.class);
-            android.os.LocaleList l = lm != null ? lm.getApplicationLocales() : null;
+            LocaleManager lm = c.getSystemService(LocaleManager.class);
+            LocaleList l = lm != null ? lm.getApplicationLocales() : null;
             if (l == null || l.isEmpty()) return null;
             String code = l.get(0).getLanguage();
             for (String s : CODES) if (s.equals(code)) return s;
@@ -117,6 +140,7 @@ public final class L {
         if (pick == null || pick.equals(lang)) return;
         lang = pick;
         map = load(lang);
+        pickRemote();
         prefs(c).edit().putString(KEY, pick).apply();
         Locale.setDefault(locale());
         if (app != null) force(app.getResources());
@@ -124,7 +148,10 @@ public final class L {
 
     /** Переклад українського тексту поточною мовою (без перекладу — сам текст). */
     public static String t(String uk) {
-        if (uk == null || map.isEmpty()) return uk;
+        if (uk == null) return null;
+        String fixed = over.get(uk);
+        if (fixed != null) return fixed;
+        if (map.isEmpty()) return uk;
         String v = map.get(uk);
         return v != null ? v : uk;
     }
@@ -134,6 +161,14 @@ public final class L {
         Map<String, String> m = load(normalize(code));
         String v = m.get(uk);
         return v != null ? v : uk;
+    }
+
+    /** «Повідомлення» в однині (підказка поля, підпис відповіді): українською слово те саме, в інших мовах — ні. */
+    public static String message() { return message(lang); }
+
+    public static String message(String code) {
+        String one = peek(code, "Повідомлення (одне)");
+        return "Повідомлення (одне)".equals(one) ? peek(code, "Повідомлення") : one;
     }
 
     public static String lang() { return lang; }
@@ -152,10 +187,10 @@ public final class L {
         code = normalize(code);
         if (code.equals(lang)) return;
         prefs(a).edit().putString(KEY, code).commit();
-        if (android.os.Build.VERSION.SDK_INT >= 33) { // щоб і в налаштуваннях Android стояла ця сама мова
+        if (Build.VERSION.SDK_INT >= 33) { // щоб і в налаштуваннях Android стояла ця сама мова
             try {
-                android.app.LocaleManager lm = a.getSystemService(android.app.LocaleManager.class);
-                if (lm != null) lm.setApplicationLocales(new android.os.LocaleList(Locale.forLanguageTag(code)));
+                LocaleManager lm = a.getSystemService(LocaleManager.class);
+                if (lm != null) lm.setApplicationLocales(new LocaleList(Locale.forLanguageTag(code)));
             } catch (Exception ignored) { }
         }
         AppLock.skipNextColdStart(a);
@@ -166,7 +201,7 @@ public final class L {
         }
         if (intents.length > 0) intents[intents.length - 1].putExtra("lu_open_page", "language");
         a.startActivities(intents);
-        a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        a.overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
         // Новий процес: статичні тексти, формати дат і ресурси — вже новою мовою
         Runtime.getRuntime().exit(0);
     }
@@ -174,7 +209,7 @@ public final class L {
     /** Перша з мов телефону, яку ми підтримуємо; інакше англійська. */
     public static String systemLang() {
         try {
-            android.os.LocaleList ll = android.content.res.Resources.getSystem().getConfiguration().getLocales();
+            LocaleList ll = Resources.getSystem().getConfiguration().getLocales();
             for (int i = 0; i < ll.size(); i++) {
                 String code = ll.get(i).getLanguage();
                 for (String s : CODES) if (s.equals(code)) return s;
@@ -208,7 +243,7 @@ public final class L {
                 m.put(k, o.getString(k));
             }
         } catch (Exception e) {
-            android.util.Log.w("LinkUpI18n", "no translations for " + code, e);
+            Log.w("LinkUpI18n", "no translations for " + code, e);
         }
         cache.put(code, m);
         return m;

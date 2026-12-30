@@ -8,11 +8,14 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.UiSounds;
 
 /**
  * Свайпи рядків у списку чатів (як у Telegram): рядок тягнеться за пальцем, під ним — кольорова дія з іконкою.
@@ -63,7 +66,7 @@ final class ChatRowSwipe extends ItemTouchHelper.Callback {
         d = c.getResources().getDisplayMetrics().density;
         text.setColor(0xFFFFFFFF);
         text.setTextSize(12.5f * d);
-        text.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        text.setTypeface(LuFont.bold());
         text.setTextAlign(Paint.Align.CENTER);
     }
 
@@ -83,7 +86,7 @@ final class ChatRowSwipe extends ItemTouchHelper.Callback {
         int from = a.getBindingAdapterPosition(), to = b.getBindingAdapterPosition();
         if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION || !host.canDrag(to)) return false;
         boolean ok = host.move(from, to);
-        if (ok) com.linkup.linkupmobile.utils.UiSounds.feedback(rv, HapticFeedbackConstants.CLOCK_TICK);
+        if (ok) UiSounds.feedback(rv, HapticFeedbackConstants.CLOCK_TICK);
         return ok;
     }
 
@@ -92,9 +95,9 @@ final class ChatRowSwipe extends ItemTouchHelper.Callback {
         super.onSelectedChanged(vh, state);
         if (state == ItemTouchHelper.ACTION_STATE_DRAG && vh != null) {
             dragging = true;
-            com.linkup.linkupmobile.utils.UiSounds.feedback(vh.itemView, HapticFeedbackConstants.LONG_PRESS);
+            UiSounds.feedback(vh.itemView, HapticFeedbackConstants.LONG_PRESS);
             vh.itemView.animate().scaleX(1.03f).scaleY(1.03f).translationZ(12 * d)
-                    .setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+                    .setDuration(Motion.FAST).start();
         }
     }
 
@@ -133,7 +136,7 @@ final class ChatRowSwipe extends ItemTouchHelper.Callback {
                 armed = true;
                 armedPos = pos;
                 armedRight = right;
-                com.linkup.linkupmobile.utils.UiSounds.feedback(rv, HapticFeedbackConstants.KEYBOARD_TAP);
+                UiSounds.feedback(rv, HapticFeedbackConstants.KEYBOARD_TAP);
             } else if (p < 0.85f && armed) {
                 armed = false;
             }
@@ -177,7 +180,7 @@ final class ChatRowSwipe extends ItemTouchHelper.Callback {
     @Override
     public void clearView(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder vh) {
         vh.itemView.setTranslationX(0f);
-        vh.itemView.animate().scaleX(1f).scaleY(1f).translationZ(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+        vh.itemView.animate().scaleX(1f).scaleY(1f).translationZ(0f).setDuration(Motion.FAST).start();
         super.clearView(rv, vh);
         if (dragging) {
             dragging = false;

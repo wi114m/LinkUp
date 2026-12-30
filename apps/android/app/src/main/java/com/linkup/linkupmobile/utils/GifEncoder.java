@@ -1,11 +1,12 @@
 package com.linkup.linkupmobile.utils;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Arrays;
 
 /**
  * Мінімальний кодер анімованого GIF89a (чиста Java, без Android): одна спільна палітра на всю анімацію
  * (NeuQuant, Anthony Dekker), LZW-стиснення як у класичному GIF-кодері. Потрібен, щоб зменшити великий
- * GIF перед завантаженням (Cloudinary Free приймає картинки лише до 10 МБ).
+ * GIF перед завантаженням (сховище приймає GIF до 5 МБ).
  *
  * Порядок: train(...) для зразків пікселів кількох кадрів → start(w, h) → addFrame(...) для кожного кадру → finish().
  */
@@ -17,7 +18,7 @@ public final class GifEncoder {
     private final short[] cache = new short[1 << 15];
     private int w, h;
 
-    // ═════════════ Палітра ═════════════
+    // Палітра
 
     /** Навчити палітру на зразках пікселів (ARGB). withAlpha — чи є прозорі пікселі. */
     public void train(int[] samples, int count, boolean withAlpha) {
@@ -57,7 +58,7 @@ public final class GifEncoder {
         return best;
     }
 
-    // ═════════════ Файл ═════════════
+    // Файл
 
     public void start(int width, int height) {
         w = width;
@@ -102,7 +103,7 @@ public final class GifEncoder {
 
     private void writeAscii(String s) { for (int i = 0; i < s.length(); i++) out.write((byte) s.charAt(i)); }
 
-    // ═════════════ LZW ═════════════
+    // LZW
 
     private static final int BITS = 12, HSIZE = 5003, MAXMAX = 1 << BITS;
     private final int[] htab = new int[HSIZE], codetab = new int[HSIZE];
@@ -123,7 +124,7 @@ public final class GifEncoder {
         curAccum = 0;
         curBits = 0;
         blockLen = 0;
-        java.util.Arrays.fill(htab, -1);
+        Arrays.fill(htab, -1);
         output(clearCode);
         int ent = px.length > 0 ? px[0] & 0xff : 0;
         int hshift = 0;
@@ -148,7 +149,7 @@ public final class GifEncoder {
                 codetab[i] = freeEnt++;
                 htab[i] = fcode;
             } else {
-                java.util.Arrays.fill(htab, -1);
+                Arrays.fill(htab, -1);
                 freeEnt = clearCode + 2;
                 clearFlg = true;
                 output(clearCode);
@@ -201,7 +202,7 @@ public final class GifEncoder {
         }
     }
 
-    // ═════════════ NeuQuant (Anthony Dekker, 1994) ═════════════
+    // NeuQuant (Anthony Dekker, 1994)
 
     private static final class NeuQuant {
         static final int NCYCLES = 100, NETBIASSHIFT = 4, INTBIASSHIFT = 16, INTBIAS = 1 << INTBIASSHIFT,

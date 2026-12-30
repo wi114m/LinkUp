@@ -3,9 +3,10 @@ package com.linkup.linkupmobile.mesh;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-
+import android.util.Log;
 import androidx.annotation.NonNull;
 
+import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.nearby.Nearby;
 import com.google.android.gms.nearby.connection.AdvertisingOptions;
 import com.google.android.gms.nearby.connection.ConnectionInfo;
@@ -28,10 +29,14 @@ import com.linkup.linkupmobile.data.api.EdgeClient;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -80,14 +85,14 @@ public final class MeshNet {
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private Map<String, MeshKeys.Peer> peers;
     private boolean running;
-    private final java.util.ArrayDeque<String> log = new java.util.ArrayDeque<>();
+    private final ArrayDeque<String> log = new ArrayDeque<>();
     /** Остання помилка запуску (показуємо в шапці «Поруч»). */
     private volatile String startError;
 
     private void log(String s) {
-        String line = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + "  " + s;
+        String line = new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()) + "  " + s;
         synchronized (log) { log.addLast(line); while (log.size() > 60) log.removeFirst(); }
-        android.util.Log.i("Mesh", s);
+        Log.i("Mesh", s);
     }
 
     /** Журнал подій мережі — для діагностики (тап по статусу на екрані «Поруч»). */
@@ -96,8 +101,8 @@ public final class MeshNet {
     public String startError() { return startError; }
 
     private static String code(Exception e) {
-        if (e instanceof com.google.android.gms.common.api.ApiException)
-            return "код " + ((com.google.android.gms.common.api.ApiException) e).getStatusCode();
+        if (e instanceof ApiException)
+            return "код " + ((ApiException) e).getStatusCode();
         return String.valueOf(e.getMessage());
     }
 
@@ -132,7 +137,7 @@ public final class MeshNet {
         main.post(() -> { for (Listener l : listeners) l.onEnvelope(c); });
     }
 
-    // ───────── старт / стоп ─────────
+    // старт / стоп
 
     public void start() {
         if (running) return;
@@ -165,7 +170,7 @@ public final class MeshNet {
         notifyPeers();
     }
 
-    // ───────── виявлення й з'єднання ─────────
+    // виявлення й з'єднання
 
     private final EndpointDiscoveryCallback discovery = new EndpointDiscoveryCallback() {
         @Override public void onEndpointFound(@NonNull String endpointId, @NonNull DiscoveredEndpointInfo info) {
@@ -193,8 +198,8 @@ public final class MeshNet {
                     pending.remove(endpointId);
                     log("запит з'єднання: помилка " + code(e));
                     // 8003 — вже з'єднані (зустрічний запит встиг першим); решта — спробуємо ще раз
-                    if (!(e instanceof com.google.android.gms.common.api.ApiException
-                            && ((com.google.android.gms.common.api.ApiException) e).getStatusCode() == 8003))
+                    if (!(e instanceof ApiException
+                            && ((ApiException) e).getStatusCode() == 8003))
                         main.postDelayed(() -> request(endpointId), 3000);
                 });
     }
@@ -235,7 +240,7 @@ public final class MeshNet {
         @Override public void onPayloadTransferUpdate(@NonNull String endpointId, @NonNull PayloadTransferUpdate update) { }
     };
 
-    // ───────── протокол ─────────
+    // протокол
 
     private void send(String endpointId, JsonObject o) {
         byte[] b = o.toString().getBytes(StandardCharsets.UTF_8);

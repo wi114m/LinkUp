@@ -1,11 +1,19 @@
 package com.linkup.linkupmobile.ui.auth;
 
-import com.linkup.linkupmobile.utils.L;
-
+import android.animation.ObjectAnimator;
+import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,7 +23,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -26,9 +33,17 @@ import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.repository.AuthRepository;
 import com.linkup.linkupmobile.data.repository.SettingsRepository;
+import com.linkup.linkupmobile.ui.LuActivity;
 import com.linkup.linkupmobile.ui.custom.LinkUpEmblemView;
+import com.linkup.linkupmobile.utils.Accounts;
 import com.linkup.linkupmobile.utils.AppLock;
 import com.linkup.linkupmobile.utils.AppPrefs;
+import com.linkup.linkupmobile.utils.EdgeToEdge;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.SafeArea;
 import com.linkup.linkupmobile.utils.SessionManager;
 
 import java.time.OffsetDateTime;
@@ -36,7 +51,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /** Екран код-пароля: емблема, крапки PIN і цифрова клавіатура. Перевірка — user-profile/verify-pin. */
-public class PinLockActivity extends AppCompatActivity {
+public class PinLockActivity extends LuActivity {
 
     private static final int MAX = 8;
     private final StringBuilder pin = new StringBuilder();
@@ -50,7 +65,7 @@ public class PinLockActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        com.linkup.linkupmobile.utils.EdgeToEdge.apply(this); // справжні відступи системних панелей
+        EdgeToEdge.apply(this); // справжні відступи системних панелей
         super.onCreate(savedInstanceState);
         getWindow().getDecorView().setFilterTouchesWhenObscured(true); // скріншоти дозволені, натискання крізь чуже вікно — ні
         float d = getResources().getDisplayMetrics().density;
@@ -90,7 +105,7 @@ public class PinLockActivity extends AppCompatActivity {
         renderDots();
 
         progress = new ProgressBar(this);
-        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(com.linkup.linkupmobile.utils.LuTheme.accent(this)));
+        progress.setIndeterminateTintList(ColorStateList.valueOf(LuTheme.accent(this)));
         progress.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(26), dp(26));
         pl.topMargin = dp(10);
@@ -108,7 +123,7 @@ public class PinLockActivity extends AppCompatActivity {
 
         TextView logout = new TextView(this);
         logout.setText(L.t("Забули код? Вийти з акаунта"));
-        logout.setTextColor(com.linkup.linkupmobile.utils.LuTheme.accent(this));
+        logout.setTextColor(LuTheme.accent(this));
         logout.setTextSize(14);
         logout.setPadding(dp(12), dp(12), dp(12), dp(12));
         logout.setOnClickListener(v -> logout());
@@ -119,7 +134,7 @@ public class PinLockActivity extends AppCompatActivity {
 
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets b = com.linkup.linkupmobile.utils.SafeArea.of(insets);
+            Insets b = SafeArea.of(insets);
             col.setPadding(0, b.top, 0, b.bottom);
             return insets;
         });
@@ -132,8 +147,8 @@ public class PinLockActivity extends AppCompatActivity {
             // пігулка «відбиток» над «Забули код?» — тап знову показує системне вікно
             LinearLayout bio = new LinearLayout(this);
             bio.setGravity(Gravity.CENTER_VERTICAL);
-            int acc = com.linkup.linkupmobile.utils.LuTheme.accent(this);
-            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            int acc = LuTheme.accent(this);
+            GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(dp(24));
             pill.setColor((acc & 0x00FFFFFF) | 0x24000000);
             bio.setBackground(pill);
@@ -146,7 +161,7 @@ public class PinLockActivity extends AppCompatActivity {
             bt.setText(L.t("Розблокувати відбитком"));
             bt.setTextColor(acc);
             bt.setTextSize(15);
-            bt.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            bt.setTypeface(LuFont.bold());
             bt.setPadding(dp(8), 0, 0, 0);
             bio.addView(bt);
             bio.setOnClickListener(v -> askBio());
@@ -158,18 +173,18 @@ public class PinLockActivity extends AppCompatActivity {
     }
 
     /** Чи є на телефоні відбиток / обличчя, якими можна користуватись (Android 10+). */
-    public static boolean bioAvailable(android.content.Context c) {
-        if (android.os.Build.VERSION.SDK_INT < 29) return false;
-        android.hardware.biometrics.BiometricManager bm = c.getSystemService(android.hardware.biometrics.BiometricManager.class);
+    public static boolean bioAvailable(Context c) {
+        if (Build.VERSION.SDK_INT < 29) return false;
+        BiometricManager bm = c.getSystemService(BiometricManager.class);
         if (bm == null) return false;
-        if (android.os.Build.VERSION.SDK_INT >= 30)
-            return bm.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK)
-                    == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+        if (Build.VERSION.SDK_INT >= 30)
+            return bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    == BiometricManager.BIOMETRIC_SUCCESS;
         //noinspection deprecation
-        return bm.canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+        return bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
     }
 
-    public static boolean bioEnabled(android.content.Context c) {
+    public static boolean bioEnabled(Context c) {
         return AppPrefs.bool(c, "app_lock_bio", false) && bioAvailable(c);
     }
 
@@ -183,20 +198,20 @@ public class PinLockActivity extends AppCompatActivity {
      * @param ok     вдалося
      * @param cancel скасували чи не вийшло (може бути null)
      */
-    public static void confirmBio(android.app.Activity a, String title, String negative, Runnable ok, Runnable cancel0) {
+    public static void confirmBio(Activity a, String title, String negative, Runnable ok, Runnable cancel0) {
         final boolean[] fired = {false};
         final Runnable cancel = cancel0 == null ? null : () -> { if (!fired[0]) { fired[0] = true; cancel0.run(); } };
-        if (android.os.Build.VERSION.SDK_INT < 29 || a.isFinishing()) { if (cancel != null) cancel.run(); return; }
-        android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(a)
+        if (Build.VERSION.SDK_INT < 29 || a.isFinishing()) { if (cancel != null) cancel.run(); return; }
+        BiometricPrompt.Builder b = new BiometricPrompt.Builder(a)
                 .setTitle(title)
                 .setSubtitle(L.t("Відбиток пальця або обличчя"))
                 .setNegativeButton(negative, a.getMainExecutor(), (d, w) -> { if (cancel != null) cancel.run(); });
-        if (android.os.Build.VERSION.SDK_INT >= 30)
-            b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK);
+        if (Build.VERSION.SDK_INT >= 30)
+            b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK);
         try {
-            b.build().authenticate(new android.os.CancellationSignal(), a.getMainExecutor(),
-                    new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
-                        @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) {
+            b.build().authenticate(new CancellationSignal(), a.getMainExecutor(),
+                    new BiometricPrompt.AuthenticationCallback() {
+                        @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
                             ok.run();
                         }
                         @Override public void onAuthenticationError(int code, CharSequence msg) {
@@ -209,35 +224,35 @@ public class PinLockActivity extends AppCompatActivity {
     }
 
     /** Відкрити системні налаштування, де додають відбиток. */
-    public static void openBioSettings(android.app.Activity a) {
-        android.content.Intent i;
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            i = new android.content.Intent(android.provider.Settings.ACTION_BIOMETRIC_ENROLL);
-            i.putExtra(android.provider.Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
-                    android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK);
-        } else i = new android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS);
+    public static void openBioSettings(Activity a) {
+        Intent i;
+        if (Build.VERSION.SDK_INT >= 30) {
+            i = new Intent(Settings.ACTION_BIOMETRIC_ENROLL);
+            i.putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK);
+        } else i = new Intent(Settings.ACTION_SECURITY_SETTINGS);
         try { a.startActivity(i); }
         catch (Exception e) {
-            try { a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } catch (Exception ignored) { }
+            try { a.startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS)); } catch (Exception ignored) { }
         }
     }
 
     /** Відбиток узагалі є на телефоні (навіть якщо ще не доданий). */
-    public static boolean bioHardware(android.content.Context c) {
-        if (android.os.Build.VERSION.SDK_INT < 29) return false;
-        android.hardware.biometrics.BiometricManager bm = c.getSystemService(android.hardware.biometrics.BiometricManager.class);
+    public static boolean bioHardware(Context c) {
+        if (Build.VERSION.SDK_INT < 29) return false;
+        BiometricManager bm = c.getSystemService(BiometricManager.class);
         if (bm == null) return false;
-        int r = android.os.Build.VERSION.SDK_INT >= 30
-                ? bm.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK)
+        int r = Build.VERSION.SDK_INT >= 30
+                ? bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
                 : bm.canAuthenticate();
-        return r == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS
-                || r == android.hardware.biometrics.BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED;
+        return r == BiometricManager.BIOMETRIC_SUCCESS
+                || r == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED;
     }
 
     private void unlockedByBio() {
         AppLock.onUnlocked();
         emblem.setExcited(true);
-        dots.animate().scaleX(1.2f).scaleY(1.2f).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dots.animate().scaleX(1.2f).scaleY(1.2f).alpha(0f).setDuration(Motion.NORMAL).start();
         handler.postDelayed(() -> {
             finish();
             overridePendingTransition(0, android.R.anim.fade_out);
@@ -267,13 +282,13 @@ public class PinLockActivity extends AppCompatActivity {
             t.setTextSize(28);
             t.setGravity(Gravity.CENTER);
             t.setTextColor(getColor(R.color.lu_text_primary));
-            t.setTypeface(com.linkup.linkupmobile.utils.LuFont.regular());
+            t.setTypeface(LuFont.regular());
             f.setBackgroundResource(R.drawable.lu_pin_key);
             f.addView(t, new FrameLayout.LayoutParams(-1, -1));
         }
         f.setOnClickListener(v -> {
             v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(70).withEndAction(() ->
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start()).start();
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.FAST).start()).start();
             press(k);
         });
         return f;
@@ -305,7 +320,7 @@ public class PinLockActivity extends AppCompatActivity {
             dots.addView(dot, lp);
         }
         View ok = okKey;
-        if (ok != null) ok.animate().alpha(pin.length() >= 4 ? 1f : 0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+        if (ok != null) ok.animate().alpha(pin.length() >= 4 ? 1f : 0.45f).setDuration(Motion.FAST).start();
     }
 
     private View findViewWithTagSafe(String tag) {
@@ -322,7 +337,7 @@ public class PinLockActivity extends AppCompatActivity {
             if (EdgeClient.bool(r, "valid")) {
                 AppLock.onUnlocked();
                 emblem.setExcited(true);
-                dots.animate().scaleX(1.2f).scaleY(1.2f).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                dots.animate().scaleX(1.2f).scaleY(1.2f).alpha(0f).setDuration(Motion.NORMAL).start();
                 handler.postDelayed(() -> {
                     finish();
                     overridePendingTransition(0, android.R.anim.fade_out);
@@ -352,15 +367,15 @@ public class PinLockActivity extends AppCompatActivity {
         hint.setTextColor(getColor(R.color.lu_error));
         pin.setLength(0);
         renderDots();
-        android.animation.ObjectAnimator.ofFloat(dots, View.TRANSLATION_X, 0, dp(14), -dp(12), dp(8), -dp(4), 0)
-                .setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        ObjectAnimator.ofFloat(dots, View.TRANSLATION_X, 0, dp(14), -dp(12), dp(8), -dp(4), 0)
+                .setDuration(Motion.SLOW).start();
     }
 
     private void logout() {
         new AuthRepository().logout();
         SessionManager sm = new SessionManager(this);
         sm.logoutUser();
-        if (sm.switchedToOther) { com.linkup.linkupmobile.utils.Accounts.relaunch(this, null, 600); return; }
+        if (sm.switchedToOther) { Accounts.relaunch(this, null, 600); return; }
         AppLock.setEnabled(this, false);
         Intent i = new Intent(this, LoginActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

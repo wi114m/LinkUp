@@ -6,18 +6,23 @@ import android.content.Context;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.theme.ThemeRuntime;
 
 /**
  * Жива емблема LinkUp (мобільний аналог десктопного LinkUpEmblem):
@@ -72,6 +77,9 @@ public class LinkUpEmblemView extends FrameLayout {
     private ImageView layer(int res) {
         ImageView iv = new ImageView(getContext());
         iv.setImageResource(res);
+        // тема з файлу: вектори з ?attr/luAccent* → кольори теми
+        ColorFilter f = ThemeRuntime.accentVectorFilter();
+        if (f != null) iv.setColorFilter(f);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iv.setLayoutParams(full());
         return iv;
@@ -145,20 +153,20 @@ public class LinkUpEmblemView extends FrameLayout {
         private final Paint headStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint trail = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private android.graphics.RadialGradient glowShader;
-        private final android.graphics.Matrix glowM = new android.graphics.Matrix();
+        private RadialGradient glowShader;
+        private final Matrix glowM = new Matrix();
 
         SatelliteLayer(Context c, boolean front) {
             super(c);
             this.front = front;
-            head.setColor(com.linkup.linkupmobile.utils.LuTheme.accent(c));
+            head.setColor(LuTheme.accent(c));
             headStroke.setStyle(Paint.Style.STROKE);
-            headStroke.setColor(com.linkup.linkupmobile.utils.LuTheme.isDark(c) ? 0xFF2A2F45 : 0xFFE3E6FD);
-            int ga = com.linkup.linkupmobile.utils.LuTheme.accent(c, 0x99);
+            headStroke.setColor(LuTheme.isDark(c) ? 0xFF2A2F45 : 0xFFE3E6FD);
+            int ga = LuTheme.accent(c, 0x99);
             glow.setColor(0xFFFFFFFF);
-            glowShader = new android.graphics.RadialGradient(0, 0, 1f, new int[]{ga, ga, ga & 0x00FFFFFF},
-                    new float[]{0f, 0.62f, 1f}, android.graphics.Shader.TileMode.CLAMP);
-            trail.setColor(com.linkup.linkupmobile.utils.LuTheme.accentEnd(c));
+            glowShader = new RadialGradient(0, 0, 1f, new int[]{ga, ga, ga & 0x00FFFFFF},
+                    new float[]{0f, 0.62f, 1f}, Shader.TileMode.CLAMP);
+            trail.setColor(LuTheme.accentEnd(c));
         }
 
         @Override

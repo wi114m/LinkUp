@@ -1,19 +1,56 @@
 package com.linkup.linkupmobile.ui.chat;
 
-import com.linkup.linkupmobile.utils.L;
-
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.Path;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.text.SpannableStringBuilder;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.TypefaceSpan;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
+import androidx.core.graphics.ColorUtils;
 
 import com.bumptech.glide.Glide;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.data.api.MediaInfo;
 import com.linkup.linkupmobile.data.model.Message;
+import com.linkup.linkupmobile.data.repository.VoiceText;
 import com.linkup.linkupmobile.ui.custom.WaveformView;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Img;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Random;
+import java.util.Set;
 
 /**
  * Малює медіа всередині бульбашки: голосове, аудіо, файл, контакт, дзвінок.
@@ -26,7 +63,7 @@ public final class MediaBinder {
     // Кольори залежать від теми й акценту — оновлюються на кожному bind
     private static int TEXT = 0xFF2D3436;
     private static int HINT = 0xFF8A959B;
-    private static int ACCENT = 0xFF6C5CE7;
+    private static int ACCENT = 0xFF7A5CFF;
     private static final int DANGER = 0xFFFF5F57;
 
     private MediaBinder() { }
@@ -51,54 +88,55 @@ public final class MediaBinder {
         slot.removeAllViews();
         Slot s = new Slot();
         s.layout = -7;
-        android.content.Context cx = slot.getContext();
+        Context cx = slot.getContext();
         float d = cx.getResources().getDisplayMetrics().density;
-        int text = mine ? android.graphics.Color.WHITE : TEXT;
+        int text = mine ? Color.WHITE : TEXT;
         int sub = mine ? 0xD9FFFFFF : HINT;
-        int acc = mine ? android.graphics.Color.WHITE : ACCENT;
-        java.time.ZonedDateTime when = java.time.Instant.ofEpochMilli(mi.capsuleAt).atZone(java.time.ZoneId.systemDefault());
-        String date = when.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", com.linkup.linkupmobile.utils.L.locale()));
-        android.widget.LinearLayout root = new android.widget.LinearLayout(cx);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int acc = mine ? Color.WHITE : ACCENT;
+        ZonedDateTime when = Instant.ofEpochMilli(mi.capsuleAt).atZone(ZoneId.systemDefault());
+        String date = when.format(DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", L.locale()));
+        LinearLayout root = new LinearLayout(cx);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(Math.round(2 * d), Math.round(2 * d), Math.round(2 * d), Math.round(2 * d));
         if (!mi.capsuleOpen) {
-            android.widget.LinearLayout row = new android.widget.LinearLayout(cx);
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            LinearLayout row = new LinearLayout(cx);
+            row.setGravity(Gravity.CENTER_VERTICAL);
             TextView env = new TextView(cx);
             env.setText("💌");
+            env.setTextColor(0xFF000000);
             env.setTextSize(24);
-            env.setGravity(android.view.Gravity.CENTER);
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            env.setGravity(Gravity.CENTER);
+            GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(16 * d);
-            g.setColor(mine ? 0x33FFFFFF : androidx.core.graphics.ColorUtils.setAlphaComponent(ACCENT, 0x22));
+            g.setColor(mine ? 0x33FFFFFF : ColorUtils.setAlphaComponent(ACCENT, 0x22));
             env.setBackground(g);
-            row.addView(env, new android.widget.LinearLayout.LayoutParams(Math.round(48 * d), Math.round(48 * d)));
-            android.widget.LinearLayout col = new android.widget.LinearLayout(cx);
-            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+            row.addView(env, new LinearLayout.LayoutParams(Math.round(48 * d), Math.round(48 * d)));
+            LinearLayout col = new LinearLayout(cx);
+            col.setOrientation(LinearLayout.VERTICAL);
             col.setPadding(Math.round(12 * d), 0, Math.round(4 * d), 0);
             TextView t1 = new TextView(cx);
-            t1.setText(com.linkup.linkupmobile.utils.L.t("Капсула часу"));
+            t1.setText(L.t("Капсула часу"));
             t1.setTextSize(15.5f);
-            t1.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            t1.setTypeface(LuFont.bold());
             t1.setTextColor(text);
             col.addView(t1);
             TextView t2 = new TextView(cx);
-            t2.setText(com.linkup.linkupmobile.utils.L.t("Відкриється") + " " + date);
+            t2.setText(L.t("Відкриється") + " " + date);
             t2.setTextSize(12.5f);
             t2.setTextColor(sub);
             col.addView(t2);
             TextView t3 = new TextView(cx);
             t3.setText("🔒 " + left(mi.capsuleAt - System.currentTimeMillis()));
             t3.setTextSize(12.5f);
-            t3.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            t3.setTypeface(LuFont.bold());
             t3.setTextColor(acc);
             col.addView(t3);
-            row.addView(col, new android.widget.LinearLayout.LayoutParams(-2, -2));
+            row.addView(col, new LinearLayout.LayoutParams(-2, -2));
             root.addView(row);
             root.setOnClickListener(v -> {
                 env.animate().rotation(-12f).setDuration(90).withEndAction(() -> env.animate().rotation(12f).setDuration(90)
                         .withEndAction(() -> env.animate().rotation(0f).setDuration(120).start()).start()).start();
-                android.widget.Toast.makeText(cx, com.linkup.linkupmobile.utils.L.t("Ще запечатана — відкриється") + " " + date, android.widget.Toast.LENGTH_SHORT).show();
+                Toast.makeText(cx, L.t("Ще запечатана — відкриється") + " " + date, Toast.LENGTH_SHORT).show();
             });
             if (m.getId() != null) CAPSULE_LOCKED_SEEN.add(m.getId());
             // скоро відкриється — оновимо чат саме в цю мить (і ще раз трохи згодом, якщо годинник сервера відстає)
@@ -114,11 +152,11 @@ public final class MediaBinder {
                         long ms = mi.capsuleAt - System.currentTimeMillis();
                         if (ms > 0) {
                             long sec = (ms + 999) / 1000;
-                            t3.setText("🔒 " + String.format(java.util.Locale.US, "%d:%02d", sec / 60, sec % 60));
+                            t3.setText("🔒 " + String.format(Locale.US, "%d:%02d", sec / 60, sec % 60));
                             if (sec <= 10) shake(env, 5f + (10 - sec));
                             slot.postDelayed(this, Math.max(50, ms - (sec - 1) * 1000));
                         } else if (ms > -30_000) {
-                            t3.setText("✨ " + com.linkup.linkupmobile.utils.L.t("відкривається…"));
+                            t3.setText("✨ " + L.t("відкривається…"));
                             shake(env, 14f);
                             slot.postDelayed(this, 900);
                         }
@@ -128,10 +166,10 @@ public final class MediaBinder {
             }
         } else {
             TextView label = new TextView(cx);
-            label.setText("💌 " + com.linkup.linkupmobile.utils.L.t("Капсула часу · відкрито") + " " + when.format(
-                    java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", com.linkup.linkupmobile.utils.L.locale())));
+            label.setText("💌 " + L.t("Капсула часу · відкрито") + " " + when.format(
+                    DateTimeFormatter.ofPattern("d MMMM yyyy", L.locale())));
             label.setTextSize(12f);
-            label.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+            label.setTypeface(LuFont.bold());
             label.setTextColor(acc);
             root.addView(label);
             TextView body = new TextView(cx);
@@ -139,7 +177,7 @@ public final class MediaBinder {
             body.setTextSize(15.5f);
             body.setTextColor(text);
             body.setTextIsSelectable(false);
-            android.widget.LinearLayout.LayoutParams bl = new android.widget.LinearLayout.LayoutParams(-2, -2);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
             bl.topMargin = Math.round(4 * d);
             root.addView(body, bl);
             if (m.getId() != null && CAPSULE_LOCKED_SEEN.remove(m.getId())) {
@@ -148,9 +186,10 @@ public final class MediaBinder {
                 box.addView(root, new FrameLayout.LayoutParams(-2, -2));
                 TextView env = new TextView(cx);
                 env.setText("💌");
+                env.setTextColor(0xFF000000);
                 env.setTextSize(34);
-                env.setGravity(android.view.Gravity.CENTER);
-                box.addView(env, new FrameLayout.LayoutParams(-1, -1, android.view.Gravity.CENTER));
+                env.setGravity(Gravity.CENTER);
+                box.addView(env, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
                 s.root = box;
                 slot.addView(box);
                 slot.setTag(s);
@@ -164,7 +203,7 @@ public final class MediaBinder {
     }
 
     /** Капсули, які людина бачила запечатаними в цьому запуску: коли такі відкриються — програємо розкриття. */
-    private static final java.util.Set<String> CAPSULE_LOCKED_SEEN = new java.util.HashSet<>();
+    private static final Set<String> CAPSULE_LOCKED_SEEN = new HashSet<>();
 
     private static void shake(View v, float deg) {
         v.animate().cancel();
@@ -184,17 +223,17 @@ public final class MediaBinder {
         env.setScaleX(0.4f);
         env.setScaleY(0.4f);
         haptic(box);
-        env.animate().alpha(1f).scaleX(1.15f).scaleY(1.15f).setDuration(280).setInterpolator(com.linkup.linkupmobile.utils.Motion.POP)
+        env.animate().alpha(1f).scaleX(1.15f).scaleY(1.15f).setDuration(280).setInterpolator(Motion.POP)
                 .withEndAction(() -> env.animate().rotation(-14f).setDuration(90).withEndAction(() ->
                         env.animate().rotation(14f).setDuration(110).withEndAction(() ->
                                 env.animate().rotation(0f).setDuration(110).withEndAction(() -> {
                                     haptic(box);
                                     burst(env, d);
                                     env.animate().scaleX(2.4f).scaleY(2.4f).alpha(0f).translationY(-14 * d)
-                                            .setDuration(340).setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+                                            .setDuration(340).setInterpolator(Motion.DECEL).start();
                                     label.setTranslationY(6 * d);
                                     label.animate().alpha(1f).translationY(0f).setStartDelay(60).setDuration(260)
-                                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
+                                            .setInterpolator(Motion.DECEL).start();
                                     revealText(body, d);
                                 }).start()).start()).start()).start();
     }
@@ -203,15 +242,15 @@ public final class MediaBinder {
         body.setScaleX(0.96f);
         body.setScaleY(0.96f);
         body.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(80).setDuration(700)
-                .setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL).start();
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(18f * d, 0f);
+                .setInterpolator(Motion.DECEL).start();
+        if (Build.VERSION.SDK_INT >= 31) {
+            ValueAnimator va = ValueAnimator.ofFloat(18f * d, 0f);
             va.setStartDelay(80);
             va.setDuration(800);
-            va.setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL);
+            va.setInterpolator(Motion.DECEL);
             va.addUpdateListener(a -> {
                 float r = (float) a.getAnimatedValue();
-                body.setRenderEffect(r < 0.5f ? null : android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.DECAL));
+                body.setRenderEffect(r < 0.5f ? null : RenderEffect.createBlurEffect(r, r, Shader.TileMode.DECAL));
             });
             va.start();
         }
@@ -220,13 +259,13 @@ public final class MediaBinder {
     /** Іскри з конверта — поверх усього вікна, щоб не обрізалися краями бульбашки. */
     private static void burst(View from, float d) {
         View rv = from.getRootView();
-        if (!(rv instanceof android.view.ViewGroup) || !from.isAttachedToWindow()) return;
-        android.view.ViewGroup decor = (android.view.ViewGroup) rv;
+        if (!(rv instanceof ViewGroup) || !from.isAttachedToWindow()) return;
+        ViewGroup decor = (ViewGroup) rv;
         int[] loc = new int[2];
         from.getLocationInWindow(loc);
         float cx = loc[0] + from.getWidth() / 2f, cy = loc[1] + from.getHeight() / 2f;
         String[] e = {"✨", "💖", "⭐", "💌", "✨", "💫", "🎉", "✨", "💖", "⭐", "✨", "💫"};
-        java.util.Random r = new java.util.Random();
+        Random r = new Random();
         for (int i = 0; i < e.length; i++) {
             TextView p = new TextView(from.getContext());
             p.setText(e[i]);
@@ -243,24 +282,24 @@ public final class MediaBinder {
             float dist = (70 + r.nextInt(80)) * d;
             p.animate().translationXBy((float) (Math.cos(ang) * dist)).translationYBy((float) (Math.sin(ang) * dist) - 40 * d)
                     .scaleX(1f).scaleY(1f).rotation(r.nextInt(140) - 70).alpha(0f)
-                    .setDuration(750 + r.nextInt(350)).setInterpolator(com.linkup.linkupmobile.utils.Motion.DECEL)
+                    .setDuration(750 + r.nextInt(350)).setInterpolator(Motion.DECEL)
                     .withEndAction(() -> decor.getOverlay().remove(p)).start();
         }
     }
 
     private static void haptic(View v) {
         try {
-            v.performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 30
-                    ? android.view.HapticFeedbackConstants.CONFIRM : android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            v.performHapticFeedback(Build.VERSION.SDK_INT >= 30
+                    ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
         } catch (Throwable ignored) { }
     }
 
     private static String left(long ms) {
-        if (ms <= 60_000) return com.linkup.linkupmobile.utils.L.t("відкривається…");
+        if (ms <= 60_000) return L.t("відкривається…");
         long min = ms / 60_000, h = min / 60, days = h / 24;
-        if (days >= 2) return com.linkup.linkupmobile.utils.L.t("ще днів:") + " " + days;
-        if (h >= 1) return com.linkup.linkupmobile.utils.L.t("ще годин:") + " " + h;
-        return com.linkup.linkupmobile.utils.L.t("ще хвилин:") + " " + Math.max(1, min);
+        if (days >= 2) return L.t("ще днів:") + " " + days;
+        if (h >= 1) return L.t("ще годин:") + " " + h;
+        return L.t("ще хвилин:") + " " + Math.max(1, min);
     }
 
     public static void unbind(FrameLayout slot) {
@@ -272,11 +311,12 @@ public final class MediaBinder {
     }
 
     public static void bind(FrameLayout slot, Message m, MediaInfo mi, boolean mine, ChatActivity act) {
-        android.content.Context cx = slot.getContext();
+        Context cx = slot.getContext();
         TEXT = cx.getColor(R.color.lu_text_primary);
         HINT = cx.getColor(R.color.lu_text_hint);
-        ACCENT = com.linkup.linkupmobile.utils.LuTheme.accent(cx);
+        ACCENT = LuTheme.accent(cx);
         if (mi.type == MediaInfo.Type.CAPSULE) { bindCapsule(slot, m, mi, mine, act); return; }
+        if (mi.type == MediaInfo.Type.POLL) { PollView.bind(slot, m, mi.poll, mine, act); return; }
         int layout;
         switch (mi.type) {
             case VOICE:
@@ -304,7 +344,7 @@ public final class MediaBinder {
         }
     }
 
-    // ═════════════ Голосове / аудіо ═════════════
+    // Голосове / аудіо
 
     private static final class VoiceUi implements VoicePlayer.Ui {
         View play;
@@ -342,6 +382,112 @@ public final class MediaBinder {
                 : new VoicePlayer.Track(id, url, who, L.t("Голосове повідомлення"), chat, true);
     }
 
+    /**
+     * Музика: замість кола — квадратна обкладинка з ▶ поверх (як картка треку в iMessage), під назвою — виконавець.
+     * Голосові лишаються як були.
+     */
+    private static void musicLook(VoiceUi ui, boolean audio, MediaInfo mi, TextView title, boolean mine) {
+        FrameLayout play = (FrameLayout) ui.play;
+        Context cx = play.getContext();
+        float d = cx.getResources().getDisplayMetrics().density;
+        ImageView art = play.findViewWithTag("art");
+        View scrim = play.findViewWithTag("scrim");
+        if (audio && art == null) {
+            // кути обрізає й сама картинка: у меню повідомлення бульбашка малюється знімком, де обрізка контуром не діє
+            art = new ImageView(cx) {
+                private final Path clip = new Path();
+                @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+                    clip.reset();
+                    clip.addRoundRect(0, 0, w, h, 12 * d, 12 * d, Path.Direction.CW);
+                }
+                @Override protected void onDraw(Canvas c) {
+                    int s = c.save();
+                    c.clipPath(clip);
+                    super.onDraw(c);
+                    c.restoreToCount(s);
+                }
+            };
+            art.setTag("art");
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            play.addView(art, 0, new FrameLayout.LayoutParams(-1, -1));
+            scrim = new View(cx);
+            scrim.setTag("scrim");
+            GradientDrawable sg = new GradientDrawable();
+            sg.setColor(0x40000000);
+            sg.setCornerRadius(12 * d);
+            scrim.setBackground(sg);
+            play.addView(scrim, 1, new FrameLayout.LayoutParams(-1, -1));
+            play.setOutlineProvider(new ViewOutlineProvider() {
+                @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), 12 * d); }
+            });
+        }
+        ViewGroup.LayoutParams lp = play.getLayoutParams();
+        int size = Math.round((audio ? 54 : 44) * d);
+        if (lp.width != size) { lp.width = lp.height = size; play.setLayoutParams(lp); }
+        play.setClipToOutline(audio);
+        if (art != null) art.setVisibility(audio ? View.VISIBLE : View.GONE);
+        if (scrim != null) scrim.setVisibility(audio ? View.VISIBLE : View.GONE);
+        ui.icon.setImageTintList(audio ? ColorStateList.valueOf(WHITE) : null);
+        title.setMaxLines(audio ? 2 : 1);
+        if (!audio) return;
+        play.setBackground(null);
+        final ImageView artF = art;
+        final String key = mi.url;
+        artF.setTag(R.id.voicePlay, key);
+        String name = NowPlaying.baseName(mi.name);
+        setMusicTitle(title, name, null, mine);
+        MusicMeta.load(mi.url, mi.name, info -> {
+            if (!key.equals(artF.getTag(R.id.voicePlay))) return; // рядок уже показує інше
+            artF.setImageBitmap(info.art);
+            setMusicTitle(title, info.title != null ? info.title : name, info.artist, mine);
+        });
+    }
+
+    private static void setMusicTitle(TextView title, String name, String artist, boolean mine) {
+        if (artist == null) { title.setText(name); return; }
+        SpannableStringBuilder sb = new SpannableStringBuilder(name).append('\n');
+        int st = sb.length();
+        sb.append(artist);
+        sb.setSpan(new ForegroundColorSpan(mine ? WHITE_SOFT : HINT), st, sb.length(), 0);
+        sb.setSpan(new RelativeSizeSpan(0.9f), st, sb.length(), 0);
+        if (Build.VERSION.SDK_INT >= 28)
+            sb.setSpan(new TypefaceSpan(LuFont.regular()), st, sb.length(), 0);
+        title.setText(sb);
+    }
+
+    /** «Аа» біля голосового: розпізнати й показати текст під хвилею, ще раз — сховати. */
+    private static void bindVoiceText(View r, Message m, MediaInfo mi, boolean voice, boolean mine, ChatActivity act) {
+        View btn = r.findViewById(R.id.voiceText);
+        TextView out = r.findViewById(R.id.voiceTranscript);
+        String id = m.getId();
+        boolean can = voice && act != null && act.canTranscribe() && id != null && !id.startsWith("temp_") && !MediaInfo.isLocal(mi.url);
+        btn.setVisibility(can ? View.VISIBLE : View.GONE);
+        boolean open = can && VoiceText.isOpen(id);
+        out.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (!can) return;
+        boolean loading = VoiceText.isLoading(id);
+        int ink = mine ? WHITE : ACCENT;
+        ImageView ic = r.findViewById(R.id.voiceTextIcon);
+        ProgressBar pb = r.findViewById(R.id.voiceTextLoading);
+        ic.setVisibility(loading ? View.INVISIBLE : View.VISIBLE);
+        ic.setImageResource(open ? R.drawable.lu_ic_arrow_down : R.drawable.lu_ic_text_size);
+        ic.setRotation(open ? 180f : 0f);
+        ic.setColorFilter(ink);
+        pb.setVisibility(loading ? View.VISIBLE : View.GONE);
+        pb.setIndeterminateTintList(ColorStateList.valueOf(ink));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(9 * r.getResources().getDisplayMetrics().density);
+        g.setColor((ink & 0x00FFFFFF) | 0x26000000);
+        btn.setBackground(g);
+        btn.setContentDescription(open ? L.t("Сховати текст") : L.t("Показати текстом"));
+        btn.setOnClickListener(v -> act.toggleVoiceText(id));
+        if (open) {
+            String t = VoiceText.text(id);
+            out.setText(t.isEmpty() ? L.t("Слів не почули") : t);
+            out.setTextColor(t.isEmpty() ? (mine ? WHITE_SOFT : HINT) : (mine ? WHITE : TEXT));
+        }
+    }
+
     private static void bindVoice(Slot s, Message m, MediaInfo mi, boolean mine, ChatActivity act) {
         View r = s.root;
         if (s.voice == null) {
@@ -362,10 +508,12 @@ public final class MediaBinder {
         }
 
         ui.play.setBackgroundResource(mine ? R.drawable.lu_media_btn_light : R.drawable.lu_media_btn_accent);
+        musicLook(ui, audio, mi, title, mine);
         ui.wave.setColors(mine ? WHITE : ACCENT, mine ? 0x66FFFFFF : (ACCENT & 0x00FFFFFF) | 0x40000000);
         ui.wave.setBars(MediaInfo.waveBars(audio ? null : mi.wave, mi.url, audio ? 34 : 32));
         ui.duration.setTextColor(mine ? WHITE_SOFT : HINT);
         ui.totalMs = mi.durationMs;
+        bindVoiceText(r, m, mi, !audio, mine, act);
 
         final VoicePlayer.Track track = track(m, mi, mine, act != null ? act.currentChatId() : null);
         final String id = track != null ? track.id : String.valueOf(mi.url);
@@ -374,8 +522,8 @@ public final class MediaBinder {
         if (!vp.isCurrent(id)) ui.onState(false, false, 0f, 0, 0);
         ui.play.setOnClickListener(v -> {
             v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL)
-                            .setInterpolator(com.linkup.linkupmobile.utils.Motion.POP).start()).start();
+                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL)
+                            .setInterpolator(Motion.POP).start()).start();
             if (track != null) VoicePlayer.get().toggle(track, ui);
         });
         ui.wave.setOnSeekListener(f -> {
@@ -384,7 +532,7 @@ public final class MediaBinder {
         });
     }
 
-    // ═════════════ Файл ═════════════
+    // Файл
 
     private static void bindFile(View r, MediaInfo mi, boolean mine, ChatActivity act) {
         View tile = r.findViewById(R.id.fileIconTile);
@@ -399,7 +547,7 @@ public final class MediaBinder {
         r.setOnLongClickListener(v -> ((View) r.getParent().getParent()).performLongClick());
     }
 
-    // ═════════════ Контакт ═════════════
+    // Контакт
 
     private static void bindContact(View r, MediaInfo mi, boolean mine, ChatActivity act) {
         ImageView av = r.findViewById(R.id.contactAvatar);
@@ -407,12 +555,10 @@ public final class MediaBinder {
         String name = mi.contactName != null && !mi.contactName.isEmpty() ? mi.contactName : L.t("Користувач");
         letter.setVisibility(View.GONE);
         if (mi.contactAvatar != null && !mi.contactAvatar.isEmpty()) {
-            Glide.with(av.getContext()).load(com.linkup.linkupmobile.utils.Img.avatar(mi.contactAvatar)).placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(av);
+            Glide.with(av.getContext()).load(Img.avatar(mi.contactAvatar)).placeholder(LetterAvatar.of(name)).error(LetterAvatar.of(name)).transform(AvatarCrop.get()).into(av);
         } else {
             Glide.with(av.getContext()).clear(av);
-            av.setImageResource(R.drawable.lu_avatar_placeholder);
-            letter.setText(name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase());
-            letter.setVisibility(View.VISIBLE);
+            av.setImageDrawable(LetterAvatar.of(name));
         }
         TextView n = r.findViewById(R.id.contactName);
         n.setText(name);
@@ -426,7 +572,7 @@ public final class MediaBinder {
         write.setOnClickListener(v -> { if (act != null) act.openContact(mi.contactId, name, mi.contactAvatar); });
     }
 
-    // ═════════════ Дзвінок ═════════════
+    // Дзвінок
 
     private static void bindCall(View r, MediaInfo mi, boolean mine) {
         View bg = r.findViewById(R.id.callIconBg);
@@ -437,8 +583,8 @@ public final class MediaBinder {
             bg.setBackgroundResource(mine ? R.drawable.lu_media_btn_light : R.drawable.lu_media_btn_accent);
             bg.getBackground().mutate();
         } else {
-            android.graphics.drawable.GradientDrawable red = new android.graphics.drawable.GradientDrawable();
-            red.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            GradientDrawable red = new GradientDrawable();
+            red.setShape(GradientDrawable.OVAL);
             red.setColor(mine ? 0x40FFFFFF : DANGER);
             bg.setBackground(red);
         }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Медіа не завантажено (автозавантаження вимкнено для цієї мережі): натисніть, щоб завантажити -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/lu_skeleton_bubble" />
+    <item android:gravity="center" android:width="52dp" android:height="52dp">
+        <shape android:shape="oval">
+            <solid android:color="#99000000" />
+        </shape>
+    </item>
+    <item android:gravity="center" android:width="26dp" android:height="26dp" android:drawable="@drawable/lu_ic_download_white" />
+</layer-list>

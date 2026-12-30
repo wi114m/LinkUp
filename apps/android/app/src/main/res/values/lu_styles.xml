@@ -23,8 +23,8 @@
 
     <!-- .search-section-title: Orbitron 10px, акцентний -->
     <style name="LuText.Section" parent="">
-        <item name="android:fontFamily">@font/orbitron_bold</item>
-        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:letterSpacing">0.04</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:textColor">?attr/luAccentSection</item>

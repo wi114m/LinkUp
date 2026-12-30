@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
 
+import com.linkup.linkupmobile.R;
+
 /**
  * Локальні налаштування пристрою (як SessionManager на десктопі):
  * сповіщення і оформлення. Зберігаються одразу, без кнопки "Зберегти".
@@ -61,7 +63,9 @@ public final class AppPrefs {
     /** Візерунок фону (view з id luDoodles із view_lu_background). */
     public static void applyDoodles(View root) {
         if (root == null) return;
-        View d = root.findViewById(com.linkup.linkupmobile.R.id.luDoodles);
-        if (d != null) d.setVisibility(doodles(root.getContext()) ? View.VISIBLE : View.INVISIBLE);
+        View d = root.findViewById(R.id.luDoodles);
+        View wp = root.findViewById(R.id.luWallpaper);
+        boolean underWallpaper = wp != null && wp.getVisibility() == View.VISIBLE; // шпалери (свої чи з теми) — без дудлів поверх
+        if (d != null) d.setVisibility(doodles(root.getContext()) && !underWallpaper ? View.VISIBLE : View.INVISIBLE);
     }
 }

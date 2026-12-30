@@ -2,6 +2,8 @@ package com.linkup.linkupmobile.ui.settings;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -10,6 +12,7 @@ import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -20,23 +23,30 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.ui.LuActivity;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.SafeArea;
+
+import java.util.Locale;
 
 /**
  * Сторінка оплати LiqPay всередині застосунку. Коли LiqPay повертає на адресу result_url
  * (billing?done=1), вікно закривається з RESULT_OK, і екран Premium одразу перевіряє оплату.
  * Посилання на банківські застосунки (Приват24, mono тощо) відкриваються зовні.
  */
-public class PaymentActivity extends AppCompatActivity {
+public class PaymentActivity extends LuActivity {
 
     public static final String EXTRA_URL = "url", EXTRA_RESULT_URL = "result_url";
 
@@ -73,7 +83,7 @@ public class PaymentActivity extends AppCompatActivity {
         TextView t = new TextView(this);
         t.setText(L.t("Оплата LinkUp Premium"));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        t.setTypeface(LuFont.bold());
         t.setTextColor(getColor(R.color.lu_text_primary));
         titles.addView(t);
         LinearLayout secure = new LinearLayout(this);
@@ -96,8 +106,8 @@ public class PaymentActivity extends AppCompatActivity {
 
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
-        progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.TRANSPARENT));
+        progress.setProgressTintList(ColorStateList.valueOf(accent));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
         root.addView(progress, new LinearLayout.LayoutParams(-1, dp(3)));
 
         FrameLayout box = new FrameLayout(this);
@@ -113,7 +123,7 @@ public class PaymentActivity extends AppCompatActivity {
         setContentView(root);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets b = Insets.max(com.linkup.linkupmobile.utils.SafeArea.of(insets), insets.getInsets(WindowInsetsCompat.Type.ime()));
+            Insets b = Insets.max(SafeArea.of(insets), insets.getInsets(WindowInsetsCompat.Type.ime()));
             v.setPadding(0, b.top, 0, b.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
@@ -127,12 +137,12 @@ public class PaymentActivity extends AppCompatActivity {
         ws.setGeolocationEnabled(false);
         ws.setSaveFormData(false);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int p) {
                 progress.setProgress(p);
-                progress.animate().alpha(p >= 100 ? 0f : 1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                progress.animate().alpha(p >= 100 ? 0f : 1f).setDuration(Motion.NORMAL).start();
             }
         });
         web.setWebViewClient(new WebViewClient() {
@@ -142,7 +152,7 @@ public class PaymentActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onPageStarted(WebView view, String u, android.graphics.Bitmap favicon) {
+            public void onPageStarted(WebView view, String u, Bitmap favicon) {
                 if (isResult(u)) finishPaid();
             }
         });
@@ -165,7 +175,7 @@ public class PaymentActivity extends AppCompatActivity {
         if (isResult(u)) { finishPaid(); return true; }
         if (u.startsWith("https://")) return false;
         if (u.startsWith("http://")) return true; // без шифрування на сторінці оплати не ходимо
-        String low = u.toLowerCase(java.util.Locale.ROOT);
+        String low = u.toLowerCase(Locale.ROOT);
         if (low.startsWith("javascript:") || low.startsWith("file:") || low.startsWith("content:") || low.startsWith("data:"))
             return true;
         // privat24:, intent:, monobank: тощо — у застосунок банку, але тільки як "відкрити посилання":
@@ -190,7 +200,7 @@ public class PaymentActivity extends AppCompatActivity {
     }
 
     private void leave() {
-        com.linkup.linkupmobile.utils.Glass.dialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        Glass.dialog(new MaterialAlertDialogBuilder(this)
                 .setTitle(L.t("Закрити оплату?"))
                 .setMessage(L.t("Якщо ви вже оплатили, Premium з'явиться за хвилину."))
                 .setNegativeButton(L.t("Залишитись"), null)

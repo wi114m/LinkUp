@@ -4,61 +4,105 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:paddingTop="2dp"
     android:tag="overlay">
-
-    <FrameLayout
-        android:id="@+id/voicePlay"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:background="@drawable/lu_media_btn_light">
-
-        <ImageView
-            android:id="@+id/voicePlayIcon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center"
-            android:src="@drawable/lu_ic_play" />
-
-        <ProgressBar
-            android:id="@+id/voiceLoading"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="center"
-            android:indeterminateTint="#FFFFFF"
-            android:visibility="gone" />
-    </FrameLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/voiceTitle"
-            android:layout_width="160dp"
-            android:layout_height="wrap_content"
-            android:ellipsize="middle"
-            android:fontFamily="@font/onest_bold"
-            android:maxLines="1"
-            android:textSize="13.5sp"
-            android:visibility="gone"
-            tools:text="track.mp3" />
 
-        <com.linkup.linkupmobile.ui.custom.WaveformView
-            android:id="@+id/voiceWave"
-            android:layout_width="160dp"
-            android:layout_height="28dp" />
+        <FrameLayout
+            android:id="@+id/voicePlay"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/lu_media_btn_light">
 
-        <TextView
-            android:id="@+id/voiceDuration"
+            <ImageView
+                android:id="@+id/voicePlayIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/lu_ic_play" />
+
+            <ProgressBar
+                android:id="@+id/voiceLoading"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="#FFFFFF"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:textSize="11.5sp"
-            tools:text="0:12" />
+            android:layout_marginStart="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/voiceTitle"
+                android:layout_width="160dp"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:fontFamily="@font/onest_bold"
+                android:maxLines="1"
+                android:textSize="13.5sp"
+                android:visibility="gone"
+                tools:text="track.mp3" />
+
+            <com.linkup.linkupmobile.ui.custom.WaveformView
+                android:id="@+id/voiceWave"
+                android:layout_width="160dp"
+                android:layout_height="28dp" />
+
+            <TextView
+                android:id="@+id/voiceDuration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:textSize="11.5sp"
+                tools:text="0:12" />
+        </LinearLayout>
+
+        <!-- голосове → текст -->
+        <FrameLayout
+            android:id="@+id/voiceText"
+            android:layout_width="32dp"
+            android:layout_height="28dp"
+            android:layout_gravity="top"
+            android:layout_marginStart="8dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/voiceTextIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/lu_ic_text_size" />
+
+            <ProgressBar
+                android:id="@+id/voiceTextLoading"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/voiceTranscript"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxWidth="254dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="18dp"
+        android:textIsSelectable="false"
+        android:textSize="15sp"
+        android:visibility="gone"
+        tools:text="Текст голосового" />
 </LinearLayout>

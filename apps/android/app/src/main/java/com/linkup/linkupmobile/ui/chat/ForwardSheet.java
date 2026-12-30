@@ -1,6 +1,9 @@
 package com.linkup.linkupmobile.ui.chat;
 
+import android.view.ViewOutlineProvider;
+import android.graphics.Outline;
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -12,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -19,7 +23,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -30,21 +33,30 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.data.api.ContentFormat;
 import com.linkup.linkupmobile.data.api.EdgeClient;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.model.Message;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
 import com.linkup.linkupmobile.ui.adapters.MessageAdapter;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.Glass;
+import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Пересилання (як у Telegram): шторка зі списком чатів і пошуком, можна обрати кілька;
@@ -54,7 +66,7 @@ public final class ForwardSheet {
 
     private static final Interpolator SOFT = new PathInterpolator(0.16f, 1f, 0.3f, 1f);
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
 
     /** Чи можна переслати це повідомлення (тимчасові, дзвінки, секретні й службові — ні). */
     public static boolean canForward(Message m) {
@@ -118,7 +130,7 @@ public final class ForwardSheet {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(a.getColor(colorRes));
-        if (bold) t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        if (bold) t.setTypeface(LuFont.bold());
         return t;
     }
 
@@ -129,7 +141,7 @@ public final class ForwardSheet {
         return g;
     }
 
-    // ═════════════ Побудова ═════════════
+    // Побудова
 
     private void open() {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
@@ -140,14 +152,14 @@ public final class ForwardSheet {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
 
         sheet = new FrameLayout(a);
         GradientDrawable sbg = new GradientDrawable();
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(a.getColor(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         sheet.setClipToOutline(true);
@@ -254,7 +266,7 @@ public final class ForwardSheet {
         cta.setGravity(Gravity.CENTER);
         cb.addView(cta, new FrameLayout.LayoutParams(-1, -1));
         ctaProgress = new ProgressBar(a);
-        ctaProgress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        ctaProgress.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
         ctaProgress.setVisibility(View.GONE);
         cb.addView(ctaProgress, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, dp(54), Gravity.BOTTOM);
@@ -266,7 +278,7 @@ public final class ForwardSheet {
 
         // Відступ під навігацію і клавіатуру
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
-            int nav = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+            int nav = SafeArea.of(wi).bottom;
             int ime = wi.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             ((FrameLayout.LayoutParams) cb.getLayoutParams()).bottomMargin = dp(18) + Math.max(nav, ime);
             cb.requestLayout();
@@ -283,13 +295,13 @@ public final class ForwardSheet {
             ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback(back);
         }
 
-        dim.animate().alpha(0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(0.45f).setDuration(Motion.NORMAL).start();
         sheet.setTranslationY(H);
         sheet.animate().translationY(0f).setDuration(Perf.isLowEnd(a) ? 320 : 460).setInterpolator(SOFT).start();
         load();
     }
 
-    // ═════════════ Дані ═════════════
+    // Дані
 
     private void load() {
         repo.cachedChats(new ChatRepository.ChatsCallback() {
@@ -323,7 +335,7 @@ public final class ForwardSheet {
         if (shown.isEmpty()) empty.setText(all.isEmpty() ? L.t("Завантажуємо чати…") : L.t("Нічого не знайдено"));
     }
 
-    // ═════════════ Рядки ═════════════
+    // Рядки
 
     private final class Row extends RecyclerView.ViewHolder {
         final ImageView avatar;
@@ -394,17 +406,18 @@ public final class ForwardSheet {
             h.sub.setText("group".equals(type) ? L.t("Група") : "channel".equals(type) ? L.t("Канал")
                     : "notes".equals(type) ? L.t("Збережене для себе") : L.t("Особистий чат"));
             String url = c.getAvatarUrl();
+            h.avatar.setOutlineProvider(new ViewOutlineProvider() {
+                @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getWidth() * 0.3f); }
+            });
+            h.avatar.setClipToOutline(true); // значок нотаток — квадрат, кути як у решти
             if (url != null && !url.isEmpty() && !"notes".equals(type)) {
                 h.letter.setVisibility(View.GONE);
-                Glide.with(a).load(com.linkup.linkupmobile.utils.Img.avatar(url)).placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(h.avatar);
+                Glide.with(a).load(Img.avatar(url)).placeholder(LetterAvatar.of(n)).error(LetterAvatar.of(n)).transform(AvatarCrop.get()).into(h.avatar);
             } else {
                 Glide.with(a).clear(h.avatar);
-                GradientDrawable g = new GradientDrawable();
-                g.setShape(GradientDrawable.OVAL);
-                g.setColor(accent);
-                h.avatar.setImageDrawable(g);
-                h.letter.setVisibility(View.VISIBLE);
-                h.letter.setText("notes".equals(type) ? "★" : n.isEmpty() ? "?" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
+                h.letter.setVisibility(View.GONE);
+                if ("notes".equals(type)) h.avatar.setImageResource(R.drawable.lu_avatar_notes_sq);
+                else h.avatar.setImageDrawable(LetterAvatar.of(n));
             }
             h.paint(selected.containsKey(c.getId()));
             h.itemView.setOnClickListener(v -> {
@@ -415,7 +428,7 @@ public final class ForwardSheet {
                 h.paint(on);
                 h.check.setScaleX(0.5f);
                 h.check.setScaleY(0.5f);
-                h.check.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+                h.check.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
                 updateCta();
             });
         }
@@ -431,14 +444,14 @@ public final class ForwardSheet {
         if (show && ctaBox.getVisibility() != View.VISIBLE) {
             ctaBox.setVisibility(View.VISIBLE);
             ctaBox.setTranslationY(dp(90));
-            ctaBox.animate().translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+            ctaBox.animate().translationY(0f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
         } else if (!show && ctaBox.getVisibility() == View.VISIBLE) {
-            ctaBox.animate().translationY(dp(90)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+            ctaBox.animate().translationY(dp(90)).setDuration(Motion.NORMAL).setInterpolator(EASE)
                     .withEndAction(() -> ctaBox.setVisibility(View.INVISIBLE)).start();
         }
     }
 
-    // ═════════════ Надсилання ═════════════
+    // Надсилання
 
     private void send() {
         if (sending || selected.isEmpty()) return;
@@ -460,17 +473,17 @@ public final class ForwardSheet {
     }
 
     /** Повідомлення i і далі — в один чат, по черзі (порядок зберігається). */
-    private void forwardFrom(String chatId, int i, boolean[] anyOk, Runnable ok, java.util.function.Consumer<String> fail) {
+    private void forwardFrom(String chatId, int i, boolean[] anyOk, Runnable ok, Consumer<String> fail) {
         if (i >= msgs.size()) { if (anyOk[0]) ok.run(); else fail.accept(null); return; }
         Message m = msgs.get(i);
         String raw = m.getRaw() != null ? m.getRaw()
-                : (m.getImageUrl() != null ? com.linkup.linkupmobile.data.api.ContentFormat.image(m.getImageUrl(), "photo.jpg") : m.getContent());
+                : (m.getImageUrl() != null ? ContentFormat.image(m.getImageUrl(), "photo.jpg") : m.getContent());
         // автор оригіналу: якщо вже переслане — той самий, інакше відправник
         String fromId = m.isForwarded() ? m.getForwardFromId() : m.getSenderId();
         String fromName = m.isForwarded() ? m.getForwardFromName()
                 : (m.getSenderId() != null && m.getSenderId().equals(myId) ? myName : m.getSenderName());
         // зашифроване ім'я (старі дані) не показуємо — краще «Користувач»
-        final String fromNameSafe = fromName != null && !com.linkup.linkupmobile.ui.adapters.MessageAdapter.looksEncrypted(fromName) ? fromName : null;
+        final String fromNameSafe = fromName != null && !MessageAdapter.looksEncrypted(fromName) ? fromName : null;
         repo.forward(chatId, raw, fromId, fromNameSafe, new ChatRepository.SendMessageCallback() {
             @Override public void onSuccess() { anyOk[0] = true; forwardFrom(chatId, i + 1, anyOk, ok, fail); }
             @Override public void onError(String message) {
@@ -500,11 +513,11 @@ public final class ForwardSheet {
         if (back != null) back.remove();
         View f = a.getCurrentFocus();
         if (f != null) {
-            android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) a.getSystemService(Activity.INPUT_METHOD_SERVICE);
+            InputMethodManager imm = (InputMethodManager) a.getSystemService(Activity.INPUT_METHOD_SERVICE);
             if (imm != null) imm.hideSoftInputFromWindow(f.getWindowToken(), 0);
         }
-        dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        sheet.animate().translationY(sheet.getHeight()).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
+        dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
+        sheet.animate().translationY(sheet.getHeight()).setDuration(Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
             ViewGroup p = (ViewGroup) root.getParent();
             if (p != null) p.removeView(root);
             root = null;

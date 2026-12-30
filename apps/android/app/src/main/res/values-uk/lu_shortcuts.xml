@@ -5,4 +5,6 @@
     <string name="sc_notes_long">Мої нотатки</string>
     <string name="sc_desktop">Підключити ПК</string>
     <string name="sc_desktop_long">Підключити комп\'ютер</string>
+    <string name="sc_widget">Чати</string>
+    <string name="sc_widget_long">Останні чати й швидкий доступ до «Моїх нотаток»</string>
 </resources>

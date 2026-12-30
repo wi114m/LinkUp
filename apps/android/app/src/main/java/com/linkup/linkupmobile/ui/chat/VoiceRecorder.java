@@ -14,19 +14,22 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.core.graphics.ColorUtils;
 
 import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.DesignConcept;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
+import com.linkup.linkupmobile.utils.UiSounds;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -41,8 +44,8 @@ import java.util.Locale;
 public final class VoiceRecorder {
 
     public interface Host {
-        /** Готовий запис: файл .m4a, тривалість і хвиля (hex, як на десктопі). */
-        void onVoiceReady(File file, long durationMs, String wave);
+        /** Готовий запис: файл .m4a, тривалість і хвиля (hex, як на десктопі); from — панель запису, з неї виростає бульбашка. */
+        void onVoiceReady(File file, long durationMs, String wave, SendMorph.Start from);
         /** Потрібен дозвіл на мікрофон. */
         void requestMicPermission();
         boolean hasMicPermission();
@@ -51,7 +54,7 @@ public final class VoiceRecorder {
     private static final long MIN_MS = 700;
     private static final long MAX_MS = 15 * 60_000;
     private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static final android.view.animation.Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
 
     private final ChatActivity a;
     private final ImageView mic;
@@ -69,7 +72,9 @@ public final class VoiceRecorder {
 
     private FrameLayout overlay;
     private LinearLayout panel;
-    private View dot, halo;
+    private View dot, halo, veil;
+    /** Кругла кнопка під пальцем (справжня на час запису прихована). */
+    private ImageView knob;
     private TextView timer, hint;
     private LinearLayout lockPill;
     private float downX, downY;
@@ -109,8 +114,11 @@ public final class VoiceRecorder {
                     hint.setAlpha(1f - cancelP * 0.8f);
                 }
                 if (lockPill != null) lockPill.setTranslationY(-dp(14) * lockP);
-                mic.setTranslationX(Math.min(0f, dx * 0.35f));
-                mic.setTranslationY(Math.min(0f, dy * 0.35f));
+                for (View v : new View[]{knob, halo}) {
+                    if (v == null) continue;
+                    v.setTranslationX(Math.min(0f, dx * 0.35f));
+                    v.setTranslationY(Math.min(0f, dy * 0.35f));
+                }
                 if (cancelP >= 1f) cancel(true);
                 else if (lockP >= 1f) lock();
                 return true;
@@ -127,7 +135,7 @@ public final class VoiceRecorder {
         return true;
     }
 
-    // ═════════════ Запис ═════════════
+    // Запис
 
     @SuppressWarnings("deprecation")
     private void start() {
@@ -137,8 +145,10 @@ public final class VoiceRecorder {
             rec.setAudioSource(MediaRecorder.AudioSource.MIC);
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-            rec.setAudioSamplingRate(44100);
-            rec.setAudioEncodingBitRate(64000);
+            // голос, не музика: 16 кГц / 24 кбіт/с — утричі менше за 44,1 кГц / 64 кбіт/с, мова звучить так само
+            // (і розпізнавання тексту Whisper працює саме з 16 кГц)
+            rec.setAudioSamplingRate(16000);
+            rec.setAudioEncodingBitRate(24000);
             rec.setAudioChannels(1);
             rec.setOutputFile(file.getAbsolutePath());
             rec.prepare();
@@ -153,8 +163,7 @@ public final class VoiceRecorder {
         locked = false;
         levels.clear();
         startedAt = SystemClock.elapsedRealtime();
-        com.linkup.linkupmobile.utils.UiSounds.feedback(mic, HapticFeedbackConstants.LONG_PRESS);
-        mic.animate().scaleX(1.45f).scaleY(1.45f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+        UiSounds.feedback(mic, HapticFeedbackConstants.LONG_PRESS);
         showPanel();
         h.post(tick);
     }
@@ -169,7 +178,7 @@ public final class VoiceRecorder {
             if (timer != null) timer.setText(fmt(ms));
             if (halo != null) {
                 float lvl = (float) Math.sqrt(Math.min(1f, amp / 24000f));
-                float s = 1f + 0.55f * lvl;
+                float s = 0.8f + 0.2f * lvl; // кільце росте в межах екрана й не лізе на поле
                 halo.animate().scaleX(s).scaleY(s).setDuration(90).start();
             }
             if (dot != null) dot.setAlpha(((ms / 500) % 2 == 0) ? 1f : 0.25f);
@@ -182,10 +191,11 @@ public final class VoiceRecorder {
         if (locked) return;
         locked = true;
         lockedThisGesture = true;
-        com.linkup.linkupmobile.utils.UiSounds.feedback(mic, HapticFeedbackConstants.KEYBOARD_TAP);
-        mic.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        UiSounds.feedback(mic, HapticFeedbackConstants.KEYBOARD_TAP);
+        for (View v : new View[]{knob, halo}) if (v != null) v.animate().translationX(0f).translationY(0f)
+                .setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
         // кнопка стає "надіслати", підказка — "Скасувати"
-        mic.setImageResource(R.drawable.lu_ic_send);
+        if (knob != null) knob.setImageResource(R.drawable.lu_ic_send);
         hint.setTranslationX(0f);
         hint.setAlpha(1f);
         hint.setText(L.t("Скасувати"));
@@ -193,21 +203,27 @@ public final class VoiceRecorder {
         hint.setOnClickListener(v -> cancel(true));
         if (lockPill != null) {
             ((ImageView) lockPill.getChildAt(0)).setColorFilter(accent);
-            lockPill.animate().alpha(0f).translationY(-dp(20)).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+            lockPill.animate().alpha(0f).translationY(-dp(20)).setDuration(Motion.NORMAL).start();
         }
+        if (veil != null) veil.animate().alpha(0f).setDuration(Motion.NORMAL).start();
     }
 
     private void stopAndSend() {
         long ms = SystemClock.elapsedRealtime() - startedAt;
-        boolean ok = stopRecorder();
+        boolean ok = stopRecorder(), send = ok && ms >= MIN_MS;
+        if (send && panel != null) panel.setBackground(null); // у політ — лише написи, форму малює сам політ
+        SendMorph.Start from = send && panel != null && panel.getWidth() > 0
+                ? SendMorph.Start.of(panel, 0, fill(), SendMorph.shot(panel)) : null;
+        // панель зникає в тому ж кадрі, де з'являється шар польоту, — він малює її ж
+        if (from != null) panel.setVisibility(View.INVISIBLE);
         finishUi(false);
-        if (!ok || ms < MIN_MS) {
+        if (!send) {
             if (file != null) file.delete();
             Toast.makeText(a, L.t("Утримуйте кнопку, щоб записати голосове"), Toast.LENGTH_SHORT).show();
             return;
         }
-        com.linkup.linkupmobile.utils.UiSounds.feedback(mic, HapticFeedbackConstants.KEYBOARD_TAP);
-        host.onVoiceReady(file, ms, wave());
+        UiSounds.feedback(mic, HapticFeedbackConstants.KEYBOARD_TAP);
+        host.onVoiceReady(file, ms, wave(), from);
     }
 
     /** Скасувати запис (змах вліво, "Скасувати", вихід з чату). */
@@ -215,7 +231,7 @@ public final class VoiceRecorder {
         if (!recording) return;
         stopRecorder();
         if (file != null) file.delete();
-        if (animate) com.linkup.linkupmobile.utils.UiSounds.feedback(mic, HapticFeedbackConstants.LONG_PRESS);
+        if (animate) UiSounds.feedback(mic, HapticFeedbackConstants.LONG_PRESS);
         finishUi(true);
     }
 
@@ -253,7 +269,9 @@ public final class VoiceRecorder {
         return String.format(Locale.ROOT, "%d:%02d,%d", s / 60, s % 60, cs);
     }
 
-    // ═════════════ Панель запису ═════════════
+    // Панель запису
+
+    private int fill() { return DesignConcept.pal(a).card; }
 
     private void showPanel() {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
@@ -265,11 +283,9 @@ public final class VoiceRecorder {
         panel.setGravity(Gravity.CENTER_VERTICAL);
         panel.setPadding(dp(18), 0, dp(14), 0);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(a.getColor(R.color.lu_card));
-        bg.setCornerRadius(capsule.getHeight() / 2f);
-        bg.setStroke(Math.max(1, dp(1)), a.getColor(R.color.lu_card_edge));
+        bg.setColor(fill()); // рівно форма поля вводу — воно не визирає з-під кутів
+        bg.setCornerRadius(dp(DesignConcept.R_FIELD));
         panel.setBackground(bg);
-        panel.setElevation(dp(4));
 
         dot = new View(a);
         GradientDrawable dg = new GradientDrawable();
@@ -299,6 +315,14 @@ public final class VoiceRecorder {
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(capsule.getWidth(), capsule.getHeight());
         pl.leftMargin = c[0];
         pl.topMargin = c[1];
+        // низ чату м'яко тоне: замок і кільце не змішуються з бульбашками
+        veil = new View(a);
+        int page = DesignConcept.pal(a).bg;
+        veil.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{page, ColorUtils.setAlphaComponent(page, 0xE6), ColorUtils.setAlphaComponent(page, 0)}));
+        FrameLayout.LayoutParams vl = new FrameLayout.LayoutParams(-1, dp(190));
+        vl.topMargin = c[1] - dp(190);
+        overlay.addView(veil, vl);
         overlay.addView(panel, pl);
 
         // кільце рівня гучності під мікрофоном
@@ -310,11 +334,26 @@ public final class VoiceRecorder {
         hg.setShape(GradientDrawable.OVAL);
         hg.setColor(ColorUtils.setAlphaComponent(accent, 0x33));
         halo.setBackground(hg);
-        int hs = Math.round(ms * 1.9f);
+        // не ширше, ніж від центру кнопки до краю екрана чи до поля вводу
+        int cx = m[0] + ms / 2, hs = 2 * Math.min(dp(32), Math.min(a.getWindow().getDecorView().getWidth() - cx, cx - c[0] - capsule.getWidth()) - dp(1));
+        int ks = Math.round(hs * 0.8f);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(hs, hs);
         hl.leftMargin = m[0] + ms / 2 - hs / 2;
         hl.topMargin = m[1] + ms / 2 - hs / 2;
         overlay.addView(halo, hl);
+        knob = new ImageView(a);
+        GradientDrawable kg = new GradientDrawable();
+        kg.setShape(GradientDrawable.OVAL);
+        kg.setColor(accent);
+        knob.setBackground(kg);
+        knob.setImageResource(R.drawable.lu_ic_mic);
+        knob.setColorFilter(Color.WHITE);
+        int kp = Math.round(ks * 0.25f);
+        knob.setPadding(kp, kp, kp, kp);
+        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(ks, ks);
+        nl.leftMargin = cx - ks / 2;
+        nl.topMargin = m[1] + ms / 2 - ks / 2;
+        overlay.addView(knob, nl);
 
         // пігулка "замок" над мікрофоном
         lockPill = new LinearLayout(a);
@@ -340,47 +379,61 @@ public final class VoiceRecorder {
         lockPill.addView(ar, al);
         FrameLayout.LayoutParams kl = new FrameLayout.LayoutParams(dp(40), -2);
         kl.leftMargin = m[0] + ms / 2 - dp(20);
-        kl.topMargin = m[1] - dp(110);
+        kl.topMargin = m[1] - dp(92);
         overlay.addView(lockPill, kl);
 
         decor.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
-        // мікрофон — поверх кільця
-        mic.setElevation(dp(12));
-        mic.setTranslationZ(dp(12));
-        overlay.setTranslationZ(dp(10));
+        mic.animate().cancel();
+        mic.setAlpha(0f); // замість неї — кругла кнопка; дотики й далі йдуть сюди
+        knob.setScaleX(0.4f);
+        knob.setScaleY(0.4f);
+        knob.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
+        veil.setAlpha(0f);
+        veil.animate().alpha(1f).setDuration(Motion.NORMAL).start();
 
+        // панель лягає на місце поля, а її вміст в'їжджає справа
         panel.setAlpha(0f);
-        panel.setTranslationX(dp(40));
-        panel.animate().alpha(1f).translationX(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+        panel.animate().alpha(1f).setDuration(Motion.FAST).start();
+        for (int i = 0; i < panel.getChildCount(); i++) {
+            View ch = panel.getChildAt(i);
+            ch.setTranslationX(dp(40));
+            ch.animate().translationX(0f).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
+        }
         halo.setScaleX(0.6f);
         halo.setScaleY(0.6f);
         lockPill.setAlpha(0f);
         lockPill.setTranslationY(dp(24));
-        lockPill.animate().alpha(1f).translationY(0f).setStartDelay(120).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+        lockPill.animate().alpha(1f).translationY(0f).setStartDelay(120).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
     }
 
     private void finishUi(boolean canceled) {
         mic.animate().cancel();
-        mic.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
-        mic.setTranslationZ(0f);
         mic.setImageResource(R.drawable.lu_ic_mic);
+        mic.setScaleX(0.6f);
+        mic.setScaleY(0.6f);
+        mic.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(Motion.NORMAL).setInterpolator(EASE)
+                .withEndAction(() -> mic.animate().setStartDelay(0)).start();
         FrameLayout o = overlay;
         overlay = null;
         if (o == null) return;
         if (canceled && panel != null) {
             // запис "летить у кошик": панель зсувається вліво й гасне
-            panel.animate().translationX(-dp(60)).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+            panel.animate().translationX(-dp(60)).alpha(0f).setDuration(Motion.NORMAL).start();
         } else if (panel != null) {
-            panel.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+            panel.animate().alpha(0f).setDuration(Motion.FAST).start();
         }
-        if (halo != null) halo.animate().alpha(0f).scaleX(0.5f).scaleY(0.5f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
-        if (lockPill != null) lockPill.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+        if (veil != null) veil.animate().alpha(0f).setDuration(Motion.FAST).start();
+        if (knob != null) knob.animate().alpha(0f).scaleX(0.4f).scaleY(0.4f).setDuration(Motion.FAST).start();
+        if (halo != null) halo.animate().alpha(0f).scaleX(0.5f).scaleY(0.5f).setDuration(Motion.FAST).start();
+        if (lockPill != null) lockPill.animate().alpha(0f).setDuration(Motion.FAST).start();
         o.postDelayed(() -> {
             ViewGroup p = (ViewGroup) o.getParent();
             if (p != null) p.removeView(o);
         }, 230);
         panel = null;
         halo = null;
+        veil = null;
+        knob = null;
         lockPill = null;
         dot = null;
         timer = null;

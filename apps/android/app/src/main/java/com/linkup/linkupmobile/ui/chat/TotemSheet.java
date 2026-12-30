@@ -4,11 +4,14 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
 import android.view.Gravity;
@@ -24,7 +27,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.ColorUtils;
@@ -36,10 +38,13 @@ import com.linkup.linkupmobile.data.model.Streak;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
 import com.linkup.linkupmobile.ui.custom.StreakBadge;
 import com.linkup.linkupmobile.ui.custom.TotemView;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 /**
  * Картка тотема пари (тап по ланцюжку в шапці чату) — як на десктопі:
@@ -54,7 +59,7 @@ public final class TotemSheet {
 
     private static final Interpolator SOFT = new PathInterpolator(0.16f, 1f, 0.3f, 1f);
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static final Interpolator POP = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator POP = Motion.POP;
 
     /** Параметри наступного показу (група / настрій із розмови) — скидаються після відкриття. */
     public static boolean nextGroup;
@@ -121,7 +126,7 @@ public final class TotemSheet {
 
     private int col(int res) { return a.getColor(res); }
 
-    // ═════════════ Побудова ═════════════
+    // Побудова
 
     private void open() {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
@@ -132,7 +137,7 @@ public final class TotemSheet {
         dim.setAlpha(0f);
         dim.setOnClickListener(v -> close());
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.45f); // під шторкою — розмитий екран
 
         sheet = new LinearLayout(a);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -140,7 +145,7 @@ public final class TotemSheet {
         float r = dp(30);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(col(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         sheet.setPadding(dp(18), 0, dp(18), dp(18));
@@ -283,7 +288,7 @@ public final class TotemSheet {
         sheet.addView(ok, ol);
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
-            int nav = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+            int nav = SafeArea.of(wi).bottom;
             int ime = wi.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             sheet.setPadding(dp(18), 0, dp(18), dp(18) + Math.max(nav, ime));
             return wi;
@@ -296,7 +301,7 @@ public final class TotemSheet {
             };
             ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback(back);
         }
-        dim.animate().alpha(0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        dim.animate().alpha(0.45f).setDuration(Motion.NORMAL).start();
         sheet.setTranslationY(decor.getHeight() > 0 ? decor.getHeight() : dp(800));
         sheet.animate().translationY(0f).setDuration(Perf.isLowEnd(a) ? 300 : 440).setInterpolator(SOFT).start();
     }
@@ -343,7 +348,7 @@ public final class TotemSheet {
         return p;
     }
 
-    // ═════════════ Перейменування ═════════════
+    // Перейменування
 
     private void startRename() {
         nameRow.removeAllViews();
@@ -420,18 +425,18 @@ public final class TotemSheet {
         closing = true;
         if (back != null) back.remove();
         hideKeyboard();
-        dim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        sheet.animate().translationY(sheet.getHeight()).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
+        dim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
+        sheet.animate().translationY(sheet.getHeight()).setDuration(Motion.NORMAL).setInterpolator(EASE).withEndAction(() -> {
             ViewGroup p = (ViewGroup) root.getParent();
             if (p != null) p.removeView(root);
             root = null;
         }).start();
     }
 
-    // ═════════════ Дрібні малюнки ═════════════
+    // Дрібні малюнки
 
     /** М'яке фіолетове сяйво під тотемом. */
-    private static final class StageGlow extends android.graphics.drawable.Drawable {
+    private static final class StageGlow extends Drawable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int c;
         StageGlow(int accent) { c = ColorUtils.setAlphaComponent(accent, 0x3D); }
@@ -441,8 +446,8 @@ public final class TotemSheet {
             cv.drawCircle(cx, cy, R, p);
         }
         @Override public void setAlpha(int alpha) { }
-        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
-        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     /** Смужка прогресу з градієнтом ланцюжка. */

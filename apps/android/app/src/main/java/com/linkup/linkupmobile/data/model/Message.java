@@ -1,5 +1,11 @@
 package com.linkup.linkupmobile.data.model;
 
+import com.linkup.linkupmobile.utils.MultiReply;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public class Message {
     private String id;
     private String senderId;
@@ -16,11 +22,11 @@ public class Message {
     // Поле для фотографій
     private String imageUrl;
 
-    // 🔥 ПОЛЯ ДЛЯ СТАТУСІВ 🔥
+    // Статус доставки
     private boolean isRead; // Чи прочитано (з БД)
     private int localStatus; // Для UI: Годинник, 1 галочка, 2 галочки
 
-    // 🚀 НОВЕ ПОЛЕ ДЛЯ АНІМАЦІЇ ПОЛЬОТУ 🚀
+    // Бульбашка ще летить із поля вводу
     // Використовується, щоб сховати реальну бульбашку в RecyclerView, поки летить "клон"
     private boolean isAnimating = false;
 
@@ -29,21 +35,21 @@ public class Message {
         public final String emoji;
         public final int count;
         public final boolean mine;
-        public final java.util.List<String> who;
+        public final List<String> who;
 
-        public Reaction(String emoji, int count, boolean mine, java.util.List<String> who) {
+        public Reaction(String emoji, int count, boolean mine, List<String> who) {
             this.emoji = emoji;
             this.count = count;
             this.mine = mine;
-            this.who = who != null ? who : java.util.Collections.emptyList();
+            this.who = who != null ? who : Collections.emptyList();
         }
     }
 
-    private java.util.List<Reaction> reactions = java.util.Collections.emptyList();
+    private List<Reaction> reactions = Collections.emptyList();
 
-    public java.util.List<Reaction> getReactions() { return reactions; }
+    public List<Reaction> getReactions() { return reactions; }
 
-    public void setReactions(java.util.List<Reaction> r) { reactions = r != null ? r : java.util.Collections.emptyList(); }
+    public void setReactions(List<Reaction> r) { reactions = r != null ? r : Collections.emptyList(); }
 
     /** Підпис для порівняння (змінились реакції — перемалювати). */
     public String reactionsSignature() {
@@ -62,6 +68,7 @@ public class Message {
     public static final int STATUS_SENDING = 0; // Годинник 🕒
     public static final int STATUS_SENT = 1;    // Одна галочка ✓
     public static final int STATUS_READ = 2;    // Дві галочки ✓✓
+    public static final int STATUS_FAILED = 3;  // Не надіслано (черга без інтернету): червоний значок, «Повторити»
 
     // Старий конструктор (для сумісності)
     public Message(String id, String senderId, String content, String timestamp, String senderName, String senderAvatarUrl) {
@@ -73,7 +80,6 @@ public class Message {
         this(id, senderId, content, timestamp, senderName, senderAvatarUrl, imageUrl, false);
     }
 
-    // 🔥 ГОЛОВНИЙ КОНСТРУКТОР 🔥
     public Message(String id, String senderId, String content, String timestamp, String senderName, String senderAvatarUrl, String imageUrl, boolean isRead) {
         this.id = id;
         this.senderId = senderId;
@@ -87,7 +93,7 @@ public class Message {
         this.isAnimating = false; // За замовчуванням анімація вимкнена
     }
 
-    // --- Геттери та Сеттери ---
+    // Геттери та Сеттери
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; } // Додав сеттер, знадобиться для оновлення temp-id
@@ -113,7 +119,6 @@ public class Message {
     public int getLocalStatus() { return localStatus; }
     public void setLocalStatus(int localStatus) { this.localStatus = localStatus; }
 
-    // 🚀 Геттер та Сеттер для анімації 🚀
     public boolean isAnimating() { return isAnimating; }
     public void setAnimating(boolean animating) { isAnimating = animating; }
 
@@ -132,6 +137,17 @@ public class Message {
 
     public String getReplyToId() { return replyToId; }
     public void setReplyToId(String id) { replyToId = id != null && !id.isEmpty() ? id : null; }
+
+    /** Відповідь на кілька повідомлень (2–5, у порядку чату) або null; replyToId — перша з них. */
+    private List<String> replyToIds;
+    public List<String> getReplyToIds() { return replyToIds; }
+    public void setReplyToIds(List<String> ids) {
+        replyToIds = ids != null && ids.size() >= 2 ? new ArrayList<>(ids) : null;
+    }
+    /** Усі цитати цього повідомлення (порожньо — не відповідь). */
+    public List<String> quoteIds() {
+        return MultiReply.quoteIds(replyToIds, replyToId);
+    }
     public String getForwardFromId() { return forwardFromId; }
     public String getForwardFromName() { return forwardFromName; }
     public void setForwardFrom(String id, String name) {

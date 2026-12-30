@@ -146,7 +146,8 @@
             <LinearLayout
                 android:id="@+id/bentoGrid"
                 android:layout_width="match_parent"
-                android:layout_height="186dp"
+                android:layout_height="wrap_content"
+                android:minHeight="186dp"
                 android:layout_marginTop="18dp"
                 android:clipChildren="false"
                 android:orientation="horizontal">
@@ -263,7 +264,7 @@
                     <LinearLayout
                         android:id="@+id/tileNotes"
                         android:layout_width="match_parent"
-                        android:layout_height="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:background="@drawable/lu_tile_peach"
                         android:clickable="true"
@@ -308,7 +309,7 @@
                     <LinearLayout
                         android:id="@+id/tileOnline"
                         android:layout_width="match_parent"
-                        android:layout_height="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:layout_weight="1"
                         android:background="@drawable/lu_tile_mint"

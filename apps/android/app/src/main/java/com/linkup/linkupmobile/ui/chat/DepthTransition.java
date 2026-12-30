@@ -8,8 +8,11 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Outline;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.PixelCopy;
@@ -22,8 +25,14 @@ import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import androidx.core.view.OneShotPreDrawListener;
 
+import com.linkup.linkupmobile.R;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Перехід «Виліт бульбашок» між головним екраном і чатом.
@@ -51,7 +60,7 @@ public final class DepthTransition {
 
     private DepthTransition() { }
 
-    // ═════════════ Головний екран ═════════════
+    // Головний екран
 
     /** Знімає екран і аватар-джерело, потім запускає чат. avatarView може бути null. */
     public static void launch(Activity a, Intent intent, View avatarView, View rowView) {
@@ -127,9 +136,9 @@ public final class DepthTransition {
         a.startActivity(intent);
     }
 
-    // ═════════════ Чат: вхід «Виліт бульбашок» ═════════════
+    // Чат: вхід «Виліт бульбашок»
 
-    private static final Interpolator POP = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator POP = Motion.POP;
 
     private static float clamp(float v) { return v < 0f ? 0f : (v > 1f ? 1f : v); }
 
@@ -217,7 +226,7 @@ public final class DepthTransition {
         ImageView v = new ImageView(a);
         v.setImageBitmap(rowShot);
         v.setScaleType(ImageView.ScaleType.MATRIX); // рядок угорі без масштабу, нижче — суцільний фон
-        v.setImageMatrix(new android.graphics.Matrix());
+        v.setImageMatrix(new Matrix());
         v.setBackgroundColor(color != null ? color : 0xFFFFFFFF);
         int h = Math.max(rowShot.getHeight(), decor.getHeight());
         decor.addView(v, new FrameLayout.LayoutParams(rowShot.getWidth(), h));
@@ -295,14 +304,14 @@ public final class DepthTransition {
         decor.addView(dim, 1, new FrameLayout.LayoutParams(-1, -1));
 
         float d = a.getResources().getDisplayMetrics().density;
-        ViewGroup list = a.findViewById(com.linkup.linkupmobile.R.id.messagesRecyclerView);
+        ViewGroup list = a.findViewById(R.id.messagesRecyclerView);
         float[] clip = new float[5];
         clipTo(card, clip);
         card.setAlpha(0f); // до першого кадру — щоб не блимнув повний екран
         float[] rowClip = new float[5];
         final ImageView[] rowF = {null};
 
-        androidx.core.view.OneShotPreDrawListener.add(decor, () -> {
+        OneShotPreDrawListener.add(decor, () -> {
             float W = decor.getWidth(), H = decor.getHeight();
             float[] r0 = rowRect(a, W, H);
             float[] up = lifted(r0, d);
@@ -368,7 +377,7 @@ public final class DepthTransition {
         boolean low = Perf.isLowEnd(a);
         int max = Perf.isVeryLow(a) ? 4 : (low ? 6 : 8);
         int[] l = new int[2];
-        java.util.List<View> vs = new java.util.ArrayList<>();
+        List<View> vs = new ArrayList<>();
         for (int i = list.getChildCount() - 1; i >= 0 && vs.size() < max; i--) {
             View c = list.getChildAt(i);
             c.getLocationInWindow(l);
@@ -382,7 +391,7 @@ public final class DepthTransition {
             final View c = vs.get(i);
             c.animate().cancel();
             c.getLocationInWindow(l);
-            boolean mine = c.findViewById(com.linkup.linkupmobile.R.id.cardAvatar) == null; // своє — праворуч
+            boolean mine = c.findViewById(R.id.cardAvatar) == null; // своє — праворуч
             float px = mine ? c.getWidth() : 0f, py = c.getHeight() / 2f;
             final float dx = o[0] - (l[0] - c.getTranslationX() + px);
             final float dy = o[1] - (l[1] - c.getTranslationY() + py);
@@ -440,7 +449,7 @@ public final class DepthTransition {
         return last;
     }
 
-    // ═════════════ Чат: вихід ═════════════
+    // Чат: вихід
 
     /**
      * Закриття: бульбашки повертаються в прев'ю, вікно чату стискається назад у піднятий рядок (чат плавно
@@ -466,7 +475,7 @@ public final class DepthTransition {
         View hole = decor.findViewWithTag("lu_depth_hole");
         if (hole != null && (saved == null || Math.abs(saved[1] - r0[1]) > 2 * d)) hole.setVisibility(View.INVISIBLE);
 
-        ViewGroup list = a.findViewById(com.linkup.linkupmobile.R.id.messagesRecyclerView);
+        ViewGroup list = a.findViewById(R.id.messagesRecyclerView);
         burst(a, list, false);
 
         float[] clip = new float[5];
@@ -516,7 +525,7 @@ public final class DepthTransition {
         return true;
     }
 
-    // ═════════════ Свайп назад ═════════════
+    // Свайп назад
 
     /** Сцена переходу для жесту "назад": {знімок головного, затемнення, вікно чату} або null. */
     public static View[] scene(Activity a) {
@@ -528,6 +537,108 @@ public final class DepthTransition {
         return c == null || c == back || c == dim ? null : new View[]{back, dim, c};
     }
 
+    /**
+     * Редизайн v3: чат відкривається звичайним push, але для свайпу назад під ним потрібен головний екран —
+     * знімаємо його перед відкриттям (асинхронно, кадр, який зараз на екрані).
+     */
+    public static void snapshotForSwipe(Activity a) { snapshotForSwipe(a, null); }
+
+    /**
+     * Те саме, але чат відкриваємо (then), коли знімок готовий: PixelCopy займає кадр і йде не з головного потоку —
+     * без важкого програмного малювання всього екрана, через яке анімація відкриття смикалась.
+     */
+    public static void snapshotForSwipe(Activity a, Runnable then) {
+        if (then == null) { snapshotNow(a); return; }
+        avatar = null;
+        rowShot = null;
+        backdrop = null;
+        Window w = a.getWindow();
+        View decor = w.getDecorView();
+        int W = decor.getWidth(), H = decor.getHeight();
+        if (W <= 0 || H <= 0) { then.run(); return; }
+        float k = Perf.isVeryLow(a) ? 0.4f : Perf.isLowEnd(a) ? 0.5f : 0.75f;
+        final boolean[] done = {false};
+        Runnable go = () -> { if (!done[0]) { done[0] = true; then.run(); } };
+        try {
+            Bitmap bmp = Bitmap.createBitmap(Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k)), Bitmap.Config.ARGB_8888);
+            PixelCopy.request(w, bmp, result -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                backdrop = result == PixelCopy.SUCCESS ? bmp : drawFallback(decor, bmp, k);
+                go.run();
+            }, new Handler(Looper.getMainLooper()));
+            decor.postDelayed(go, 250); // PixelCopy завис — не тримаємо дотик
+        } catch (Throwable t) {
+            go.run();
+        }
+    }
+
+    private static void snapshotNow(Activity a) {
+        avatar = null;
+        rowShot = null;
+        backdrop = null;
+        Window w = a.getWindow();
+        View decor = w.getDecorView();
+        int W = decor.getWidth(), H = decor.getHeight();
+        if (W <= 0 || H <= 0) return;
+        float k = Perf.isVeryLow(a) ? 0.4f : Perf.isLowEnd(a) ? 0.5f : 0.75f; // слабкий телефон — дрібніший знімок, але свайп є
+        try {
+            int bw = Math.max(1, Math.round(W * k)), bh = Math.max(1, Math.round(H * k));
+            // одразу — простий знімок (щоб чат точно мав що показати під собою), потім точніший від PixelCopy
+            backdrop = drawFallback(decor, Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888), k);
+            Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            PixelCopy.request(w, bmp, result -> { if (result == PixelCopy.SUCCESS && backdrop != null) backdrop = bmp; },
+                    new Handler(Looper.getMainLooper()));
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Сцена для свайпу назад у v3: під вмістом чату — знімок головного й затемнення (ставимо при першому жесті,
+     * між жестами ховаємо, щоб не малювати зайве). null — знімка немає.
+     */
+    public static View[] swipeScene(Activity a) {
+        View[] s = scene(a);
+        if (s != null) { s[0].setVisibility(View.VISIBLE); s[1].setVisibility(View.VISIBLE); return s; }
+        Bitmap bd = backdrop;
+        if (bd == null || bd.isRecycled()) return null;
+        ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
+        ImageView back = new ImageView(a);
+        back.setImageBitmap(bd);
+        back.setScaleType(ImageView.ScaleType.FIT_XY);
+        back.setTag("lu_depth_back");
+        decor.addView(back, 0, new FrameLayout.LayoutParams(-1, -1));
+        View dim = new View(a);
+        dim.setBackgroundColor(Color.BLACK);
+        dim.setAlpha(0f);
+        dim.setTag("lu_depth_dim");
+        decor.addView(dim, 1, new FrameLayout.LayoutParams(-1, -1));
+        return scene(a);
+    }
+
+    /**
+     * «Живе» відкриття: з першого ж кадру вікна під чатом знімок головного (фоном вікна), а сам чат — за правим краєм.
+     * Повертає попередній фон вікна, щоб потім повернути.
+     */
+    public static Drawable prepareLiveOpen(Activity a) {
+        Window w = a.getWindow();
+        ViewGroup decor = (ViewGroup) w.getDecorView();
+        Drawable old = decor.getBackground();
+        Bitmap bd = backdrop;
+        if (bd == null || bd.isRecycled()) return old;
+        w.setBackgroundDrawable(new BitmapDrawable(a.getResources(), bd));
+        View card = contentBranch(decor);
+        if (card != null) card.setTranslationX(a.getResources().getDisplayMetrics().widthPixels);
+        return old;
+    }
+
+    public static boolean hasBackdrop() { return backdrop != null && !backdrop.isRecycled(); }
+
+    /** Свайп скасовано — знімок під чатом більше не малюємо. */
+    public static void swipeIdle(View[] s) {
+        if (s == null) return;
+        s[0].setVisibility(View.INVISIBLE);
+        s[1].setVisibility(View.INVISIBLE);
+    }
+
     /** Чат закрито жестом — знімки більше не потрібні. */
     public static void clear() {
         backdrop = null;
@@ -535,7 +646,7 @@ public final class DepthTransition {
         rowShot = null;
     }
 
-    // ═════════════ Спільне ═════════════
+    // Спільне
 
     /** Головний екран під чатом: e=0 — як був, e=1 — відступив углиб, заокруглився й потемнів. */
     private static void backdropAt(View back, View dim, float e, float d) {
@@ -543,7 +654,7 @@ public final class DepthTransition {
         back.setScaleX(sc);
         back.setScaleY(sc);
         back.setTranslationY(-10 * d * e);
-        Object r = back.getTag(com.linkup.linkupmobile.R.id.lu_depth_radius);
+        Object r = back.getTag(R.id.lu_depth_radius);
         if (r instanceof float[]) {
             ((float[]) r)[0] = 26 * d * Math.max(0f, e);
             back.invalidateOutline();
@@ -552,7 +663,7 @@ public final class DepthTransition {
     }
 
     private static void round(View v, float[] radius) {
-        v.setTag(com.linkup.linkupmobile.R.id.lu_depth_radius, radius);
+        v.setTag(R.id.lu_depth_radius, radius);
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline o) {

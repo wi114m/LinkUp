@@ -21,14 +21,19 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.Person;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.linkup.linkupmobile.R;
 import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.LuFont;
+import com.linkup.linkupmobile.utils.Motion;
 
 import java.lang.ref.WeakReference;
+import java.util.Locale;
 
 /**
  * Дзвінок, поки вікно згорнуте:
@@ -44,7 +49,7 @@ public class CallService extends Service {
 
     private static boolean running;
 
-    // ═════════════ Керування ззовні (CallManager) ═════════════
+    // Керування ззовні (CallManager)
 
     /** Оновити стан: запустити сервіс / оновити сповіщення / прибрати все, якщо дзвінка вже немає. */
     public static void sync(Context c) {
@@ -72,7 +77,7 @@ public class CallService extends Service {
         try { c.getApplicationContext().stopService(new Intent(c.getApplicationContext(), CallService.class)); } catch (Throwable ignored) { }
     }
 
-    // ═════════════ Сервіс ═════════════
+    // Сервіс
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -163,7 +168,7 @@ public class CallService extends Service {
             b.setUsesChronometer(true).setWhen(m.connectedAt()).setShowWhen(true);
         }
         try {
-            androidx.core.app.Person person = new androidx.core.app.Person.Builder().setName(name).setImportant(true).build();
+            Person person = new Person.Builder().setName(name).setImportant(true).build();
             b.setStyle(NotificationCompat.CallStyle.forOngoingCall(person, hang));
         } catch (Throwable t) {
             b.addAction(R.drawable.lu_ic_call_end, L.t("Завершити"), hang);
@@ -176,7 +181,7 @@ public class CallService extends Service {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
     }
 
-    // ═════════════ Плашка «Повернутися до дзвінка» ═════════════
+    // Плашка «Повернутися до дзвінка»
 
     /** Зелена капсула вгорі екрана, поки дзвінок згорнуто. Показ/прибирання — з життєвого циклу активностей. */
     public static final class CallPill {
@@ -218,7 +223,7 @@ public class CallService extends Service {
             CallManager m = CallManager.get(a);
             boolean show = !(a instanceof CallActivity) && m.busy() && m.phase() != CallManager.Phase.INCOMING;
             if (!show) {
-                if (old != null) old.animate().alpha(0f).translationY(-old.getHeight()).setDuration(com.linkup.linkupmobile.utils.Motion.FAST)
+                if (old != null) old.animate().alpha(0f).translationY(-old.getHeight()).setDuration(Motion.FAST)
                         .withEndAction(() -> { if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old); }).start();
                 return false;
             }
@@ -231,7 +236,7 @@ public class CallService extends Service {
                 t.setTag(TAG);
                 t.setTextColor(0xFFFFFFFF);
                 t.setTextSize(13.5f);
-                t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+                t.setTypeface(LuFont.bold());
                 t.setGravity(Gravity.CENTER);
                 t.setSingleLine(true);
                 t.setPadding(Math.round(16 * d), Math.round(8 * d), Math.round(16 * d), Math.round(8 * d));
@@ -242,19 +247,19 @@ public class CallService extends Service {
                 t.setElevation(10 * d);
                 t.setOnClickListener(v -> a.startActivity(openIntent(a)));
                 int top = 0;
-                androidx.core.view.WindowInsetsCompat ins = androidx.core.view.ViewCompat.getRootWindowInsets(content);
-                if (ins != null) top = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;
+                WindowInsetsCompat ins = ViewCompat.getRootWindowInsets(content);
+                if (ins != null) top = ins.getInsets(WindowInsetsCompat.Type.statusBars()).top;
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 lp.topMargin = top + Math.round(6 * d);
                 content.addView(t, lp);
                 t.setAlpha(0f);
                 t.setTranslationY(-20 * d);
-                t.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                t.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL).start();
             }
             String s = "📞  " + L.t("Повернутися до дзвінка");
             if (m.phase() == CallManager.Phase.ACTIVE && m.connectedAt() > 0) {
                 long sec = Math.max(0, (System.currentTimeMillis() - m.connectedAt()) / 1000);
-                s += String.format(java.util.Locale.US, "  ·  %d:%02d", sec / 60, sec % 60);
+                s += String.format(Locale.US, "  ·  %d:%02d", sec / 60, sec % 60);
             }
             t.setText(s);
             t.bringToFront();

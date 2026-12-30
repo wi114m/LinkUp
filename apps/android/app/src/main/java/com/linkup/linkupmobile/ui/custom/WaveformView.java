@@ -5,6 +5,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
+import android.view.ViewParent;
+import android.view.ViewConfiguration;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -67,10 +69,37 @@ public class WaveformView extends View {
         }
     }
 
+    private boolean held;
+    private float downX, startProgress;
+
+    /** Утримання без руху — меню повідомлення, як і на решті бульбашки (інакше хвиля його «з'їдала»). */
+    private final Runnable hold = () -> {
+        held = true;
+        getParent().requestDisallowInterceptTouchEvent(false);
+        setProgress(startProgress);
+        for (ViewParent p = getParent(); p instanceof View; p = p.getParent())
+            if (((View) p).isLongClickable()) { ((View) p).performLongClick(); return; }
+    };
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(hold);
+        super.onDetachedFromWindow();
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (seekListener == null) return super.onTouchEvent(e);
         int a = e.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) {
+            held = false;
+            downX = e.getX();
+            startProgress = progress;
+            postDelayed(hold, ViewConfiguration.getLongPressTimeout());
+        } else if (a != MotionEvent.ACTION_MOVE || Math.abs(e.getX() - downX) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+            removeCallbacks(hold);
+        }
+        if (held) return true;
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_UP) {
             getParent().requestDisallowInterceptTouchEvent(a != MotionEvent.ACTION_UP);
             float f = (e.getX() - getPaddingLeft()) / Math.max(1f, getWidth() - getPaddingLeft() - getPaddingRight());

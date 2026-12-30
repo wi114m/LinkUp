@@ -9,10 +9,11 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.PathParser;
@@ -26,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,7 +72,7 @@ public final class LuVector {
             JSONArray order = root.getJSONArray("order");
             for (int i = 0; i < order.length(); i++) ORDER.add(order.getString(i));
             JSONObject all = root.getJSONObject("emoji");
-            for (java.util.Iterator<String> it = all.keys(); it.hasNext(); ) {
+            for (Iterator<String> it = all.keys(); it.hasNext(); ) {
                 String k = it.next();
                 JSONObject e = all.getJSONObject(k);
                 Art art = new Art();
@@ -83,12 +85,12 @@ public final class LuVector {
                 EMOJI.put(key(k), art);
             }
         } catch (Exception e) {
-            android.util.Log.w("LuVector", "lu-emoji", e);
+            Log.w("LuVector", "lu-emoji", e);
         }
         try {
             JSONObject root = new JSONObject(read(c, "lu/lu-icons.json"));
             JSONObject icons = root.getJSONObject("icons");
-            for (java.util.Iterator<String> it = icons.keys(); it.hasNext(); ) {
+            for (Iterator<String> it = icons.keys(); it.hasNext(); ) {
                 String name = it.next();
                 JSONObject o = icons.getJSONObject(name);
                 Path p = PathParser.createPathFromPathData(o.getString("d"));
@@ -98,7 +100,7 @@ public final class LuVector {
                 if (!em.isEmpty()) ICON_BY_EMOJI.put(key(em), name);
             }
         } catch (Exception e) {
-            android.util.Log.w("LuVector", "lu-icons", e);
+            Log.w("LuVector", "lu-icons", e);
         }
     }
 
@@ -148,7 +150,7 @@ public final class LuVector {
 
     private static String key(String emoji) { return emoji == null ? "" : emoji.replace("️", ""); }
 
-    // ═════════════ Публічне API ═════════════
+    // Публічне API
 
     /** Реакції в порядку панелі (як на десктопі). */
     public static List<String> reactions(Context c) {
@@ -205,7 +207,7 @@ public final class LuVector {
         return icon != null ? icon(c, icon, tint) : null;
     }
 
-    // ═════════════ Малювання ═════════════
+    // Малювання
 
     private static final class EmojiDrawable extends Drawable {
         private final Art art;
@@ -222,7 +224,7 @@ public final class LuVector {
 
         @Override
         public void draw(@NonNull Canvas c) {
-            android.graphics.Rect b = getBounds();
+            Rect b = getBounds();
             if (b.isEmpty()) return;
             float k = Math.min(b.width(), b.height()) / 64f;
             c.save();
@@ -277,7 +279,7 @@ public final class LuVector {
         }
 
         @Override
-        protected void onBoundsChange(@NonNull android.graphics.Rect b) {
+        protected void onBoundsChange(@NonNull Rect b) {
             float k = Math.min(b.width(), b.height()) / 24f;
             m.setScale(k, k);
             m.postTranslate(b.left + (b.width() - 24 * k) / 2f, b.top + (b.height() - 24 * k) / 2f);

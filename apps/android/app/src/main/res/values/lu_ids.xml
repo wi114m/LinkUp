@@ -18,4 +18,10 @@
     <item name="lu_spring_sy" type="id" />
     <item name="lu_spring_rot" type="id" />
     <item name="lu_spring_alpha" type="id" />
+    <!-- SoftDepth (тема з ефектом глибини): оформлене тло, слухач розкладки, запланований прохід -->
+    <item name="lu_depth_done" type="id" />
+    <item name="lu_depth_listener" type="id" />
+    <item name="lu_depth_pending" type="id" />
+    <item name="lu_restore_tag" type="id" />
+    <item name="lu_deferred_tag" type="id" />
 </resources>

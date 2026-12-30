@@ -2,9 +2,12 @@ package com.linkup.linkupmobile.ui.main;
 
 import android.animation.LayoutTransition;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -20,8 +23,10 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
@@ -34,7 +39,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -44,24 +48,33 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
 import com.google.gson.JsonObject;
+import com.linkup.linkupmobile.utils.LetterAvatar;
 import com.linkup.linkupmobile.R;
-import com.linkup.linkupmobile.data.api.CloudinaryUploader;
 import com.linkup.linkupmobile.data.api.EdgeClient;
+import com.linkup.linkupmobile.data.api.MediaUploader;
 import com.linkup.linkupmobile.data.model.Chat;
 import com.linkup.linkupmobile.data.model.User;
 import com.linkup.linkupmobile.data.repository.ChatRepository;
 import com.linkup.linkupmobile.ui.custom.LuSwitch;
+import com.linkup.linkupmobile.utils.AvatarCrop;
+import com.linkup.linkupmobile.utils.DesignConcept;
+import com.linkup.linkupmobile.utils.Glass;
 import com.linkup.linkupmobile.utils.Img;
 import com.linkup.linkupmobile.utils.L;
 import com.linkup.linkupmobile.utils.LocalCache;
+import com.linkup.linkupmobile.utils.LuFont;
 import com.linkup.linkupmobile.utils.LuTheme;
+import com.linkup.linkupmobile.utils.Motion;
 import com.linkup.linkupmobile.utils.Perf;
+import com.linkup.linkupmobile.utils.SafeArea;
 
 import java.io.ByteArrayOutputStream;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -83,7 +96,7 @@ final class CreateChatFlow {
         void onCreated(Chat chat);
     }
 
-    private static final Interpolator SPRING = com.linkup.linkupmobile.utils.Motion.POP;
+    private static final Interpolator SPRING = Motion.POP;
     private static final Interpolator SOFT = new PathInterpolator(0.25f, 1.1f, 0.35f, 1f);
     private static final Interpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
     private static final String HANDLE_RE = "^[a-z][a-z0-9_]{3,31}$";
@@ -111,7 +124,7 @@ final class CreateChatFlow {
 
     private ViewGroup decor() { return (ViewGroup) a.getWindow().getDecorView(); }
 
-    // ═════════════════════════ Меню з кнопки ═════════════════════════
+    // Меню з кнопки
 
     private FrameLayout menuRoot;
     private View menuCard, menuDim;
@@ -126,7 +139,7 @@ final class CreateChatFlow {
         dim.setBackgroundColor(Color.BLACK);
         dim.setAlpha(0f);
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(dim, 0.28f); // під шторкою — розмитий екран
+        Glass.backdrop(dim, 0.28f); // під шторкою — розмитий екран
 
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -149,10 +162,12 @@ final class CreateChatFlow {
         int[] l = new int[2];
         anchor.getLocationInWindow(l);
         float ax = l[0] + anchor.getWidth() / 2f, ay = l[1] + anchor.getHeight() / 2f;
-        float x = Math.max(dp(16), Math.min(l[0] + anchor.getWidth(), decor.getWidth() - dp(16)) - w);
+        float x = DesignConcept.enabled(a)
+                ? Math.max(dp(16), Math.min(ax - w / 2f, decor.getWidth() - dp(16) - w)) // редизайн: рівно над «+»
+                : Math.max(dp(16), Math.min(l[0] + anchor.getWidth(), decor.getWidth() - dp(16)) - w);
         float y = l[1] + anchor.getHeight() + dp(10);
         WindowInsetsCompat wi = ViewCompat.getRootWindowInsets(decor);
-        int navB = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+        int navB = SafeArea.of(wi).bottom;
         if (y + h > decor.getHeight() - navB - dp(16)) y = l[1] - h - dp(10);
         card.setX(x);
         card.setY(y);
@@ -167,8 +182,8 @@ final class CreateChatFlow {
 
         anchor.animate().cancel();
         anchor.animate().scaleX(0.84f).scaleY(0.84f).rotation(-12f).setDuration(100).withEndAction(() ->
-                anchor.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start()).start();
-        dim.animate().alpha(0.28f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+                anchor.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(Motion.SLOW).setInterpolator(SPRING).start()).start();
+        dim.animate().alpha(0.28f).setDuration(Motion.NORMAL).start();
         card.setScaleX(anchor.getWidth() / (float) w);
         card.setScaleY(anchor.getHeight() / (float) h);
         card.setAlpha(0f);
@@ -177,13 +192,13 @@ final class CreateChatFlow {
             View c = card.getChildAt(i);
             c.setAlpha(0f);
             c.setTranslationY(-dp(10));
-            c.animate().alpha(1f).translationY(0f).setStartDelay(60 + i * 45L).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+            c.animate().alpha(1f).translationY(0f).setStartDelay(60 + i * 45L).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
             View ic = c.findViewWithTag("ic");
             if (ic != null) {
                 ic.setScaleX(0.3f);
                 ic.setScaleY(0.3f);
                 ic.setRotation(-25f);
-                ic.animate().scaleX(1f).scaleY(1f).rotation(0f).setStartDelay(100 + i * 45L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+                ic.animate().scaleX(1f).scaleY(1f).rotation(0f).setStartDelay(100 + i * 45L).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
             }
         }
     }
@@ -224,9 +239,9 @@ final class CreateChatFlow {
         if (root == null) return;
         menuRoot = null;
         if (menuBack != null) { menuBack.remove(); menuBack = null; }
-        menuDim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+        menuDim.animate().alpha(0f).setDuration(Motion.FAST).start();
         menuCard.animate().cancel();
-        menuCard.animate().scaleX(0.7f).scaleY(0.7f).alpha(0f).setStartDelay(0).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).setInterpolator(EASE)
+        menuCard.animate().scaleX(0.7f).scaleY(0.7f).alpha(0f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(EASE)
                 .withEndAction(() -> {
                     ViewGroup p = (ViewGroup) root.getParent();
                     if (p != null) p.removeView(root);
@@ -234,7 +249,7 @@ final class CreateChatFlow {
         if (after != null) ui.postDelayed(after, 90);
     }
 
-    // ═════════════════════════ Шторка створення ═════════════════════════
+    // Шторка створення
 
     private static final class Cand {
         final String id, name, avatar, sub;
@@ -294,10 +309,10 @@ final class CreateChatFlow {
         sheetDim.setAlpha(0f);
         sheetDim.setOnClickListener(v -> onBack());
         sheetRoot.addView(sheetDim, new FrameLayout.LayoutParams(-1, -1));
-        com.linkup.linkupmobile.utils.Glass.backdrop(sheetDim, 0.45f);
+        Glass.backdrop(sheetDim, 0.45f);
 
         WindowInsetsCompat wi = ViewCompat.getRootWindowInsets(decor);
-        int topIns = com.linkup.linkupmobile.utils.SafeArea.of(wi).top;
+        int topIns = SafeArea.of(wi).top;
 
         // Картка шторки: основа + м'яке акцентне світіння вгорі (як скло на десктопі)
         sheet = new FrameLayout(a);
@@ -305,7 +320,7 @@ final class CreateChatFlow {
         float r = dp(32);
         sbg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sbg.setColor(col(R.color.lu_bg_solid));
-        sheet.setBackground(com.linkup.linkupmobile.utils.Glass.frost(a, sbg));
+        sheet.setBackground(Glass.frost(a, sbg));
         sheet.setElevation(dp(24));
         sheet.setClickable(true);
         sheet.setClipToOutline(true);
@@ -358,7 +373,7 @@ final class CreateChatFlow {
         updateCta();
         updateInitials();
 
-        sheetDim.animate().alpha(0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+        sheetDim.animate().alpha(0.45f).setDuration(Motion.NORMAL).start();
         sheet.setTranslationY(decor.getHeight());
         sheet.animate().translationY(0f).setDuration(Perf.isLowEnd(a) ? 340 : 500).setInterpolator(SOFT).start();
         ViewGroup content = (ViewGroup) ((ViewGroup) page1).getChildAt(0);
@@ -367,7 +382,7 @@ final class CreateChatFlow {
             if (c.getVisibility() != View.VISIBLE) continue;
             c.setAlpha(0f);
             c.setTranslationY(dp(22));
-            c.animate().alpha(1f).translationY(0f).setStartDelay(150 + i * 50L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+            c.animate().alpha(1f).translationY(0f).setStartDelay(150 + i * 50L).setDuration(Motion.SLOW).setInterpolator(EASE).start();
         }
         View hero = content.getChildAt(0);
         hero.setScaleX(0.5f);
@@ -385,7 +400,7 @@ final class CreateChatFlow {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         TextView title = text(channel ? L.t("Новий канал") : L.t("Нова група"), 20, R.color.lu_text_primary, false);
-        title.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        title.setTypeface(LuFont.extrabold());
         t.addView(title);
         TextView sub = text(channel ? L.t("Публікації для ваших підписників") : L.t("Чат для кількох людей"), 12.5f, R.color.lu_text_secondary, false);
         t.addView(sub);
@@ -441,7 +456,7 @@ final class CreateChatFlow {
     private void fillSegment(View seg, boolean on) {
         View fill = ((ViewGroup) seg).getChildAt(0);
         fill.setPivotX(0f);
-        fill.animate().scaleX(on ? 1f : 0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(on ? SOFT : EASE).start();
+        fill.animate().scaleX(on ? 1f : 0f).setDuration(Motion.SLOW).setInterpolator(on ? SOFT : EASE).start();
     }
 
     private void updateStepLabel() {
@@ -461,7 +476,7 @@ final class CreateChatFlow {
         c.setPadding(dp(20), dp(10), dp(20), dp(24));
         LayoutTransition lt = new LayoutTransition();
         lt.enableTransitionType(LayoutTransition.CHANGING);
-        lt.setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL);
+        lt.setDuration(Motion.NORMAL);
         c.setLayoutTransition(lt);
         sv.addView(c, new ScrollView.LayoutParams(-1, -2));
 
@@ -474,12 +489,11 @@ final class CreateChatFlow {
         GradientDrawable cg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{accentEnd, accent});
         cg.setShape(GradientDrawable.OVAL);
         circle.setBackground(cg);
-        circle.setElevation(dp(8));
-        circle.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        circle.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         circle.setClipToOutline(true);
         avatarInitials = text("", 36, R.color.lu_g_ff, false);
         avatarInitials.setTextColor(Color.WHITE);
-        avatarInitials.setTypeface(com.linkup.linkupmobile.utils.LuFont.extrabold());
+        avatarInitials.setTypeface(LuFont.extrabold());
         avatarInitials.setGravity(Gravity.CENTER);
         circle.addView(avatarInitials, new FrameLayout.LayoutParams(-1, -1));
         avatarCamera = new ImageView(a);
@@ -498,7 +512,6 @@ final class CreateChatFlow {
         bb.setColor(accent);
         bb.setStroke(dp(3), col(R.color.lu_bg_solid));
         badge.setBackground(bb);
-        badge.setElevation(dp(10));
         ImageView bi = new ImageView(a);
         bi.setImageResource(R.drawable.lu_ic_camera_w);
         bi.setColorFilter(Color.WHITE);
@@ -515,7 +528,7 @@ final class CreateChatFlow {
         hero.addView(photoAction, pal);
         View.OnClickListener pick = v -> {
             av.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).withEndAction(() ->
-                    av.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start()).start();
+                    av.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start()).start();
             host.pickImage(this::onAvatarPicked);
         };
         av.setOnClickListener(pick);
@@ -615,7 +628,7 @@ final class CreateChatFlow {
                     handleBlock.setVisibility(View.VISIBLE);
                     handleBlock.setAlpha(0f);
                     handleBlock.setTranslationY(-dp(10));
-                    handleBlock.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+                    handleBlock.animate().alpha(1f).translationY(0f).setDuration(Motion.SLOW).setInterpolator(EASE).start();
                     if (inHandle.getText().length() == 0) {
                         String sug = suggestHandle(inName.getText().toString());
                         if (sug != null) inHandle.setText(sug);
@@ -659,7 +672,7 @@ final class CreateChatFlow {
             if (appear) {
                 avatarInitials.setScaleX(0.5f);
                 avatarInitials.setScaleY(0.5f);
-                avatarInitials.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+                avatarInitials.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
             }
         }
     }
@@ -690,7 +703,7 @@ final class CreateChatFlow {
     }
 
     private static String suggestHandle(String name) {
-        String s = name == null ? "" : name.toLowerCase().replaceAll("[^a-z0-9_]+", "_").replaceAll("_+", "_");
+        String s = name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("_+", "_");
         s = s.replaceAll("^[^a-z]+", "").replaceAll("_$", "");
         if (s.length() < 4) return null;
         return s.length() > 32 ? s.substring(0, 32) : s;
@@ -699,7 +712,7 @@ final class CreateChatFlow {
     private void onHandleChanged() {
         handleOk = null;
         ui.removeCallbacks(handleCheck);
-        String h = inHandle.getText().toString().trim().toLowerCase();
+        String h = inHandle.getText().toString().trim().toLowerCase(Locale.ROOT);
         if (!h.equals(inHandle.getText().toString())) {
             inHandle.setText(h);
             inHandle.setSelection(h.length());
@@ -743,7 +756,7 @@ final class CreateChatFlow {
             handleStatus.setScaleX(0.9f);
             handleStatus.setScaleY(0.9f);
             handleStatus.setPivotX(0f);
-            handleStatus.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+            handleStatus.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
         }
     }
 
@@ -906,7 +919,7 @@ final class CreateChatFlow {
             if (i < 10 && step == 2) {
                 row.setAlpha(0f);
                 row.setTranslationY(dp(14));
-                row.animate().alpha(1f).translationY(0f).setStartDelay(i * 30L).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE).start();
+                row.animate().alpha(1f).translationY(0f).setStartDelay(i * 30L).setDuration(Motion.SLOW).setInterpolator(EASE).start();
             }
         }
     }
@@ -948,11 +961,11 @@ final class CreateChatFlow {
             paintRow(row, check, on);
             check.setScaleX(0.5f);
             check.setScaleY(0.5f);
-            check.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+            check.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
             View tick = check.getChildAt(0);
             if (on) {
                 tick.setRotation(-40f);
-                tick.animate().rotation(0f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+                tick.animate().rotation(0f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
                 addChip(c);
             } else {
                 removeChip(c.id);
@@ -1008,19 +1021,19 @@ final class CreateChatFlow {
         if (chipsScroll.getVisibility() != View.VISIBLE) {
             chipsScroll.setVisibility(View.VISIBLE);
             chipsScroll.setAlpha(0f);
-            chipsScroll.animate().alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+            chipsScroll.animate().alpha(1f).setDuration(Motion.NORMAL).start();
         }
         chip.setScaleX(0.3f);
         chip.setScaleY(0.3f);
         chip.setAlpha(0f);
-        chip.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+        chip.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
         chipsScroll.post(() -> ((HorizontalScrollView) chipsScroll).smoothScrollTo(chipRow.getWidth(), 0));
     }
 
     private void removeChip(String id) {
         View chip = chipViews.remove(id);
         if (chip == null) return;
-        chip.animate().scaleX(0.3f).scaleY(0.3f).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).withEndAction(() -> {
+        chip.animate().scaleX(0.3f).scaleY(0.3f).alpha(0f).setDuration(Motion.FAST).withEndAction(() -> {
             chipRow.removeView(chip);
             if (chipViews.isEmpty()) chipsScroll.setVisibility(View.GONE);
         }).start();
@@ -1032,7 +1045,7 @@ final class CreateChatFlow {
         if (c.avatar != null && !c.avatar.isEmpty()) {
             ImageView iv = new ImageView(a);
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            Glide.with(iv).load(Img.avatar(c.avatar)).placeholder(R.drawable.lu_avatar_placeholder).circleCrop().into(iv);
+            Glide.with(iv).load(Img.avatar(c.avatar)).placeholder(LetterAvatar.of(c.name)).error(LetterAvatar.of(c.name)).transform(AvatarCrop.get()).into(iv);
         } else {
             int h = c.name != null ? Math.abs(c.name.hashCode()) : 0;
             float[] hsv = new float[3];
@@ -1104,7 +1117,7 @@ final class CreateChatFlow {
             errorPill.setVisibility(View.VISIBLE);
             errorPill.setAlpha(0f);
             errorPill.setTranslationY(dp(8));
-            errorPill.animate().alpha(1f).translationY(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE).start();
+            errorPill.animate().alpha(1f).translationY(0f).setDuration(Motion.NORMAL).setInterpolator(EASE).start();
         }
     }
 
@@ -1130,7 +1143,7 @@ final class CreateChatFlow {
         ctaText.setText(t);
         ctaArrow.setVisibility(step == 1 ? View.VISIBLE : View.GONE);
         boolean en = ctaEnabled();
-        cta.animate().alpha(en ? 1f : 0.45f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+        cta.animate().alpha(en ? 1f : 0.45f).setDuration(Motion.FAST).start();
         cta.setElevation(en ? dp(8) : 0);
         if (countPill != null) {
             int n = selected.size();
@@ -1140,7 +1153,7 @@ final class CreateChatFlow {
             if (n > 0) {
                 countPill.setScaleX(was ? 0.8f : 0.3f);
                 countPill.setScaleY(was ? 0.8f : 0.3f);
-                countPill.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start();
+                countPill.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start();
             }
         }
     }
@@ -1171,12 +1184,12 @@ final class CreateChatFlow {
         boolean fwd = s > step;
         View out = fwd ? page1 : page2, in = fwd ? page2 : page1;
         float w = sheet.getWidth();
-        out.animate().translationX((fwd ? -1 : 1) * w * 0.25f).alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(EASE)
+        out.animate().translationX((fwd ? -1 : 1) * w * 0.25f).alpha(0f).setDuration(Motion.NORMAL).setInterpolator(EASE)
                 .withEndAction(() -> out.setVisibility(View.INVISIBLE)).start();
         in.setVisibility(View.VISIBLE);
         in.setTranslationX((fwd ? 1 : -1) * w * 0.3f);
         in.setAlpha(0f);
-        in.animate().translationX(0f).alpha(1f).setStartDelay(60).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SOFT).start();
+        in.animate().translationX(0f).alpha(1f).setStartDelay(60).setDuration(Motion.SLOW).setInterpolator(SOFT).start();
         step = s;
         fillSegment(seg2, s == 2);
         updateStepLabel();
@@ -1197,18 +1210,18 @@ final class CreateChatFlow {
         LocalCache.IO.execute(() -> {
             byte[] bytes = null;
             try {
-                android.graphics.Bitmap bmp = Perf.decode(a, uri, 640);
+                Bitmap bmp = Perf.decode(a, uri, 640);
                 if (bmp != null) {
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 86, bo);
+                    bmp.compress(Bitmap.CompressFormat.JPEG, 86, bo);
                     bytes = bo.toByteArray();
                 }
             } catch (Exception ignored) { }
             final byte[] data = bytes;
             ui.post(() -> {
                 if (data == null) { send(null); return; }
-                CloudinaryUploader.upload(data, "chat_" + System.currentTimeMillis() + ".jpg", "image/jpeg",
-                        CloudinaryUploader.FOLDER_AVATARS, new CloudinaryUploader.UploadCallback() {
+                MediaUploader.upload(data, "chat_" + System.currentTimeMillis() + ".jpg", "image/jpeg",
+                        MediaUploader.FOLDER_AVATARS, new MediaUploader.UploadCallback() {
                             @Override public void onSuccess(@NonNull String url) { send(url); }
                             @Override public void onError(@NonNull String message) { send(null); }
                         });
@@ -1226,7 +1239,7 @@ final class CreateChatFlow {
             public void onSuccess(@NonNull JsonObject r) {
                 String chatId = EdgeClient.str(r, "chatId");
                 if (chatId == null) { onError(500, "no chatId"); return; }
-                Chat chat = new Chat(chatId, name, null, java.time.OffsetDateTime.now().toString(), avatarUrl, true);
+                Chat chat = new Chat(chatId, name, null, OffsetDateTime.now().toString(), avatarUrl, true);
                 chat.setType(channel ? "channel" : "group");
                 success(chat);
             }
@@ -1237,7 +1250,7 @@ final class CreateChatFlow {
                 setLoading(false);
                 shake(cta);
                 showError(error.contains("PROFANITY") ? L.t("Без нецензурних слів, будь ласка")
-                        : error.toLowerCase().contains("handle") ? L.t("Ця адреса вже зайнята")
+                        : error.toLowerCase(Locale.ROOT).contains("handle") ? L.t("Ця адреса вже зайнята")
                         : status == EdgeClient.STATUS_NETWORK ? L.t("Немає з'єднання з сервером")
                         : (channel ? L.t("Не вдалося створити канал") : L.t("Не вдалося створити групу")));
             }
@@ -1263,7 +1276,7 @@ final class CreateChatFlow {
     private void setLoading(boolean on) {
         int full = ((View) cta.getParent()).getWidth();
         int from = cta.getWidth(), to = on ? cta.getHeight() : full;
-        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(from, to);
+        ValueAnimator va = ValueAnimator.ofInt(from, to);
         va.setDuration(on ? 320 : 380);
         va.setInterpolator(on ? EASE : SOFT);
         va.addUpdateListener(an -> {
@@ -1271,11 +1284,11 @@ final class CreateChatFlow {
             cta.requestLayout();
         });
         va.start();
-        ctaInner.animate().alpha(on ? 0f : 1f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).start();
+        ctaInner.animate().alpha(on ? 0f : 1f).setDuration(Motion.FAST).start();
         ctaProgress.setVisibility(on ? View.VISIBLE : View.GONE);
         if (on) {
             ctaProgress.setAlpha(0f);
-            ctaProgress.animate().alpha(1f).setStartDelay(160).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
+            ctaProgress.animate().alpha(1f).setStartDelay(160).setDuration(Motion.NORMAL).start();
         }
     }
 
@@ -1286,8 +1299,8 @@ final class CreateChatFlow {
         ctaCheck.setScaleY(0.2f);
         ctaCheck.setRotation(-45f);
         ctaCheck.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(460).setInterpolator(SPRING).start();
-        cta.animate().scaleX(1.12f).scaleY(1.12f).setDuration(com.linkup.linkupmobile.utils.Motion.FAST).withEndAction(() ->
-                cta.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(SPRING).start()).start();
+        cta.animate().scaleX(1.12f).scaleY(1.12f).setDuration(Motion.FAST).withEndAction(() ->
+                cta.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SLOW).setInterpolator(SPRING).start()).start();
         ui.postDelayed(() -> closeSheet(() -> host.onCreated(chat)), 620);
     }
 
@@ -1311,8 +1324,8 @@ final class CreateChatFlow {
         ui.removeCallbacks(handleCheck);
         ui.removeCallbacks(searchRun);
         FrameLayout root = sheetRoot;
-        sheetDim.animate().alpha(0f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).start();
-        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).setInterpolator(EASE)
+        sheetDim.animate().alpha(0f).setDuration(Motion.NORMAL).start();
+        sheet.animate().translationY(sheet.getHeight() + dp(40)).setDuration(Motion.SLOW).setInterpolator(EASE)
                 .withEndAction(() -> {
                     ViewGroup p = (ViewGroup) root.getParent();
                     if (p != null) p.removeView(root);
@@ -1331,7 +1344,7 @@ final class CreateChatFlow {
             int ime = 0, nav = 0;
             if (wi != null) {
                 ime = wi.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-                nav = com.linkup.linkupmobile.utils.SafeArea.of(wi).bottom;
+                nav = SafeArea.of(wi).bottom;
             }
             int pad = Math.max(ime, nav);
             if (sheetBody != null && sheetBody.getPaddingBottom() != pad) sheetBody.setPadding(0, 0, 0, pad);
@@ -1346,7 +1359,7 @@ final class CreateChatFlow {
         if (f != null) f.clearFocus();
     }
 
-    // ═════════════════════════ Дрібниці ═════════════════════════
+    // Дрібниці
 
     private OnBackPressedCallback back(Runnable r) {
         OnBackPressedCallback cb = new OnBackPressedCallback(true) {
@@ -1362,7 +1375,6 @@ final class CreateChatFlow {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{accentEnd, accent});
         g.setCornerRadius(dp(radius));
         tile.setBackground(g);
-        tile.setElevation(dp(5));
         ImageView ic = new ImageView(a);
         ic.setImageResource(icon);
         ic.setColorFilter(Color.WHITE);
@@ -1377,7 +1389,7 @@ final class CreateChatFlow {
         t.setTextColor(col(color));
         t.setIncludeFontPadding(false);
         t.setLineSpacing(dp(2), 1f);
-        if (bold) t.setTypeface(com.linkup.linkupmobile.utils.LuFont.bold());
+        if (bold) t.setTypeface(LuFont.bold());
         return t;
     }
 
@@ -1429,7 +1441,7 @@ final class CreateChatFlow {
         g.setCornerRadius(radius);
         g.setColor(col(R.color.lu_g_fa));
         g.setStroke(Math.max(1, dp(1f)), col(R.color.lu_e_ff));
-        return com.linkup.linkupmobile.utils.Glass.frost(a, g);
+        return Glass.frost(a, g);
     }
 
     private Drawable ripple(int radius, int fill) {
@@ -1439,16 +1451,16 @@ final class CreateChatFlow {
     }
 
     /** Легке "натискання": елемент трохи стискається під пальцем. */
-    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    @SuppressLint("ClickableViewAccessibility")
     private void press(View v) {
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_DOWN:
                     view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
                     break;
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(com.linkup.linkupmobile.utils.Motion.NORMAL).setInterpolator(SPRING).start();
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    view.animate().scaleX(1f).scaleY(1f).setDuration(Motion.NORMAL).setInterpolator(SPRING).start();
                     break;
             }
             return false;
@@ -1457,6 +1469,6 @@ final class CreateChatFlow {
 
     private void shake(View v) {
         v.setTranslationX(0f);
-        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, -dp(9), dp(9), -dp(6), dp(6), -dp(3), 0).setDuration(com.linkup.linkupmobile.utils.Motion.SLOW).start();
+        ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0, -dp(9), dp(9), -dp(6), dp(6), -dp(3), 0).setDuration(Motion.SLOW).start();
     }
 }

@@ -1,31 +1,35 @@
 package com.linkup.linkupmobile.data.api;
 
-import com.linkup.linkupmobile.utils.L;
-
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-
 import androidx.annotation.NonNull;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.linkup.linkupmobile.ui.auth.WelcomeActivity;
+import com.linkup.linkupmobile.utils.Accounts;
+import com.linkup.linkupmobile.utils.L;
+import com.linkup.linkupmobile.utils.SessionManager;
 import com.linkup.linkupmobile.utils.TokenManager;
-
-import java.io.IOException;
-import java.util.concurrent.TimeUnit;
-
 import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.ConnectionPool;
+import okhttp3.Dispatcher;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+
+import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 /**
  * HTTP-клієнт до Supabase Edge Functions (той самий контракт, що й у десктопного EdgeFunctionClient).
@@ -68,11 +72,41 @@ public final class EdgeClient {
     private static final Gson GSON = new Gson();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    /**
+     * pingInterval: з'єднання одне на всі запити, і після зміни мережі (Wi-Fi → мобільний) воно може «померти» мовчки —
+     * без перевірки запити чекали б на ньому до 30 с. Так за 5–10 с воно закривається, а запит іде новим.
+     */
     private static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+            .pingInterval(5, TimeUnit.SECONDS)
+            .dispatcher(dispatcher(16)) // усі йдуть одним з'єднанням; типові 5 змушували б повідомлення чекати на чужі запити
             .build();
+
+    /**
+     * Файли — окремими з'єднаннями: велике відео не стоїть перед повідомленнями, і без перевірок —
+     * на повільній мережі відповідь на них застрягла б за самим файлом і обірвала вивантаження.
+     */
+    private static final OkHttpClient FILES = HTTP.newBuilder()
+            .pingInterval(0, TimeUnit.SECONDS)
+            .connectionPool(new ConnectionPool())
+            .dispatcher(dispatcher(5))
+            .build();
+
+    /** Друга спроба — завжди свіжим з'єднанням: нічого не тримає про запас. */
+    private static final OkHttpClient FRESH = HTTP.newBuilder()
+            .pingInterval(0, TimeUnit.SECONDS)
+            .connectionPool(new ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .dispatcher(dispatcher(5))
+            .build();
+    private static final long SECOND_TRY_MS = 3000;
+
+    private static Dispatcher dispatcher(int perHost) {
+        Dispatcher d = new Dispatcher();
+        d.setMaxRequestsPerHost(perHost);
+        return d;
+    }
 
     private static volatile String sessionToken;
     private static volatile Context appContext;
@@ -92,9 +126,7 @@ public final class EdgeClient {
     /** Виконати на головному потоці. */
     public static void main(Runnable r) { MAIN.post(r); }
 
-    // ══════════════════════════════════════════════
     // Сесія
-    // ══════════════════════════════════════════════
 
     /** Викликається з LinkUpApp.onCreate: підтягує збережений токен сесії. */
     public static void init(Context context) {
@@ -136,7 +168,7 @@ public final class EdgeClient {
                 .method("OPTIONS", null)
                 .header("x-region", FUNCTIONS_REGION)
                 .build();
-        HTTP.newCall(r).enqueue(new okhttp3.Callback() {
+        HTTP.newCall(r).enqueue(new Callback() {
             @Override public void onFailure(@NonNull Call c, @NonNull IOException e) { }
             @Override public void onResponse(@NonNull Call c, @NonNull Response response) { response.close(); }
         });
@@ -146,18 +178,67 @@ public final class EdgeClient {
         return HTTP;
     }
 
+    /** Для вивантаження й завантаження файлів та чужих сайтів. */
+    public static OkHttpClient files() {
+        return FILES;
+    }
+
+    /** Застосунок пішов у фон: вільні з'єднання закриваємо, щоб перевірки не будили радіо. */
+    public static void closeIdle() {
+        new Thread(() -> HTTP.connectionPool().evictAll(), "close-idle").start(); // закриття TLS — це мережа, не на головному
+    }
+
     /** Назва пристрою для списку активних сеансів (як на десктопі). */
     public static String deviceInfo() {
         String model = Build.MANUFACTURER + " " + Build.MODEL;
         return "LinkUp Android · " + model.trim() + " (Android " + Build.VERSION.RELEASE + ")";
     }
 
-    // ══════════════════════════════════════════════
     // Запити
-    // ══════════════════════════════════════════════
 
     /** Виклик action-функції: { "action": ..., ...params }. null-значення пропускаються. */
     public static Call action(String function, String action, ResultCallback callback, Object... keyValues) {
+        return post(function, body(action, keyValues), callback);
+    }
+
+    /**
+     * Те саме, але якщо відповіді немає SECOND_TRY_MS — паралельно ще раз свіжим з'єднанням; береться перша вдала відповідь.
+     * Лише для дій, які сервер упізнає як повтор (messages/send з clientId). Викликати з головного потоку.
+     */
+    public static void actionTwice(String function, String action, ResultCallback callback, Object... keyValues) {
+        final JsonObject body = body(action, keyValues);
+        final String token = sessionToken;
+        final Call[] calls = new Call[2];
+        final int[] waiting = {1};
+        final boolean[] done = {false};
+        final Runnable[] second = new Runnable[1];
+        final ResultCallback once = new ResultCallback() {
+            @Override public void onSuccess(@NonNull JsonObject result) {
+                if (done[0]) return;
+                finish();
+                callback.onSuccess(result);
+            }
+            @Override public void onError(int status, @NonNull String error) {
+                if (done[0] || --waiting[0] > 0) return; // друга ще летить — може, їй пощастить
+                finish();
+                callback.onError(status, error);
+            }
+            private void finish() {
+                done[0] = true;
+                MAIN.removeCallbacks(second[0]);
+                for (Call c : calls) if (c != null) c.cancel();
+            }
+        };
+        second[0] = () -> {
+            if (done[0]) return;
+            waiting[0]++;
+            calls[1] = post(FRESH, function, body, once, token);
+        };
+        calls[0] = post(HTTP, function, body, once, token);
+        MAIN.postDelayed(second[0], SECOND_TRY_MS);
+    }
+
+    private static JsonObject body(String action, Object... keyValues) {
         if (keyValues.length % 2 != 0) throw new IllegalArgumentException("keyValues must be key/value pairs");
         JsonObject body = new JsonObject();
         body.addProperty("action", action);
@@ -166,11 +247,26 @@ public final class EdgeClient {
             if (value == null) continue;
             body.add((String) keyValues[i], value instanceof JsonElement ? (JsonElement) value : GSON.toJsonTree(value));
         }
-        return post(function, body, callback);
+        return body;
     }
 
     /** Базовий POST на /functions/v1/{function}. */
     public static Call post(String function, JsonObject body, ResultCallback callback) {
+        return post(function, body, callback, sessionToken);
+    }
+
+    /** Закрити сеанс за його власним токеном (вихід, який не дійшов до сервера, — уже без активного акаунта чи з іншим). */
+    public static void closeSession(String token, ResultCallback callback) {
+        JsonObject body = new JsonObject();
+        body.addProperty("action", "logout");
+        post(FN_AUTH, body, callback, token);
+    }
+
+    private static Call post(String function, JsonObject body, ResultCallback callback, final String token) {
+        return post(HTTP, function, body, callback, token);
+    }
+
+    private static Call post(OkHttpClient client, String function, JsonObject body, ResultCallback callback, final String token) {
         Request.Builder rb = new Request.Builder()
                 .url(FUNCTIONS_BASE + function)
                 .header("apikey", SUPABASE_ANON_KEY)
@@ -178,12 +274,11 @@ public final class EdgeClient {
                 .header("x-region", FUNCTIONS_REGION)
                 .post(RequestBody.create(GSON.toJson(body), JSON_TYPE));
 
-        final String token = sessionToken;
         if (token != null && !token.isEmpty()) rb.header("x-session-token", token);
 
         final String action = body.has("action") ? body.get("action").getAsString() : "";
-        Call call = HTTP.newCall(rb.build());
-        call.enqueue(new okhttp3.Callback() {
+        Call call = client.newCall(rb.build());
+        call.enqueue(new Callback() {
             @Override
             public void onFailure(@NonNull Call c, @NonNull IOException e) {
                 if (c.isCanceled()) return;
@@ -257,19 +352,17 @@ public final class EdgeClient {
         Context ctx = appContext;
         if (ctx == null) return;
         MAIN.post(() -> {
-            com.linkup.linkupmobile.utils.SessionManager sm = new com.linkup.linkupmobile.utils.SessionManager(ctx);
+            SessionManager sm = new SessionManager(ctx);
             sm.clearLocalSession();
-            if (sm.switchedToOther) { com.linkup.linkupmobile.utils.Accounts.relaunch(ctx, null, 300); return; }
-            Intent intent = new Intent(ctx, com.linkup.linkupmobile.ui.auth.WelcomeActivity.class);
+            if (sm.switchedToOther) { Accounts.relaunch(ctx, null, 300); return; }
+            Intent intent = new Intent(ctx, WelcomeActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             intent.putExtra("SESSION_ENDED_REASON", reason);
             ctx.startActivity(intent);
         });
     }
 
-    // ══════════════════════════════════════════════
     // JSON-хелпери
-    // ══════════════════════════════════════════════
 
     public static String str(JsonObject o, String key) {
         if (o == null || !o.has(key) || o.get(key).isJsonNull()) return null;
@@ -292,8 +385,8 @@ public final class EdgeClient {
         return o.getAsJsonObject(key);
     }
 
-    public static com.google.gson.JsonArray arr(JsonObject o, String key) {
-        if (o == null || !o.has(key) || !o.get(key).isJsonArray()) return new com.google.gson.JsonArray();
+    public static JsonArray arr(JsonObject o, String key) {
+        if (o == null || !o.has(key) || !o.get(key).isJsonArray()) return new JsonArray();
         return o.getAsJsonArray(key);
     }
 
